@@ -13,6 +13,7 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "build": "vite build",
     "preview": "vite preview",
+    "panel:test": "node --test tests/panel.test.mjs",
     "db:start": "supabase start",
     "db:check": "supabase db query --read-only \"show server_version\"",
     "db:migrate": "supabase migration up",

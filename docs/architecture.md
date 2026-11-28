@@ -32,3 +32,7 @@ El desarrollo usa el panel autenticado contra staging desde el origen fijo de Vi
 3. Definir registros, asignaciones y reglas de la edición con el flujo real de SMMUN. Conectar la recepción y, si procede, archivos y entregas.
 4. Probar el recorrido público y definir el acceso del equipo interno. Decidir si el panel se construye en esta entrega.
 5. Ensayar la migración histórica si entra en alcance y preparar la apertura. [Plan de migración](migration-plan.md)
+
+## Consola de revisión Our Spark
+
+La primera entrega de `/panel/` permite revisar las diez secciones y la matriz de roles con expedientes sintéticos compartidos. SvelteKit prerenderiza cada sección para admitir recargas y enlaces directos en GitHub Pages. La selección de rol solo configura la presentación. Las acciones calculan una vista previa local y las integraciones reales deberán autorizarse en servidor. La ruta `/catalogo/` conserva su autenticación y su contrato de lectura. [Especificación funcional del registro](https://app.notion.com/p/422e8aef8ea181bd89c6f1b4bffadda2)

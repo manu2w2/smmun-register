@@ -4,6 +4,8 @@ Nuevo sistema de registro del Modelo de Naciones Unidas del Sureste Mexicano (SM
 
 **Estado actual.** El desarrollo abre el panel del catálogo con acceso por Supabase Auth. La portada pública indica que el registro está cerrado.
 
+El [panel de control Our Spark](http://localhost:5173/panel/) se puede recorrer con `npm run dev` sin configurar credenciales. Incluye diez secciones y un selector de rol para revisar recorridos con datos sintéticos. Los formularios muestran el resultado previsto en pantalla. El catálogo autenticado continúa en `/catalogo/`.
+
 | Componente | Alcance actual |
 | --- | --- |
 | Catálogo | Hoja de Google Sheets con comité, nombre de la representación, tipo de representación y admite codelegación. |
