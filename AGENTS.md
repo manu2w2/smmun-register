@@ -24,6 +24,7 @@ Este repositorio prepara el nuevo registro del Modelo de Naciones Unidas del Sur
 - Reutiliza `src/styles/tokens.css`, `src/styles/typography.css` y los componentes existentes cuando encajen; adapta su integración a la arquitectura del proyecto sin duplicar sistemas ni sobrescribir estilos globales a ciegas.
 - Conserva los seis colores oficiales y las familias Raleway, Caveat y Binate Display. No introduzcas variantes de marca sin aprobación. Usa los logos originales de `static/brand/logos/`; nunca los redibujes ni recolorees.
 - Las páginas públicas pueden ser inmersivas; registro, asignaciones y Finanzas deben priorizar la usabilidad y la accesibilidad. Conserva funcionalidad, permisos, datos y lógica de negocio al cambiar la apariencia.
+- Usa blanco #FFFFFF como fondo principal de acceso, activación, recuperación de cuenta y áreas de trabajo del panel. Reutiliza los tokens claros de la guía de identidad.
 - Antes de implementar, inspecciona el stack e integra los cambios de forma incremental. Verifica diseño responsivo, teclado, foco, contraste, estados de error, carga y vacío, y movimiento reducido. Informa desviaciones o recursos faltantes.
 
 ## Verificación y comunicación
