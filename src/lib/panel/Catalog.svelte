@@ -305,7 +305,7 @@
 <svelte:head><title>Catálogo | SMMUN</title></svelte:head>
 <div class="catalog-view">
   <header>
-    <div class="masthead"><BrandLogo decorative /><div>
+    <div class="masthead"><BrandLogo variant="purple" decorative /><div>
       <p class="eyebrow">SMMUN · CONSULTA INTERNA</p>
       <h1>Catálogo de representaciones</h1>
     </div></div>
