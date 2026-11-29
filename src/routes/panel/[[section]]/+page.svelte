@@ -71,7 +71,6 @@
           >{label}</a
         >{/each}
     </nav>
-    <div class="sidefoot">Comité organizador</div>
   </aside>
   <div class="work">
     <div class="top">
@@ -83,9 +82,7 @@
     </div>
     <main id="contenido">
       <div class="edition">
-        <span class="kicker">EDICIÓN OUR SPARK</span><span class="demo"
-          ><b></b> Datos ficticios</span
-        >
+        <span class="kicker">EDICIÓN OUR SPARK</span>
       </div>
       {#if data.section === "resumen"}<Overview />{:else}<div
           class="pageheading"

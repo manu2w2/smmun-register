@@ -78,12 +78,6 @@
   color: var(--color-white);
   font-weight: 700;
 }
-.console .sidefoot {
-  margin-top: auto;
-  padding: 24px 13px 0;
-  font-size: 12px;
-  color: var(--color-text-muted);
-}
 .console .work {
   min-width: 0;
 }
@@ -131,18 +125,6 @@
 .console .edition {
   margin-bottom: 16px;
   color: var(--color-text-secondary);
-}
-.console .demo {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-}
-.console .demo b {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--color-info);
 }
 .console .hero {
   border-inline-start: 3px solid var(--brand-yellow);
@@ -478,8 +460,7 @@
     background: transparent;
     color: var(--color-text);
   }
-  .console nav,
-  .console .sidefoot {
+  .console nav {
     display: none;
   }
   .console nav.expanded {
