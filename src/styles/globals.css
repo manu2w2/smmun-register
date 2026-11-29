@@ -1,0 +1,16 @@
+@import "./tokens.css";
+@import "./typography.css";
+@import "./components.css";
+
+body {
+  margin: 0;
+}
+.our-spark {
+  min-height: 100vh;
+}
+.our-spark,
+.our-spark *,
+.our-spark *::before,
+.our-spark *::after {
+  box-sizing: border-box;
+}

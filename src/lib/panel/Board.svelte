@@ -180,6 +180,7 @@
                         onclick={() => (detail = r.id)}>{v}</button
                       >{:else if table.columns[i] === "Estado" || table.columns[i] === "Pago" || table.columns[i] === "Asignación"}<span
                         class="pill"
+                        class:pending={["En revisión", "Pendiente de aprobación", "Reservada"].includes(v)}
                         class:good={[
                           "Aprobado",
                           "Confirmada",

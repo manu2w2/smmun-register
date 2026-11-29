@@ -45,7 +45,6 @@
     <h1>Resumen operativo</h1>
     <p>Registro y asignaciones del comité organizador.</p>
   </div>
-  <div class="orbit" aria-hidden="true"><i></i><b>✦</b></div>
 </section>
 <div class="metrics">
   {#each metrics as m}<a class="metric" href={m.link}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BrandLogo from "../../lib/brand/BrandLogo.svelte";
   import { onMount, tick } from 'svelte';
   import { createClient, type SupabaseClient } from '@supabase/supabase-js';
   type Representation = {
@@ -203,22 +204,22 @@
 <svelte:head><title>Catálogo | SMMUN</title></svelte:head>
 <main>
   <header>
-    <div><p class="eyebrow">SMMUN · CONSULTA INTERNA</p><h1>Catálogo de representaciones</h1><p>Consulta las opciones y el estado de la sincronización.</p></div>
+    <div class="masthead"><BrandLogo decorative /><div><p class="eyebrow">SMMUN · CONSULTA INTERNA</p><h1>Catálogo de representaciones</h1><p>Consulta las opciones y el estado de la sincronización.</p></div></div>
     {#if !hosted || signedIn}
-      <div class="actions"><button bind:this={refreshButton} onclick={refresh} disabled={loading}>{loading ? 'Actualizando…' : 'Actualizar vista'}</button>{#if hosted}<button class="secondary" onclick={() => signOut()}>Cerrar sesión</button>{/if}</div>
+      <div class="actions"><button class="spark-button--primary" bind:this={refreshButton} onclick={refresh} disabled={loading}>{loading ? 'Actualizando…' : 'Actualizar vista'}</button>{#if hosted}<button class="spark-button--secondary" onclick={() => signOut()}>Cerrar sesión</button>{/if}</div>
     {/if}
   </header>
   {#if configurationError}
     <p class="error" role="alert">{configurationError}</p>
   {:else if hosted && !signedIn}
-    <section class="login" aria-labelledby="login-title">
+    <section class="login spark-card" aria-labelledby="login-title">
       <h2 id="login-title">Iniciar sesión</h2>
       <p>Ingresa con una cuenta autorizada para consultar el catálogo.</p>
       {#if authError}<p class="error" role="alert">{authError}</p>{/if}
       <form onsubmit={signIn}>
         <label>Correo electrónico<input type="email" autocomplete="username" bind:this={emailInput} bind:value={email} required /></label>
         <label>Contraseña<input type="password" autocomplete="current-password" bind:value={password} required /></label>
-        <button type="submit" disabled={!client || signingIn || signingOut}>{signingIn ? 'Ingresando…' : 'Ingresar'}</button>
+        <button class="spark-button--primary" type="submit" disabled={!client || signingIn || signingOut}>{signingIn ? 'Ingresando…' : 'Ingresar'}</button>
       </form>
     </section>
   {:else}
@@ -238,7 +239,7 @@
   </div>
   </section>
   {/each}
-  <section class="catalog" aria-labelledby="catalog-title">
+  <section class="catalog spark-card" aria-labelledby="catalog-title">
     <div class="section-heading"><h2 id="catalog-title">Representaciones</h2><p>{rows.length} opciones</p></div>
     <div class="filters">
       <label>Edición <select bind:value={edition} onchange={() => { committee = ''; }}><option value="">Todas</option>{#each editions as value}<option {value}>{value}</option>{/each}</select></label>
@@ -258,38 +259,125 @@
   {/if}
 </main>
 <style>
-  :global(html) { font-family: system-ui, sans-serif; color: #190f5b; background: #fffdf8; }
-  :global(body) { margin: 0; }
-  main { max-width: 76rem; margin: 0 auto; padding: 3rem 1.25rem; }
-  header { display: flex; justify-content: space-between; align-items: end; gap: 1.5rem; margin-bottom: 2rem; }
-  h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); margin: .3rem 0; }
-  h2 { font-size: 1.25rem; margin: 0; } p { line-height: 1.5; }
-  header p, .section-heading p { color: #595575; margin: .35rem 0; }
-  .eyebrow { font-size: .75rem; letter-spacing: .12em; font-weight: 750; }
-  button { border: 0; border-radius: .5rem; padding: .8rem 1rem; color: white; background: #281a75; font: inherit; font-weight: 650; cursor: pointer; white-space: nowrap; }
-  button:disabled { opacity: .65; cursor: wait; }
-  .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
-  .secondary { color: #281a75; background: white; border: 1px solid #b5aec9; }
-  .login { max-width: 28rem; padding: 1.5rem; background: white; border: 1px solid #dfdbe9; border-radius: .75rem; }
-  .login p { color: #595575; }
-  .login .error { color: #802627; }
-  form { display: grid; gap: 1rem; }
-  input { box-sizing: border-box; width: 100%; padding: .65rem; background: white; border: 1px solid #aba4c2; border-radius: .4rem; color: inherit; font: inherit; }
-  :global(:focus-visible) { outline: 3px solid #a17514; outline-offset: 3px; }
-  .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: #dfdbe9; border: 1px solid #dfdbe9; border-radius: .75rem; overflow: hidden; }
-  .summary div { background: white; padding: 1.2rem; display: grid; gap: .5rem; }
-  .summary span, small { color: #595575; font-size: .85rem; }
-  .summary strong { line-height: 1.45; }
-  .monitor { margin: 1.5rem 0; }
-  .monitor h2 { overflow-wrap: anywhere; }
-  .catalog { margin-top: 2rem; background: white; border: 1px solid #dfdbe9; border-radius: .75rem; padding: 1.25rem; }
-  .filters { display: flex; gap: 1rem; flex-wrap: wrap; margin: 1rem 0; }
-  label { display: grid; gap: .35rem; font-size: .9rem; font-weight: 650; }
-  select { min-width: 12rem; max-width: 100%; padding: .55rem; background: white; border: 1px solid #aba4c2; border-radius: .4rem; color: inherit; font: inherit; }
-  .table-wrap { overflow-x: auto; } table { border-collapse: collapse; width: 100%; text-align: left; font-size: .9rem; }
-  th, td { padding: .85rem; border-bottom: 1px solid #eceaf2; } th { color: #595575; white-space: nowrap; }
-  .badge { display: inline-block; white-space: nowrap; background: #eeeaf1; color: #54455d; border-radius: 1rem; padding: .25rem .6rem; }
-  .available { color: #165d3b; background: #e1f4e9; }
-  .error { color: #802627; background: #fff0ef; border: 1px solid #efc7c3; padding: 1rem; border-radius: .5rem; }
-  @media (max-width: 650px) { header { align-items: start; flex-direction: column; } .summary { grid-template-columns: 1fr; } .filters label, select { width: 100%; } }
+  main {
+    max-width: var(--container-max-width);
+    margin: 0 auto;
+    padding: 3rem 1.25rem;
+  }
+  .masthead {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    --logo-width: clamp(3.5rem, 8vw, 5.5rem);
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.5rem;
+    margin-bottom: var(--space-6);
+    padding-bottom: var(--space-5);
+    border-bottom: 1px solid var(--color-border);
+  }
+  h1 {
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    margin: 0.3rem 0;
+  }
+  h2 {
+    font-size: 1.25rem;
+    margin: 0;
+  }
+  p {
+    line-height: 1.5;
+  }
+  header p,
+  .section-heading p {
+    color: var(--color-text-secondary);
+    margin: 0.35rem 0;
+  }
+  .eyebrow {
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    font-weight: 750;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .login { max-width: 28rem; }
+  .login p {
+    color: var(--color-text-secondary);
+  }
+  form {
+    display: grid;
+    gap: 1rem;
+  }
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--color-border);
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+    overflow: hidden;
+  }
+  .summary div {
+    background: var(--color-surface);
+    padding: 1.2rem;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .summary span,
+  small {
+    color: var(--color-text-secondary);
+    font-size: 0.85rem;
+  }
+  .summary strong {
+    line-height: 1.45;
+  }
+  .monitor {
+    margin: 1.5rem 0;
+  }
+  .monitor h2 {
+    overflow-wrap: anywhere;
+  }
+  .catalog { margin-top: var(--space-6); }
+  .filters {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin: 1rem 0;
+  }
+  label {
+    display: grid;
+    gap: 0.35rem;
+    font-size: 0.9rem;
+    font-weight: 650;
+  }
+  select { min-width: min(12rem, 100%); }
+  .table-wrap {
+    overflow-x: auto;
+  }
+  .error {
+    color: var(--color-error);
+    background: var(--color-surface-elevated);
+    border: 1px solid var(--color-error);
+    padding: 1rem;
+    border-radius: 0.5rem;
+  }
+  @media (max-width: 650px) {
+    .masthead { flex-direction: column; align-items: start; }
+    header {
+      align-items: start;
+      flex-direction: column;
+    }
+    .summary {
+      grid-template-columns: 1fr;
+    }
+    .filters label,
+    select {
+      width: 100%;
+    }
+  }
 </style>

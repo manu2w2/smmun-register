@@ -4,6 +4,7 @@
   import { sections, roles, type Role } from "../../../lib/panel/model";
   import { panelLink } from "../../../lib/panel/links";
   import Overview from "../../../lib/panel/Overview.svelte";
+  import BrandLogo from "../../../lib/brand/BrandLogo.svelte";
   import Board from "../../../lib/panel/Board.svelte";
   import "../../../lib/panel/panel.css";
   let { data }: PageProps = $props();
@@ -47,7 +48,7 @@
   <a class="skip" href="#contenido">Saltar al contenido</a>
   <aside>
     <div class="brand">
-      <span aria-hidden="true">✦</span>
+      <BrandLogo decorative />
       <div>SMMUN<small>OUR SPARK · 2027</small></div>
     </div>
     <button
