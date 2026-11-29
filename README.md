@@ -15,6 +15,8 @@ El [panel de control Our Spark](http://localhost:5173/panel/) se puede recorrer 
 
 ## Documentación del proyecto
 
+- [Registro público de delegaciones](docs/delegation-registration.md) describe la configuración en ambos repositorios, el contrato de recepción y las dependencias de staging.
+
 - [Reglas de negocio](docs/business-rules.md) reúne lo definido para el nuevo registro y las decisiones pendientes.
 - [Sistema heredado](docs/legacy-system.md) explica los formularios anteriores, sus integraciones y sus diferencias.
 - [Modelo de datos e importación del catálogo](docs/data-model.md) describe la hoja maestra y los controles propuestos.
