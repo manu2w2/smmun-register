@@ -18,9 +18,18 @@ Este repositorio prepara el nuevo registro del Modelo de Naciones Unidas del Sur
 - No cambies producción ni ejecutes operaciones destructivas sin autorización. Verifica el proyecto de destino antes de cualquier operación remota.
 - Comprueba la documentación oficial vigente al elegir una API o herramienta de Supabase o PostgreSQL.
 
+## Identidad visual: SMMUN 2027 — Our Spark
+
+- Antes de cualquier tarea visual o de frontend, lee [BRAND_GUIDELINES.md](docs/brand/BRAND_GUIDELINES.md) y consulta [Identidad Grafica Our Spark.pdf](docs/brand/Identidad%20Grafica%20Our%20Spark.pdf) como referencia visual autoritativa. El PDF prevalece sobre los valores de implementación propuestos. Usa [assets.json](docs/brand/assets.json) para localizar los recursos extraídos.
+- Reutiliza `src/styles/tokens.css`, `src/styles/typography.css` y los componentes existentes cuando encajen; adapta su integración a la arquitectura del proyecto sin duplicar sistemas ni sobrescribir estilos globales a ciegas.
+- Conserva los seis colores oficiales y las familias Raleway, Caveat y Binate Display. No introduzcas variantes de marca sin aprobación. Usa los logos originales de `static/brand/logos/`; nunca los redibujes ni recolorees.
+- Las páginas públicas pueden ser inmersivas; registro, asignaciones y Finanzas deben priorizar la usabilidad y la accesibilidad. Conserva funcionalidad, permisos, datos y lógica de negocio al cambiar la apariencia.
+- Antes de implementar, inspecciona el stack e integra los cambios de forma incremental. Verifica diseño responsivo, teclado, foco, contraste, estados de error, carga y vacío, y movimiento reducido. Informa desviaciones o recursos faltantes.
+
 ## Verificación y comunicación
 
 - Responde y documenta en español. Mantén los identificadores técnicos y nombres de código en inglés cuando corresponda.
 - Inspecciona el estado y las instrucciones locales antes de editar. Conserva el trabajo existente y evita agregar dependencias sin una necesidad concreta.
 - Revisa las diferencias y ejecuta las verificaciones pertinentes. Para cambios de datos, cubre las restricciones o riesgos afectados, como reimportación, disponibilidad, concurrencia y permisos. Informa el resultado y sus límites.
+- Integra el trabajo en `dev`. Promueve a `stage` desde `dev` y a `main` desde `stage` con pull requests y el check `verify` en verde. Usa commits específicos por cambio.
 - Actualiza el README cuando cambien los requisitos locales o los comandos que realmente funcionan.
