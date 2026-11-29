@@ -88,7 +88,7 @@
   min-width: 0;
 }
 .console .top {
-  min-height: 64px;
+  min-height: 72px;
   padding: 10px clamp(16px, 3vw, 48px);
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
@@ -115,7 +115,7 @@
 .console main {
   max-width: var(--container-max-width);
   margin: auto;
-  padding: 27px clamp(16px, 3vw, 48px) 55px;
+  padding: 30px clamp(16px, 3vw, 48px) 55px;
 }
 .console .edition,
 .console .card header,
@@ -150,10 +150,10 @@
   overflow: hidden;
   isolation: isolate;
   background: var(--brand-indigo);
-  color: var(--color-text);
+  color: var(--color-white);
   border-radius: 14px;
   padding: 30px 36px;
-  min-height: 155px;
+  min-height: 168px;
   display: flex;
   align-items: center;
 }
@@ -176,28 +176,30 @@
   margin: 6px 0;
 }
 .console .hero p {
-  color: var(--color-text-secondary);
+  color: var(--hero-secondary);
 }
 
 .console .metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 13px;
-  margin: 18px 0;
+  gap: 16px;
+  margin: 24px 0;
 }
 .console .metric,
 .console .card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
 }
 .console .metric {
-  padding: 17px 19px;
+  padding: 21px;
   text-decoration: none;
   color: var(--color-text);
   display: grid;
   align-content: space-between;
-  gap: 4px;
+  gap: 10px;
+  transition: border-color var(--transition-fast);
 }
 .console .metric:hover {
   border-color: var(--color-accent);
@@ -208,7 +210,7 @@
 }
 .console .metric strong,
 .console .count {
-  font-size: 36px;
+  font-size: 38px;
   font-weight: 620;
   letter-spacing: -0.05em;
 }
@@ -223,7 +225,7 @@
 .console .overview-grid {
   display: grid;
   grid-template-columns: 1.5fr 1fr;
-  gap: 16px;
+  gap: 20px;
 }
 .console .card {
   padding: 22px;
@@ -266,10 +268,10 @@
   background: var(--color-surface-elevated);
 }
 .console .meter progress::-webkit-progress-value {
-  background: var(--brand-cyan);
+  background: var(--brand-blue);
 }
 .console .meter progress::-moz-progress-bar {
-  background: var(--brand-cyan);
+  background: var(--brand-blue);
 }
 .console .meter span,
 .console .meter small {
@@ -529,4 +531,24 @@
 }
 .console .tools {
   flex-wrap: wrap;
+}
+
+.console .hero {
+  --hero-secondary: #d9d6ec;
+}
+.console .work :focus-visible {
+  outline-color: var(--brand-blue);
+}
+.console .work .spark-button--secondary {
+  color: var(--brand-blue);
+  border-color: var(--brand-blue);
+}
+.console .metric small {
+  font-size: .8125rem;
+}
+.console .card > .muted {
+  margin-top: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .console .metric { transition: none; }
 }

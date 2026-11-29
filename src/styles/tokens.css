@@ -58,3 +58,24 @@
   --transition-fast: 150ms ease;
   --transition-normal: 250ms ease;
 }
+
+/* Superficie de trabajo del CO, con la navegación institucional oscura. */
+.our-spark .console .work {
+  --color-background: var(--color-white);
+  --color-surface: var(--color-white);
+  --color-surface-elevated: #f3f4fa;
+  --color-text: var(--brand-indigo);
+  --color-text-secondary: #55556e;
+  --color-text-muted: #626279;
+  --color-border: #dedfeb;
+  --color-input-border: #85859b;
+  --color-accent: var(--brand-blue);
+  --color-info: var(--brand-blue);
+  --color-success: #237149;
+  --color-warning: #795600;
+  --color-error: #b32c3d;
+  --shadow-soft: 0 4px 18px rgb(25 15 91 / 5%);
+  color-scheme: light;
+  color: var(--color-text);
+  background: var(--color-background);
+}
