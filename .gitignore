@@ -2,6 +2,7 @@ node_modules/
 .svelte-kit/
 build/
 coverage/
+.playwright-cli/
 .env
 .env.*
 !.env.example
