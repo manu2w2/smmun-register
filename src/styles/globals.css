@@ -7,6 +7,7 @@ body {
 }
 .our-spark {
   min-height: 100vh;
+  container: application / inline-size;
 }
 .our-spark,
 .our-spark *,
