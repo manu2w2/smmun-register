@@ -191,7 +191,7 @@
     const controller = new AbortController();
     currentRequest = controller;
     try {
-      let endpoint = sharedSession ? "/api/catalog/" : "/api/catalog";
+      let endpoint = "/api/catalog";
       let headers: Record<string, string> = {};
       if (hosted && client) {
         const { data, error: sessionError } = await client.auth.getSession();

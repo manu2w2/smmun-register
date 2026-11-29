@@ -78,7 +78,7 @@
       <span>Panel de control <i>/</i> <strong>{data.title}</strong></span>{#if data.demo}<label
         >Rol de vista previa <select value={role} onchange={changeRole}
           >{#each roles as r}<option>{r}</option>{/each}</select
-        ></label>{:else}<span>{data.role}</span><form method="POST" action="/acceso/salir/"><button class="spark-button--secondary">Cerrar sesión</button></form>{/if}
+        ></label>{:else}<span>{data.role}</span><form method="POST" action="/acceso/salir"><button class="spark-button--secondary">Cerrar sesión</button></form>{/if}
     </div>
     <main id="contenido">
       <div class="edition">
