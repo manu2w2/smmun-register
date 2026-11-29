@@ -33,7 +33,7 @@ El desarrollo usa el panel autenticado contra staging desde el origen fijo de Vi
 
 - El sitio institucional de SMMUN alojará los dos formularios públicos, registro de faculty y registro de delegaciones. Se integrarán en [smmun-frontend](https://github.com/brunoanc/smmun-frontend), que contiene las versiones archivadas como referencia.
 - El panel de control tendrá un despliegue independiente desde `smmun-register`. El sitio institucional excluirá las rutas y los enlaces del panel para que la navegación pública no lleve a las herramientas del Comité Organizador. El panel requerirá autenticación y sus operaciones se autorizarán en servidor.
-- Quedan por definir el proveedor y la dirección del panel, la integración de los formularios con la API de recepción y cómo se sustituirá la publicación de la consola de revisión en GitHub Pages antes de incorporar operaciones reales.
+- El panel usa SvelteKit con Vercel y Supabase Auth. La autorización comprueba en servidor el rol administrado de cada cuenta. La primera versión ofrece acceso y catálogo de solo lectura. GitHub Pages publica la portada. Los datos sintéticos y el selector de rol se usan en el desarrollo local.
 
 ## Orden de implementación
 
@@ -45,4 +45,4 @@ El desarrollo usa el panel autenticado contra staging desde el origen fijo de Vi
 
 ## Consola de revisión Our Spark
 
-La primera entrega de `/panel/` permite revisar las diez secciones y la matriz de roles con expedientes sintéticos compartidos. SvelteKit prerenderiza cada sección para admitir recargas y enlaces directos en GitHub Pages. La selección de rol solo configura la presentación. Las acciones calculan una vista previa local y las integraciones reales deberán autorizarse en servidor. La ruta `/catalogo/` conserva su autenticación y su contrato de lectura. [Especificación funcional del registro](https://app.notion.com/p/422e8aef8ea181bd89c6f1b4bffadda2)
+En desarrollo local, `/panel/` permite revisar las diez secciones y la matriz de roles con expedientes sintéticos. La selección de rol configura la presentación de la demo. En el panel oficial las secciones se sirven por sesión, el catálogo consulta Supabase y las demás secciones muestran su estado de habilitación. [Especificación funcional del registro](https://app.notion.com/p/422e8aef8ea181bd89c6f1b4bffadda2)

@@ -1,16 +1,17 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import type { PageProps } from "./$types";
-  import { sections, roles, type Role } from "../../../lib/panel/model";
+  import { sections, roles, type Role } from "../../../lib/panel/navigation";
   import { panelLink } from "../../../lib/panel/links";
-  import Overview from "../../../lib/panel/Overview.svelte";
+  import Catalog from "../../../lib/panel/Catalog.svelte";
   import BrandLogo from "../../../lib/brand/BrandLogo.svelte";
-  import Board from "../../../lib/panel/Board.svelte";
+
   import "../../../lib/panel/panel.css";
   let { data }: PageProps = $props();
   let role = $state<Role>("Tecnología"),
     menu = $state(false);
   onMount(() => {
+    if (!data.demo) return;
     const saved = sessionStorage.getItem("smmun-demo-role");
     if (roles.includes(saved as Role)) role = saved as Role;
   });
@@ -44,7 +45,7 @@
 </script>
 
 <svelte:head><title>{data.title} · Panel SMMUN 2027</title></svelte:head>
-<div class="console">
+<div class="console" data-sveltekit-reload>
   <a class="skip" href="#contenido">Saltar al contenido</a>
   <aside>
     <div class="brand">
@@ -74,26 +75,29 @@
   </aside>
   <div class="work">
     <div class="top">
-      <span>Panel de control <i>/</i> <strong>{data.title}</strong></span><label
+      <span>Panel de control <i>/</i> <strong>{data.title}</strong></span>{#if data.demo}<label
         >Rol de vista previa <select value={role} onchange={changeRole}
           >{#each roles as r}<option>{r}</option>{/each}</select
-        ></label
-      >
+        ></label>{:else}<span>{data.role}</span><form method="POST" action="/acceso/salir/"><button class="spark-button--secondary">Cerrar sesión</button></form>{/if}
     </div>
     <main id="contenido">
       <div class="edition">
         <span class="kicker">EDICIÓN OUR SPARK</span>
       </div>
-      {#if data.section === "resumen"}<Overview />{:else}<div
-          class="pageheading"
-        >
-          <h1>{data.title}</h1>
-          <p>{descriptions[data.section]}</p>
+      {#if import.meta.env.DEV && data.demo}
+        {#await import("../../../lib/panel/DemoSection.svelte") then { default: DemoSection }}
+          <DemoSection section={data.section} {role} title={data.title} description={descriptions[data.section]} />
+        {/await}
+      {:else if data.section === "catalogo"}
+        <Catalog sharedSession />
+      {:else}
+        <div class="pageheading"><h1>{data.title}</h1>
+          {#if data.section === "resumen"}
+            <p>Consulta las representaciones y su disponibilidad para la edición.</p>
+            <a href={panelLink("catalogo")}>Abrir catálogo</a>
+          {:else}<p>Esta sección está pendiente de habilitación.</p>{/if}
         </div>
-        {#key data.section + role}<Board
-            section={data.section}
-            {role}
-          />{/key}{/if}
+      {/if}
     </main>
   </div>
 </div>

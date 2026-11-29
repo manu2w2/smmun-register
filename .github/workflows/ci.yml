@@ -46,6 +46,7 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build
+      - run: npm run build:panel
       - run: npm run panel:test
       - run: npm run catalog:test-sync
       - run: npm run catalog:test-read

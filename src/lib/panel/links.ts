@@ -1,5 +1,5 @@
 import { resolve } from "$app/paths";
-import type { Section } from "./model";
+import type { Section } from "./navigation";
 export function panelLink(
   section: Section,
   filters: Record<string, string> = {},

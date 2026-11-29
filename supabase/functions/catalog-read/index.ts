@@ -14,7 +14,9 @@ try {
       !(originUrl.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(originUrl.hostname)))) {
     throw new Error('configuration');
   }
-  const allowedUsers = new Set(setting('CATALOG_PANEL_ALLOWED_USER_IDS').split(',').map((id) => id.trim()));
+  const staffAccess = Deno.env.get('CATALOG_PANEL_ACCESS') === 'staff';
+  const allowedUsers = staffAccess ? new Set<string>()
+    : new Set(setting('CATALOG_PANEL_ALLOWED_USER_IDS').split(',').map((id) => id.trim()));
   if ([...allowedUsers].some((id) => !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))) {
     throw new Error('configuration');
   }
@@ -43,7 +45,7 @@ try {
       await sql.end({ timeout: 2 });
     }
   };
-  Deno.serve(createHandler({ origin, allowedUsers, getUser, readCatalog }));
+  Deno.serve(createHandler({ origin, allowedUsers, staffAccess, getUser, readCatalog }));
 } catch {
   Deno.serve(() => Response.json({ error: 'configuration' }, { status: 503 }));
 }

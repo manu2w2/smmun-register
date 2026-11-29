@@ -1,5 +1,12 @@
 # Operación prevista
 
+## Operar el panel oficial
+
+- Configura `PANEL_SUPABASE_URL` y `PANEL_SUPABASE_PUBLISHABLE_KEY` en Vercel. Usa `register` en Production y `smmun-staging` en Preview. La compilación de Vercel usa Node 24 y `npm run build:panel`.
+- Desactiva el alta pública y el inicio anónimo en el proyecto oficial. Para aplicar la [configuración de Auth](../supabase/operations/panel-auth.toml), cópiala a `supabase/config.toml` dentro de un directorio operativo separado. Revisa `supabase config diff --remote=<ref> --workdir <directorio>` y aplica con `supabase config push --remote=<ref> --workdir <directorio> --yes`. En Auth, asigna `app_metadata.panel_role` mediante la API administrativa. Los valores son `technology`, `secretary_general`, `finance` y `consultants`. Para revocar acceso, establece ese atributo en `null` y revoca las sesiones correspondientes.
+- Para dar de alta una cuenta, verifica el correo y crea la cuenta con contraseña inicial aleatoria y correo confirmado. Genera un enlace privado de un solo uso con `auth.admin.generateLink({ type: 'recovery', email })`. Entrega solo a su titular la URL `https://<panel>/activar/#token=<hashed_token>` con la hora de caducidad. El formulario pide una contraseña nueva. Si el enlace caduca, genera otro.
+- Despliega `catalog-read` con `CATALOG_PANEL_ACCESS=staff` en el proyecto oficial, el origen canónico y un login PostgreSQL dedicado que pueda asumir `catalog_viewer`. Ensaya con cuentas sintéticas. Comprueba el cierre de sesión, la revocación de rol y la consulta de catálogo con base vacía.
+
 ## Promover cambios
 
 1. Integra el trabajo en `dev` con commits que identifiquen el cambio. Comprueba `npm run check`, `npm run build` y, si cambias la base, `npm run db:check` con Supabase local iniciado.
