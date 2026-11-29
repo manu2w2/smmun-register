@@ -61,6 +61,7 @@
 }
 
 /* Fondo blanco para acceso, gestión de cuenta y superficies de trabajo. */
+.our-spark:has(> .spark-light),
 .our-spark :is(.spark-light, .console .work) {
   --color-background: var(--color-white);
   --color-surface: var(--color-white);
