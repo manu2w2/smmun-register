@@ -1,0 +1,100 @@
+{
+  "static/brand/logos/primary.png": {
+    "page": 4,
+    "pdf_object": 238,
+    "width": 1900,
+    "height": 1729,
+    "alpha": true
+  },
+  "static/brand/logos/purple.png": {
+    "page": 5,
+    "pdf_object": 249,
+    "width": 782,
+    "height": 710,
+    "alpha": true
+  },
+  "static/brand/logos/blue.png": {
+    "page": 5,
+    "pdf_object": 251,
+    "width": 782,
+    "height": 710,
+    "alpha": true
+  },
+  "static/brand/logos/cyan.png": {
+    "page": 5,
+    "pdf_object": 247,
+    "width": 782,
+    "height": 709,
+    "alpha": true
+  },
+  "static/brand/logos/coral.png": {
+    "page": 5,
+    "pdf_object": 250,
+    "width": 782,
+    "height": 709,
+    "alpha": true
+  },
+  "static/brand/logos/yellow.png": {
+    "page": 5,
+    "pdf_object": 248,
+    "width": 782,
+    "height": 710,
+    "alpha": true
+  },
+  "static/brand/logos/pink.png": {
+    "page": 5,
+    "pdf_object": 252,
+    "width": 782,
+    "height": 710,
+    "alpha": true
+  },
+  "static/brand/backgrounds/planetary-horizon.webp": {
+    "page": 1,
+    "pdf_object": 187,
+    "width": 750,
+    "height": 1334,
+    "alpha": false
+  },
+  "static/brand/backgrounds/starfield.webp": {
+    "page": 1,
+    "pdf_object": 458,
+    "width": 687,
+    "height": 1031,
+    "alpha": false
+  },
+  "static/brand/backgrounds/nebula.webp": {
+    "page": 2,
+    "pdf_object": 481,
+    "width": 1323,
+    "height": 882,
+    "alpha": false
+  },
+  "static/brand/backgrounds/milky-way.webp": {
+    "page": 3,
+    "pdf_object": 513,
+    "width": 1323,
+    "height": 883,
+    "alpha": false
+  },
+  "static/brand/backgrounds/dark-starfield.webp": {
+    "page": 5,
+    "pdf_object": 568,
+    "width": 1024,
+    "height": 683,
+    "alpha": false
+  },
+  "static/brand/elements/planet-horizon.png": {
+    "page": 1,
+    "pdf_object": 189,
+    "width": 750,
+    "height": 1334,
+    "alpha": true
+  },
+  "static/brand/elements/our-spark-wordmark.png": {
+    "page": 1,
+    "pdf_object": 192,
+    "width": 602,
+    "height": 293,
+    "alpha": true
+  }
+}
