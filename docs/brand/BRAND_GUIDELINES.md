@@ -1,7 +1,7 @@
 # SMMUN 2027 — Our Spark | Identidad visual
 
 ## Fuente y alcance
-La fuente oficial es `Identidad Grafica Our Spark.pdf` (9 páginas). Los colores, familias tipográficas, versiones del logo y ejemplos visuales proceden de ella. Los roles de color, escalas, componentes, espaciados y reglas técnicas de este archivo son propuestas de implementación, no normas aprobadas por el manual.
+La fuente oficial es `Identidad Grafica Our Spark.pdf` (9 páginas). Los colores, familias tipográficas, versiones del logo y ejemplos visuales proceden de ella. Este documento también recoge las decisiones de implementación para interfaces digitales, incluida la regla de fondos blancos para pantallas funcionales.
 
 ## Identidad
 Marca: SMMUN. Edición: SMMUN 2027. Nombre: Our Spark. Dirección artística: espacio profundo, estrellas, luz, conexión y expresión humana; juvenil, editorial, elegante e institucional. La interpretación de las estrellas como conexión humana es una lectura conceptual, no un lema oficial. Evitar estética de videojuegos, agencia aeroespacial, cyberpunk o tecnología genérica.
@@ -16,7 +16,7 @@ Marca: SMMUN. Edición: SMMUN 2027. Nombre: Our Spark. Dirección artística: es
 | Amarillo | #FDCA40 | Énfasis y CTA |
 | Rosa | #FF57B6 | Acento expresivo |
 
-Blanco #FFFFFF complementario, visible en el manual. Predominan fondos oscuros. No dar igual protagonismo a los seis colores. Usar texto índigo sobre amarillo/cian y verificar contraste de cada combinación. El degradado de referencia recorre rosa, coral, amarillo, cian; ángulo y paradas CSS son aproximados. Usarlo en líneas delgadas, separadores y subrayados, no en todos los componentes.
+El blanco #FFFFFF complementa la paleta y es el fondo de las pantallas funcionales. Los fondos oscuros predominan en las composiciones inmersivas del manual. No dar igual protagonismo a los seis colores. Usar texto índigo sobre amarillo/cian y verificar contraste de cada combinación. El degradado de referencia recorre rosa, coral, amarillo, cian; ángulo y paradas CSS son aproximados. Usarlo en líneas delgadas, separadores y subrayados, no en todos los componentes.
 
 ## Tipografía (p. 2)
 - Raleway: principal para títulos, navegación, etiquetas, cuerpo y UI. Pesos sugeridos 400/500 para cuerpo, 600 para subtítulos, 700/800 para títulos.
@@ -37,9 +37,10 @@ Títulos grandes en Raleway Bold, texto blanco, palabra destacada amarilla, icon
 
 ## Implementación digital propuesta
 - Landing: mayor intensidad cósmica; comités: media; registro: media-baja; portal y paneles administrativos/Finanzas: baja. La identidad no debe alterar la lógica ni estados del sistema.
-- Superficies oscuras sólidas, bordes discretos, radios 4–16px, sombras suaves, espaciado 4/8/12/16/24/32/48/64/96px. Contenedor máximo 1280px. Evitar exceso de tarjetas, glassmorphism, neón, animación y degradados.
+- Usa siempre blanco #FFFFFF como fondo principal de las pantallas de acceso, activación, recuperación de cuenta y áreas de trabajo del panel. Aplica los tokens claros compartidos con `.spark-light` para pantallas nuevas. Sobre blanco, usa texto índigo, foco azul petróleo y la variante violeta original del logo cuando corresponda.
+- Usa bordes discretos, radios 4–16px, sombras suaves y espaciado 4/8/12/16/24/32/48/64/96px. El contenedor máximo es de 1280px. Reserva los fondos oscuros y cósmicos para portadas, secciones inmersivas y navegación institucional.
 - Escala escritorio/móvil: hero 64/40, H1 48/32, H2 36/28, H3 24/22, H4 20/18, cuerpo 16/16, secundario 14/14, etiquetas 12/12. Interlineado de cuerpo 1.5–1.65.
-- CTA amarillo con índigo; secundario borde y texto cian. Formularios con etiquetas visibles, foco cian y mensajes claros; tablas con separación discreta y sin fondos decorativos. Estados: verde auxiliar para éxito, amarillo para espera/advertencia, coral para error, cian para información. Acompañar con texto o icono; no depender solo del color.
+- Mantén el CTA amarillo con texto índigo. En los formularios usa etiquetas visibles, foco de alto contraste y mensajes claros. Usa cian para el foco sobre oscuro y azul petróleo sobre blanco. Las tablas llevan separación discreta. Acompaña los estados con texto o icono para que se entiendan también sin el color.
 - WCAG AA: comprobar contraste 4.5:1 para texto normal y 3:1 para texto grande y límites relevantes de componentes. Navegación por teclado, foco visible, nombres accesibles, errores asociados a campos. Respetar prefers-reduced-motion. Animaciones opcionales suaves, sin parpadeos invasivos.
 - Usar tokens centralizados y componentes reutilizables. Los estilos de ejemplo se aplican bajo `.our-spark` para reducir conflictos. Adaptarlos al stack real.
 
