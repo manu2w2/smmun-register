@@ -73,7 +73,7 @@
   border-color: var(--color-error);
 }
 .our-spark :focus-visible {
-  outline: 3px solid var(--brand-cyan);
+  outline: 3px solid var(--color-focus);
   outline-offset: 3px;
 }
 .our-spark .spark-error {

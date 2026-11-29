@@ -13,6 +13,7 @@
   --color-primary: var(--brand-indigo);
   --color-secondary: var(--brand-blue);
   --color-accent: var(--brand-cyan);
+  --color-focus: var(--brand-cyan);
   --color-highlight: var(--brand-yellow);
   --color-text: var(--color-white);
   --color-text-secondary: #c4c0d6;
@@ -59,8 +60,9 @@
   --transition-normal: 250ms ease;
 }
 
-/* Superficie de trabajo del CO, con la navegación institucional oscura. */
-.our-spark .console .work {
+/* Fondo blanco para acceso, gestión de cuenta y superficies de trabajo. */
+.our-spark:has(> .spark-light),
+.our-spark :is(.spark-light, .console .work) {
   --color-background: var(--color-white);
   --color-surface: var(--color-white);
   --color-surface-elevated: #f3f4fa;
@@ -70,6 +72,7 @@
   --color-border: #dedfeb;
   --color-input-border: #85859b;
   --color-accent: var(--brand-blue);
+  --color-focus: var(--brand-blue);
   --color-info: var(--brand-blue);
   --color-success: #237149;
   --color-warning: #795600;
