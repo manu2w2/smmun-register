@@ -2,9 +2,9 @@
 
 Nuevo sistema de registro del Modelo de Naciones Unidas del Sureste Mexicano (SMMUN). El proyecto comienza con el catálogo de representaciones y el plan para trasladar la persistencia de Firestore a PostgreSQL en Supabase.
 
-**Estado actual.** El desarrollo abre el panel del catálogo con acceso por Supabase Auth. La portada pública indica que el registro está cerrado.
+El panel oficial se compila para Vercel con acceso por correo y contraseña de Supabase Auth. El catálogo es de solo lectura. La portada de GitHub Pages indica que el registro está cerrado.
 
-El [panel de control Our Spark](http://localhost:5173/panel/) se puede recorrer con `npm run dev` sin configurar credenciales. Incluye diez secciones y un selector de rol para revisar recorridos con datos sintéticos. Los formularios muestran el resultado previsto en pantalla. El catálogo autenticado continúa en `/catalogo/`.
+El [panel de control Our Spark](http://localhost:5173/panel/) se puede recorrer con `npm run dev` sin configurar credenciales. El selector de rol y los datos sintéticos forman parte de esa vista local. En Vercel, `/catalogo/` redirige al catálogo del panel y conserva la sesión. [Operar el panel oficial](docs/operations.md#operar-el-panel-oficial).
 
 | Componente | Alcance actual |
 | --- | --- |
@@ -104,7 +104,7 @@ GitHub Actions ejecuta las verificaciones de tipos y compilación, levanta Supab
 
 CI se ejecuta con cada push o pull request de estas ramas. Para una promoción, usa un merge commit para conservar el historial y espera el check `verify`. Documenta en el PR la prueba realizada y cualquier limitación.
 
-Cada push a `dev` publica la portada estática en [GitHub Pages](https://manu2w2.github.io/smmun-register/). El panel de staging se revisa desde localhost y el backend usa el proyecto aislado `smmun-staging`. Consulta [Cómo promover cambios](docs/operations.md#promover-cambios).
+Cada push a `dev` publica la portada estática en [GitHub Pages](https://manu2w2.github.io/smmun-register/). Para compilar el panel alojado, usa `npm run build:panel`. En staging usa el proyecto aislado `smmun-staging`. Consulta [Cómo promover cambios](docs/operations.md#promover-cambios).
 
 ## Repositorios de referencia
 

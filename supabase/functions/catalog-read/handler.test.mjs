@@ -41,3 +41,17 @@ test('permite preflight solo al origen configurado y falla cerrado ante errores'
   assert.equal(result.status, 503);
   assert.deepEqual(await result.json(), { error: 'unavailable' });
 });
+
+test('el modo del comité requiere un rol administrado y aplica revocaciones', async () => {
+  const user = { id: 'authorized-user', user_metadata: { panel_role: 'finance' }, app_metadata: {} };
+  const staffHandler = createHandler({
+    origin, allowedUsers, staffAccess: true,
+    getUser: async () => user,
+    readCatalog: async () => ({ representations: [], runs: [] }),
+  });
+  assert.equal((await staffHandler(request('valid'))).status, 401);
+  user.app_metadata.panel_role = 'finance';
+  assert.equal((await staffHandler(request('valid'))).status, 200);
+  user.app_metadata.panel_role = 'revoked';
+  assert.equal((await staffHandler(request('valid'))).status, 401);
+});
