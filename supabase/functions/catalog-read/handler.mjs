@@ -1,4 +1,6 @@
-export function createHandler({ origin, allowedUsers, getUser, readCatalog }) {
+const panelRoles = new Set(['technology', 'secretary_general', 'finance', 'consultants']);
+
+export function createHandler({ origin, allowedUsers, staffAccess = false, getUser, readCatalog }) {
   const headers = {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Methods': 'GET, OPTIONS',
@@ -17,7 +19,10 @@ export function createHandler({ origin, allowedUsers, getUser, readCatalog }) {
     if (!/^Bearer \S+$/i.test(auth)) return response({ error: 'unauthorized' }, 401);
     try {
       const user = await getUser(auth.slice(7));
-      if (!user || user.is_anonymous || !allowedUsers.has(user.id)) {
+      const permitted = user && !user.is_anonymous && (staffAccess
+        ? panelRoles.has(user.app_metadata?.panel_role)
+        : allowedUsers.has(user.id));
+      if (!permitted) {
         return response({ error: 'unauthorized' }, 401);
       }
       return response(await readCatalog(), 200);

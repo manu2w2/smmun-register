@@ -13,6 +13,7 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "build": "vite build",
     "preview": "vite preview",
+    "panel:test": "node --test tests/panel.test.mjs",
     "db:start": "supabase start",
     "db:check": "supabase db query --read-only \"show server_version\"",
     "db:migrate": "supabase migration up",
@@ -21,10 +22,12 @@
     "catalog:panel": "python -X utf8 scripts/catalog_panel.py",
     "catalog:test-sync": "node --test supabase/functions/catalog-sync/catalog.test.mjs",
     "catalog:test-read": "node --test supabase/functions/catalog-read/handler.test.mjs",
-    "db:stop": "supabase stop"
+    "db:stop": "supabase stop",
+    "build:panel": "vite build --mode hosted"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "4.0.1",
+    "@sveltejs/adapter-vercel": "7.0.5",
     "@sveltejs/kit": "3.3.1",
     "@sveltejs/vite-plugin-svelte": "7.3.1",
     "supabase": "3.2.0",
@@ -34,6 +37,7 @@
     "vite": "8.3.8"
   },
   "dependencies": {
+    "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.119.2"
   }
 }

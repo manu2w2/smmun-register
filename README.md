@@ -2,7 +2,9 @@
 
 Nuevo sistema de registro del Modelo de Naciones Unidas del Sureste Mexicano (SMMUN). El proyecto comienza con el catálogo de representaciones y el plan para trasladar la persistencia de Firestore a PostgreSQL en Supabase.
 
-**Estado actual.** El desarrollo abre el panel del catálogo con acceso por Supabase Auth. La portada pública indica que el registro está cerrado.
+El panel oficial se compila para Vercel con acceso por correo y contraseña de Supabase Auth. El catálogo es de solo lectura. La portada de GitHub Pages indica que el registro está cerrado.
+
+El [panel de control Our Spark](http://localhost:5173/panel/) se puede recorrer con `npm run dev` sin configurar credenciales. El selector de rol y los datos sintéticos forman parte de esa vista local. En Vercel, `/catalogo/` redirige al catálogo del panel y conserva la sesión. [Operar el panel oficial](docs/operations.md#operar-el-panel-oficial).
 
 | Componente | Alcance actual |
 | --- | --- |
@@ -13,6 +15,9 @@ Nuevo sistema de registro del Modelo de Naciones Unidas del Sureste Mexicano (SM
 
 ## Documentación del proyecto
 
+- [Registro público de delegaciones](docs/delegation-registration.md) describe la configuración en ambos repositorios, el contrato de recepción y las dependencias de staging.
+
+- [Identidad visual Our Spark](docs/brand/BRAND_GUIDELINES.md) y [contenido del kit](docs/brand/KIT_README.md) reúnen las referencias de marca y los recursos disponibles. Los recursos públicos están en `static/brand/`; el tema compartido está integrado en la portada, el catálogo y el panel.
 - [Reglas de negocio](docs/business-rules.md) reúne lo definido para el nuevo registro y las decisiones pendientes.
 - [Sistema heredado](docs/legacy-system.md) explica los formularios anteriores, sus integraciones y sus diferencias.
 - [Modelo de datos e importación del catálogo](docs/data-model.md) describe la hoja maestra y los controles propuestos.
@@ -99,7 +104,7 @@ GitHub Actions ejecuta las verificaciones de tipos y compilación, levanta Supab
 
 CI se ejecuta con cada push o pull request de estas ramas. Para una promoción, usa un merge commit para conservar el historial y espera el check `verify`. Documenta en el PR la prueba realizada y cualquier limitación.
 
-Cada push a `dev` publica la portada estática en [GitHub Pages](https://manu2w2.github.io/smmun-register/). El panel de staging se revisa desde localhost y el backend usa el proyecto aislado `smmun-staging`. Consulta [Cómo promover cambios](docs/operations.md#promover-cambios).
+Cada push a `dev` publica la portada estática en [GitHub Pages](https://manu2w2.github.io/smmun-register/). Para compilar el panel alojado, usa `npm run build:panel`. En staging usa el proyecto aislado `smmun-staging`. Consulta [Cómo promover cambios](docs/operations.md#promover-cambios).
 
 ## Repositorios de referencia
 
