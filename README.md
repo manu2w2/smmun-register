@@ -15,6 +15,7 @@ El [panel de control Our Spark](http://localhost:5173/panel/) se puede recorrer 
 
 ## Documentación del proyecto
 
+- [Registro público de faculty](docs/faculty-registration.md) describe el alta, las ampliaciones y los acuses.
 - [Registro público de delegaciones](docs/delegation-registration.md) describe la configuración en ambos repositorios, el contrato de recepción y las dependencias de staging.
 
 - [Identidad visual Our Spark](docs/brand/BRAND_GUIDELINES.md) y [contenido del kit](docs/brand/KIT_README.md) reúnen las referencias de marca y los recursos disponibles. Los recursos públicos están en `static/brand/`; el tema compartido está integrado en la portada, el catálogo y el panel.
