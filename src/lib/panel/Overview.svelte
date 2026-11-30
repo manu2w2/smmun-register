@@ -1,42 +1,13 @@
 <script lang="ts">
-  import {
-    registrations,
-    payments,
-    occupancy,
-    committees,
-    periods,
-    eligible,
-    events,
-  } from "./model";
+  import type { OverviewData } from "./staging-presentation";
   import { panelLink } from "./links";
-  const metrics = [
-    {
-      name: "Personas inscritas",
-      value: registrations
-        .filter((r) => r.status !== "Cancelado")
-        .reduce((n, r) => n + r.members.length, 0),
-      link: panelLink("registros", { actividad: "Activa" }),
-      caption: "Inscripciones activas",
-    },
-    {
-      name: "Pagos en revisión",
-      value: payments.filter((p) => p.state === "En revisión").length,
-      link: panelLink("finanzas", { estado: "En revisión" }),
-      caption: "Revisar comprobantes",
-    },
-    {
-      name: "Propuestas por aprobar",
-      value: registrations.filter((r) => r.seat && !r.confirmed).length,
-      link: panelLink("asignaciones", { estado: "Pendiente de aprobación" }),
-      caption: "Revisar asignaciones",
-    },
-    {
-      name: "En lista de espera",
-      value: registrations.filter((r) => r.waiting).length,
-      link: panelLink("espera"),
-      caption: "Consultar solicitudes",
-    },
-  ];
+  let { summary }: { summary: OverviewData } = $props();
+  const metrics = $derived([
+    { name: "Personas inscritas", value: summary.people, link: panelLink("registros", { actividad: "Activa" }), caption: "Inscripciones activas" },
+    { name: "Pagos en revisión", value: summary.payments, link: panelLink("finanzas", { estado: "En revisión" }), caption: "Revisar comprobantes" },
+    { name: "Propuestas por aprobar", value: summary.proposals, link: panelLink("asignaciones", { estado: "Pendiente de aprobación" }), caption: "Revisar asignaciones" },
+    { name: "En lista de espera", value: summary.waiting, link: panelLink("espera"), caption: "Consultar solicitudes" },
+  ]);
 </script>
 
 <section class="hero">
@@ -60,26 +31,26 @@
       <a href={panelLink("asignaciones")}>Ver asignaciones →</a>
     </header>
     <p class="muted">Representaciones con reserva o confirmación</p>
-    {#each committees as c}{@const o = occupancy(c)}
+    {#each summary.committees as o (o.name)}{@const percent = Math.round((o.reserved + o.occupied) * 100 / o.total)}
       <div class="meter">
-        <div><strong>{c}</strong><span>{o.percent} %</span></div>
-        <progress value={o.percent} max="100" aria-label={c}></progress><small
-          >{o.total - o.free} de {o.total} representaciones · {o.people}/45
+        <div><strong>{o.name}</strong><span>{percent} %</span></div>
+        <progress value={percent} max="100" aria-label={o.name}></progress><small
+          >{o.reserved + o.occupied} de {o.total} representaciones · {o.people}/45
           personas</small
         >
-      </div>{/each}
+      </div>{:else}<p class="muted">Aún no hay representaciones cargadas.</p>{/each}
   </section>
   <section class="card">
     <header><h2>Recepción</h2></header>
-    {#each periods as p}<div class="line">
+    {#each summary.periods as p (p.name)}<div class="line">
         <strong>{p.name}</strong><span class:good={p.open} class="pill"
-          >{p.open ? "Abierto" : "Cerrado"}</span
+          >{p.open === null ? "Sin configurar" : p.open ? "Abierto" : "Cerrado"}</span
         >
       </div>{/each}
     <a href={panelLink("configuracion")}>Ver configuración →</a>
     <hr />
     <h3>Siguiente lote</h3>
-    <strong class="count">{eligible.length} <small>/ 10</small></strong>
+    <strong class="count">{summary.pending} <small>/ 10</small></strong>
     <p class="muted">Inscripciones nuevas elegibles</p>
     <a href={panelLink("asignaciones")}>Revisar pendientes →</a>
   </section>
@@ -89,8 +60,8 @@
     <h2>Actividad reciente</h2>
     <a href={panelLink("auditoria")}>Ver auditoría →</a>
   </header>
-  {#each events as e}<div class="line">
+  {#each summary.events as e (e.id)}<div class="line">
       <div><strong>{e.action}</strong><small>{e.owner} · {e.actor}</small></div>
       <time>{e.date}</time>
-    </div>{/each}
+    </div>{:else}<p class="muted">Sin actividad registrada.</p>{/each}
 </section>
