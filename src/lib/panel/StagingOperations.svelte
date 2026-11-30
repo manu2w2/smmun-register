@@ -6,7 +6,7 @@
     representation?: string; confirmed?: boolean; cancelled?: boolean;
     contact?: { firstName: string; lastName: string; institution: string };
     requests?: { kind: string; roster: string[]; payment_status: string }[];
-    codes_used?: number; codes_issued?: number;
+    codes_used?: number; codes_issued?: number; cancelled_at?: string;
     at?: string; operation?: string; actor?: string; subject?: string; detail?: object;
   };
   type Config = { delegations: { is_open: boolean; individual_amount: number; pair_amount: number };
@@ -83,8 +83,8 @@
         {#if payment.status === "in_review"}
           {@render action(kind + "_approve", "Aprobar pago", payment.folio)}
           {@render action(kind + "_correction", "Registrar corrección", payment.folio, true)}
-        {:else if kind === "participant" && payment.status === "approved"}
-          {@render action("participant_refund", "Registrar reembolso", payment.folio, true)}
+        {:else if payment.status === "approved"}
+          {@render action(kind + "_refund", "Registrar reembolso", payment.folio, true)}
         {/if}
       </article>
     {:else}<p>Sin pagos para mostrar.</p>{/each}
@@ -138,7 +138,9 @@
       <h2>{row.folio}</h2>
       {#if section === "delegaciones"}
         <p>{row.contact?.institution} · {row.contact?.firstName} {row.contact?.lastName}</p>
-        <p>Códigos emitidos: {row.codes_issued ?? 0} · utilizados: {row.codes_used ?? 0}</p>
+        <p>Códigos activos: {row.codes_issued ?? 0} · utilizados: {row.codes_used ?? 0}</p>
+        {#if row.cancelled_at}<p>Delegación cancelada.</p>
+        {:else}{@render action("faculty_cancel", "Cancelar delegación oficial", row.folio, true)}{/if}
         {#each row.requests ?? [] as request}
           <p>{request.kind === "initial" ? "Alta" : "Ampliación"} · {paymentStatus[request.payment_status]} · {request.roster.join(", ")}</p>
         {/each}
@@ -149,6 +151,9 @@
         <details><summary>Preferencias declaradas</summary>
           {#each row.preferences ?? [] as preference}<p>{preference.committee} · {preference.ids.map(id => optionNames.get(id) ?? id).join(", ")}</p>{:else}<p>Sin preferencias.</p>{/each}
         </details>
+        {#if section === "espera"}
+          {@render action("waitlist_note", "Registrar seguimiento de vacante", row.folio, true)}
+        {/if}
         {#if !row.cancelled && section === "registros"}
           {@render action("cancel", "Cancelar registro", row.folio, true)}
         {/if}
