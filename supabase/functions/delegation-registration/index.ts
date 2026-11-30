@@ -1,3 +1,4 @@
+import { hash, readBody, storageRequest } from "../_shared/intake.ts";
 import postgres from "npm:postgres@3.4.7";
 import { isRecord, isUuid, receiptType, validCode, validateSubmission } from "./validation.ts";
 
@@ -5,41 +6,9 @@ const env = (name: string) => Deno.env.get(name) ?? "";
 const sql = postgres(env("DELEGATION_DATABASE_URL"), { max: 2, prepare: false, connect_timeout: 10 });
 const edition = env("DELEGATION_EDITION");
 const origin = env("DELEGATION_ORIGIN");
-const storage = env("SUPABASE_URL") + "/storage/v1/object/delegation-receipts/";
-const storageKey = env("SUPABASE_SERVICE_ROLE_KEY");
 const cors = { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "content-type, idempotency-key", "Cache-Control": "no-store", Vary: "Origin" };
 const response = (data: unknown, status = 200) => Response.json(data, { status, headers: cors });
-const hash = async (value: string | Uint8Array<ArrayBuffer>) =>
-  Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",
-    typeof value === "string" ? new TextEncoder().encode(value) : value)),
-  byte => byte.toString(16).padStart(2, "0")).join("");
-
-async function readBody(request: Request, max: number) {
-  const chunks: Uint8Array<ArrayBuffer>[] = [];
-  const reader = request.body?.getReader();
-  let size = 0;
-  if (reader) {
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      size += value.length;
-      if (size > max) {
-        await reader.cancel();
-        return null;
-      }
-      chunks.push(value);
-    }
-  }
-  return new Blob(chunks);
-}
-
-function storageRequest(path: string, method: string, body?: Blob) {
-  return fetch(storage + path, { method, body, signal: AbortSignal.timeout(20_000),
-    headers: { authorization: "Bearer " + storageKey, apikey: storageKey,
-      ...(body ? { "content-type": body.type } : {}) } });
-}
-
 Deno.serve(async request => {
   if (!origin || !edition || !env("DELEGATION_DATABASE_URL")) return response({ error: "unavailable" }, 503);
   if (request.headers.has("origin") && request.headers.get("origin") !== origin) return response({ error: "origin" }, 403);
