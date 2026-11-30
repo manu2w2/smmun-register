@@ -5,7 +5,8 @@ export const handle: Handle = async ({ event, resolve }) => {
   if (isInternal && import.meta.env.PANEL_HOSTED) {
     event.setHeaders({
       "cache-control": "private, no-store",
-      "referrer-policy": "no-referrer",
+      // Same-origin form submissions need the browser to preserve their Origin header.
+      "referrer-policy": "same-origin",
       "x-robots-tag": "noindex, nofollow",
     });
   }
