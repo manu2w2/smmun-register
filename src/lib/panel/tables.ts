@@ -23,7 +23,7 @@ export type Row = {
   tags: Record<string, string>;
   search?: string;
 };
-type Table = {
+export type Table = {
   columns: string[];
   rows: Row[];
   filters: Record<string, string>;

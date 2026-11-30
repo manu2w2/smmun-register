@@ -1,0 +1,161 @@
+import type { Section } from "./navigation";
+import type { Row, Table } from "./tables";
+
+export type Registration = {
+  folio: string; received: string; status: string | null; people: string[]; responsible: number;
+  official: boolean; waitlisted: boolean; checked: boolean; cancelled: boolean;
+  preferences: { committee: string; ids: string[] }[];
+  representation: string | null; confirmed: boolean | null;
+};
+export type Group = {
+  folio: string; cancelled_at: string | null; codes_used: number; codes_issued: number; registered: number;
+  contact: { firstName: string; lastName: string; institution: string };
+  requests: { kind: string; roster: string[]; payment_status: string }[] | null;
+};
+export type Payment = { folio: string; group?: string; status: string; amount: number; receipt: boolean;
+  people: number; kind?: "initial" | "expansion" };
+export type Staff = { id: string; email: string; role: string; self: boolean; suspended: boolean };
+export type Audit = { id: number; at: string; operation: string; actor: string; subject: string; detail?: object };
+export type Config = {
+  delegations: { is_open: boolean; individual_amount: number | null; pair_amount: number | null; starts_on: string;
+    rules_url: string; privacy_url: string };
+  faculty: { is_open: boolean; unit_amount: number | null; privacy_url: string | null };
+};
+export type AssignmentStatus = {
+  pending: number;
+  options: { id: string; name: string; committee: string }[];
+  runs: { id: number; ran_at: string; examined: number; placed: number }[];
+};
+export type Catalog = {
+  representations: { id: string; edition: string; representation_name: string; representation_type: string;
+    committee: string; allows_co_delegation: boolean; state: string }[];
+  runs: { id: string; status: string; started_at: string; mode: string; altas: number | null;
+    cambios: number | null; iguales: number | null; ausentes: number | null }[];
+  schedule: { active: boolean; overdue: boolean } | null;
+};
+export type Committee = { name: string; total: number; free: number; reserved: number; occupied: number; people: number };
+export type OverviewData = { people: number; payments: number; proposals: number; waiting: number; pending: number;
+  committees: Committee[]; periods: { name: string; open: boolean | null }[];
+  events: { id: number | string; date: string; action: string; owner: string; actor: string }[] };
+export type OverviewSnapshot = Omit<OverviewData, "events"> & { events: Audit[] };
+
+export const titleFor = {
+  registros: "Expedientes", delegaciones: "Grupos institucionales", finanzas: "Revisión de pagos",
+  asignaciones: "Bandeja de asignaciones", espera: "Orden de inscripción", catalogo: "Representaciones",
+  configuracion: "Controles de la edición", usuarios: "Equipo organizador", auditoria: "Historial de cambios", resumen: "",
+};
+export const roleNames: Record<string, string> = { finance: "Finanzas", technology: "Tecnología",
+  secretary_general: "Secretaría General", consultants: "Consultorías" };
+export const paymentStatus: Record<string, string> = { approved: "Aprobado", in_review: "En revisión", refunded: "Reembolsado" };
+const auditActions: Record<string, string> = {
+  delegation_open: "Recepción de delegaciones", faculty_open: "Recepción de faculty", tariffs: "Cambio de tarifas",
+  faculty_approve: "Aprobación de pago colectivo", participant_approve: "Aprobación de pago",
+  faculty_correction: "Corrección de comprobante colectivo", participant_correction: "Corrección de comprobante",
+  faculty_refund: "Reembolso colectivo", participant_refund: "Reembolso", faculty_cancel: "Cancelación de DO",
+  cancel: "Cancelación de registro", confirm: "Confirmación de asignación", reserve: "Reserva o reasignación",
+  waitlist_note: "Seguimiento de vacante", manual_intake: "Alta manual",
+};
+const date = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" });
+export const dateLabel = (value: string) => date.format(new Date(value));
+export const auditLabel = (operation: string) => auditActions[operation] ?? operation;
+export const money = (cents: number | null) => cents === null ? "Pendiente de configurar"
+  : new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(cents / 100);
+export const modality = (people: number) => people === 2 ? "Codelegación" : "Individual";
+export const assignmentLabel = (row: Registration) => row.confirmed ? "Confirmada"
+  : row.representation ? "Pendiente de aprobación" : "Sin asignar";
+export const paymentKind = (row: Payment) => row.kind === "initial" ? "Colectivo inicial"
+  : row.kind === "expansion" ? "Ampliación" : modality(row.people);
+export const periodLabel = (open: boolean) => open ? "Abierto" : "Cerrado";
+
+export const configRows = (data: Config) => [
+  { id: "faculty", title: "Faculty", section: "Recepción", value: periodLabel(data.faculty.is_open) },
+  { id: "delegation", title: "Delegaciones", section: "Recepción", value: periodLabel(data.delegations.is_open) },
+  { id: "individual", title: "Individual", section: "Tarifa", value: money(data.delegations.individual_amount) },
+  { id: "pair", title: "Codelegación", section: "Tarifa", value: money(data.delegations.pair_amount) },
+  { id: "official", title: "Oficial", section: "Tarifa", value: money(data.faculty.unit_amount) },
+  { id: "starts", title: "Inicio del modelo", section: "Edición", value: data.delegations.starts_on },
+  { id: "rules", title: "Reglamento", section: "Edición", value: "Consultar documento", url: data.delegations.rules_url },
+  { id: "privacy", title: "Aviso de privacidad", section: "Edición", value: "Consultar documento", url: data.delegations.privacy_url },
+];
+
+export function stagingTable(section: Section, data: unknown): Table {
+  const table = (columns: string[], rows: Row[], filters: Record<string, string> = {}): Table => ({ columns, rows, filters });
+  switch (section) {
+    case "registros":
+    case "asignaciones":
+    case "espera": {
+      const rows = data as Registration[];
+      return table(["Folio", "Responsable", section === "espera" ? "Recepción" : "Modalidad", "Pago",
+        section === "registros" ? "Registro" : "Asignación"],
+        rows.map(row => {
+          const category = modality(row.people.length);
+          const status = section === "registros" ? (row.cancelled ? "Cancelado" : "Recibido") : assignmentLabel(row);
+          const queue = row.cancelled ? "Cancelada" : row.representation ? "Asignada"
+            : !row.preferences.length ? "Revisión manual" : row.status === "approved" && !row.checked ? "Elegible"
+              : row.checked || row.waitlisted ? "En espera" : "Fuera de lote";
+          return {
+            id: row.folio, cells: [row.folio, row.people[row.responsible] ?? row.people[0] ?? "—",
+              section === "espera" ? dateLabel(row.received) : category, paymentStatus[row.status ?? ""] ?? "Sin pago", status],
+            tags: { estado: status, modalidad: category, grupo: row.official ? "Oficial" : "Independiente",
+              actividad: row.cancelled ? "Cancelada" : "Activa", cola: queue },
+            search: row.people.join(" "),
+          };
+        }),
+        section === "registros" ? { estado: "Estado", modalidad: "Modalidad", grupo: "Pertenencia", actividad: "Inscripción" }
+          : section === "asignaciones" ? { estado: "Asignación", cola: "Cola", modalidad: "Modalidad" }
+            : { modalidad: "Modalidad", grupo: "Pertenencia" });
+    }
+    case "delegaciones":
+      return table(["Folio", "Institución", "Pagados activos", "Inscritos", "Estado"],
+        (data as Group[]).map(row => ({ id: row.folio, cells: [row.folio, row.contact.institution,
+          String(row.codes_issued), String(row.registered), row.cancelled_at ? "Cancelada" : "Activa"], tags: {},
+          search: [row.contact.firstName, row.contact.lastName].join(" ") })));
+    case "finanzas": {
+      const payments = data as { participants: Payment[]; faculty: Payment[] };
+      return table(["Pago", "Expediente", "Concepto", "Personas", "Estado"],
+        [...payments.faculty, ...payments.participants].map(row => {
+          const state = paymentStatus[row.status] ?? "—";
+          const kind = paymentKind(row);
+          return { id: row.folio, cells: [row.folio, row.group ?? row.folio, kind, String(row.people), state],
+            tags: { estado: state, tipo: kind } };
+        }), { estado: "Estado", tipo: "Concepto" });
+    }
+    case "catalogo":
+      return table(["Representación", "Comité", "Tipo", "Codelegación", "Estado"],
+        (data as Catalog).representations.map(row => ({ id: row.id,
+          cells: [row.representation_name, row.committee, row.representation_type, row.allows_co_delegation ? "Sí" : "No", row.state],
+          tags: { edicion: row.edition, comite: row.committee, estado: row.state } })),
+        { edicion: "Edición", comite: "Comité", estado: "Estado" });
+    case "configuracion":
+      return table(["Configuración", "Ámbito", "Valor"],
+        configRows(data as Config).map(row => ({ id: row.id, cells: [row.title, row.section, row.value], tags: {} })));
+    case "usuarios":
+      return table(["Usuario", "Rol", "Estado"],
+        (data as Staff[]).map(row => ({ id: row.id, cells: [row.email, roleNames[row.role] ?? row.role,
+          row.suspended ? "Suspendida" : "Activa"], tags: {} })));
+    case "auditoria":
+      return table(["Evento", "Fecha", "Actor", "Acción", "Expediente"],
+        (data as Audit[]).map(row => {
+          const timestamp = dateLabel(row.at);
+          const action = auditLabel(row.operation);
+          return { id: String(row.id), cells: [String(row.id), timestamp, row.actor, action, row.subject || "—"],
+            tags: { fecha: timestamp.split(",")[0], actor: row.actor, accion: action, folio: row.subject } };
+        }), { fecha: "Fecha", actor: "Actor", accion: "Acción", folio: "Folio" });
+    default:
+      return table([], []);
+  }
+}
+
+export function exportTable(section: Section, columns: string[], rows: Row[]) {
+  const csv = [columns, ...rows.map(row => row.cells)]
+    .map(row => row.map(cell => {
+      const safe = /^[\t\r\n]|^\s*[=+@-]/.test(cell) ? "'" + cell : cell;
+      return '"' + safe.replaceAll('"', '""') + '"';
+    }).join(",")).join("\r\n");
+  const url = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "smmun-staging-" + section + ".csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}

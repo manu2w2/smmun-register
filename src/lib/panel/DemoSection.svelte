@@ -1,5 +1,16 @@
 <script lang="ts">
   import type { Role, Section } from "./navigation";
+  import { registrations, payments, occupancy, committees, periods, eligible, events } from "./model";
+  const summary = {
+    people: registrations.filter(row => row.status !== "Cancelado").reduce((total, row) => total + row.members.length, 0),
+    payments: payments.filter(row => row.state === "En revisión").length,
+    proposals: registrations.filter(row => row.seat && !row.confirmed).length,
+    waiting: registrations.filter(row => row.waiting).length,
+    pending: eligible.length,
+    committees: committees.map(name => ({ name, ...occupancy(name) })),
+    periods,
+    events,
+  };
   import Overview from "./Overview.svelte";
   import Board from "./Board.svelte";
 
@@ -12,7 +23,7 @@
 </script>
 
 {#if section === "resumen"}
-  <Overview />
+  <Overview {summary} />
 {:else}
   <div class="pageheading"><h1>{title}</h1><p>{description}</p></div>
   {#key section + role}<Board {section} {role} />{/key}

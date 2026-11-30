@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { enhance, type SubmitFunction } from "$app/forms";
   import { experiences, fields, levels } from "../../../supabase/functions/delegation-registration/validation.ts";
   type Status = {
     startsOn: string; amount: number | null; hasCapacity: boolean; open: boolean;
@@ -6,23 +7,23 @@
     medicalConsent: string; guardianConsent: string;
     options: { id: string; committee: string; name: string }[];
   };
-  let { settings, count, requestId }: { settings: unknown; count: number; requestId: string } = $props();
+  let { settings, count, requestId, submit }: { settings: unknown; count: number; requestId: string; submit: SubmitFunction } = $props();
   const status = $derived(settings as Status);
   const committees = $derived([...new Set(status.options.map(option => option.committee))]);
   let selected = $state<string[]>([]);
   let official = $state(false);
 </script>
 
-<details>
-  <summary>Crear registro manual</summary>
+<div>
   <p>La validación aplica las mismas condiciones del registro público. Usa datos ficticios.</p>
   <form method="GET">
+    <input type="hidden" name="alta" value="1" />
     <label>Participantes
       <select name="personas" value={count}><option value={1}>Individual</option><option value={2}>Codelegación</option></select>
     </label>
     <button class="spark-button--secondary">Cargar modalidad</button>
   </form>
-  <form method="POST" enctype="multipart/form-data">
+  <form method="POST" enctype="multipart/form-data" use:enhance={submit}>
     <input type="hidden" name="operation" value="manual" />
     <input type="hidden" name="requestId" value={requestId} />
     <input type="hidden" name="count" value={count} />
@@ -95,10 +96,10 @@
     <label><input type="checkbox" name="guardian" /> {status.guardianConsent}</label>
     <button class="spark-button--primary">Guardar registro manual</button>
   </form>
-</details>
+</div>
 
 <style>
-  details, fieldset, form { margin-block: 1rem; }
+  fieldset, form { margin-block: 1rem; }
   .people { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
   label { display: block; margin-block: .5rem; }
   input:not([type="checkbox"]), select { display: block; max-width: 100%; }

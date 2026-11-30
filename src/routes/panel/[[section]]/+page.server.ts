@@ -4,7 +4,7 @@ import { sections } from "../../../lib/panel/navigation";
 import { checkStaff, isStagingPanel, requireStaff } from "../../../lib/server/panel-auth";
 import type { Actions, PageServerLoad } from "./$types";
 
-const liveSections = new Set(["resumen", "registros", "delegaciones", "finanzas", "asignaciones", "espera", "configuracion", "auditoria", "usuarios"]);
+const liveSections = new Set(["resumen", "registros", "delegaciones", "finanzas", "asignaciones", "espera", "configuracion", "auditoria", "usuarios", "catalogo"]);
 
 export const load: PageServerLoad = async (event) => {
   const demo = import.meta.env.DEV && !import.meta.env.PANEL_HOSTED;
@@ -15,6 +15,7 @@ export const load: PageServerLoad = async (event) => {
   let live: unknown = null;
   let liveError = false;
   let assignments: unknown = null;
+  let overview: unknown = null;
   let manualSettings: unknown = null;
   const people = event.url.searchParams.get("personas") === "2" ? 2 : 1;
   if (!demo && role === "Finanzas" && isStagingPanel() && liveSections.has(section[0])) {
@@ -24,7 +25,7 @@ export const load: PageServerLoad = async (event) => {
       live = users?.ok ? await users.json() : null;
       liveError = !users?.ok;
     } else {
-      const result = await supabase.rpc("staging_panel_snapshot", { view_name: section[0] });
+      const result = await supabase.rpc("staging_panel_snapshot", { view_name: section[0] === "resumen" ? "resumen_presentacion" : section[0] });
       live = result.data;
       liveError = Boolean(result.error);
     }
@@ -33,12 +34,16 @@ export const load: PageServerLoad = async (event) => {
       if (status?.ok) manualSettings = await status.json();
     }
     if (section[0] === "asignaciones") {
-      const status = await supabase.rpc("staging_panel_assignment_status");
+      const [status, summary] = await Promise.all([
+        supabase.rpc("staging_panel_assignment_status"),
+        supabase.rpc("staging_panel_snapshot", { view_name: "resumen_presentacion" }),
+      ]);
       assignments = status.data;
-      liveError ||= Boolean(status.error);
+      overview = summary.data;
+      liveError ||= Boolean(status.error || summary.error);
     }
   }
-  return { section: section[0], title: section[1], role, demo, live, liveError, assignments, manualSettings, people, requestId: crypto.randomUUID() };
+  return { section: section[0], title: section[1], role, demo, live, liveError, assignments, overview, manualSettings, people, requestId: crypto.randomUUID() };
 };
 
 export const actions: Actions = {
