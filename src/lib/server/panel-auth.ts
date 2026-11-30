@@ -86,3 +86,7 @@ export async function readStaffCatalog(event: RequestEvent) {
     error(503, "El catálogo no está disponible.");
   }
 }
+
+export function isStagingPanel() {
+  return PANEL_SUPABASE_URL === "https://thospiqlsgtsxzkbpkux.supabase.co";
+}
