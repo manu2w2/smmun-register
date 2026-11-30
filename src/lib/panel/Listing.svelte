@@ -46,7 +46,7 @@
       </label>
     {/each}
   </div>
-  <small aria-live="polite">{rows.length} resultados</small>
+  <small aria-live="polite">{rows.length} {rows.length === 1 ? "resultado" : "resultados"}</small>
   {#if rows.length}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex (el contenedor permite desplazar la tabla con el teclado) -->
     <div class="scroll" role="region" aria-label={title} tabindex="0">
