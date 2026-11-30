@@ -6,12 +6,22 @@
     representation?: string; confirmed?: boolean; cancelled?: boolean;
     contact?: { firstName: string; lastName: string; institution: string };
     requests?: { kind: string; roster: string[]; payment_status: string }[];
-    codes_used?: number; codes_issued?: number;
+    codes_used?: number; codes_issued?: number; cancelled_at?: string;
     at?: string; operation?: string; actor?: string; subject?: string; detail?: object;
   };
   type Config = { delegations: { is_open: boolean; individual_amount: number; pair_amount: number };
     faculty: { is_open: boolean; unit_amount: number } };
-  let { section, snapshot }: { section: Section; snapshot: unknown } = $props();
+  type Staff = { id: string; email: string; role: string; self: boolean; suspended: boolean };
+  const roleNames: Record<string, string> = { finance: "Finanzas", technology: "Tecnología",
+    secretary_general: "Secretaría General", consultants: "Consultorías" };
+  type AssignmentStatus = {
+    pending: number;
+    options: { id: string; name: string; committee: string }[];
+    runs: { id: number; ran_at: string; examined: number; placed: number }[];
+  };
+  let { section, snapshot, assignments }: { section: Section; snapshot: unknown; assignments: unknown } = $props();
+  const assignmentStatus = $derived(assignments as AssignmentStatus | null);
+  const optionNames = $derived(new Map(assignmentStatus?.options.map(({id, committee, name}) => [id, committee + " · " + name])));
   let query = $state("");
   const rows = $derived(Array.isArray(snapshot) ? snapshot as Entry[] : []);
   const config = $derived(snapshot as Config);
@@ -62,14 +72,45 @@
         <strong>{payment.folio}</strong>
         {#if payment.group}<p>Folio de la DO · {payment.group}</p>{/if}
         <p>{paymentStatus[payment.status ?? ""]} · {money.format((payment.amount ?? 0) / 100)}</p>
+        {#if payment.receipt}
+          <form method="POST" class="staging-action">
+            <input type="hidden" name="operation" value="receipt" />
+            <input type="hidden" name="subject" value={payment.folio} />
+            <input type="hidden" name="kind" value={kind} />
+            <button class="spark-button--secondary">Descargar comprobante</button>
+          </form>
+        {/if}
         {#if payment.status === "in_review"}
           {@render action(kind + "_approve", "Aprobar pago", payment.folio)}
           {@render action(kind + "_correction", "Registrar corrección", payment.folio, true)}
-        {:else if kind === "participant" && payment.status === "approved"}
-          {@render action("participant_refund", "Registrar reembolso", payment.folio, true)}
+        {:else if payment.status === "approved"}
+          {@render action(kind + "_refund", "Registrar reembolso", payment.folio, true)}
         {/if}
       </article>
     {:else}<p>Sin pagos para mostrar.</p>{/each}
+  {/each}
+{:else if section === "usuarios"}
+  <form method="POST" class="staging-action">
+    <input type="hidden" name="operation" value="user" />
+    <input type="hidden" name="action" value="create" />
+    <label>Usuario de prueba <input name="alias" pattern={/^[a-z][a-z0-9-]{2,31}$/.source} required /></label>
+    <label>Rol
+      <select name="role">{#each Object.entries(roleNames) as [id, title]}<option value={id}>{title}</option>{/each}</select>
+    </label>
+    <button class="spark-button--primary">Crear cuenta</button>
+  </form>
+  {#each (snapshot as Staff[]) as user (user.id)}
+    <article class="staging-row">
+      <p>{user.email} · {roleNames[user.role]} · {user.suspended ? "Suspendida" : "Activa"}</p>
+      {#if !user.self}
+        <form method="POST" class="staging-action">
+          <input type="hidden" name="operation" value="user" />
+          <input type="hidden" name="action" value={user.suspended ? "restore" : "suspend"} />
+          <input type="hidden" name="subject" value={user.id} />
+          <button class="spark-button--secondary">{user.suspended ? "Restaurar acceso" : "Suspender acceso"}</button>
+        </form>
+      {/if}
+    </article>
   {/each}
 {:else if section === "auditoria"}
   {#each rows as row}
@@ -80,23 +121,39 @@
     </article>
   {:else}<p>Sin operaciones registradas.</p>{/each}
 {:else}
+  {#if assignmentStatus}
+    <p>Nuevos registros elegibles para el siguiente lote: {assignmentStatus.pending} de 10.</p>
+    {@render action("batch", "Asignar registros pendientes")}
+    {#if assignmentStatus.runs.length}
+      <details><summary>Últimos lotes</summary>
+        {#each assignmentStatus.runs as run (run.id)}
+          <p>{date.format(new Date(run.ran_at))} · {run.placed} propuestas de {run.examined} registros</p>
+        {/each}
+      </details>
+    {/if}
+  {/if}
   <label>Buscar por folio <input type="search" bind:value={query} /></label>
   {#each rows.filter((row) => row.folio.toLowerCase().includes(query.trim().toLowerCase())) as row}
     <article class="staging-row">
       <h2>{row.folio}</h2>
       {#if section === "delegaciones"}
         <p>{row.contact?.institution} · {row.contact?.firstName} {row.contact?.lastName}</p>
-        <p>Códigos emitidos: {row.codes_issued ?? 0} · utilizados: {row.codes_used ?? 0}</p>
+        <p>Códigos activos: {row.codes_issued ?? 0} · utilizados: {row.codes_used ?? 0}</p>
+        {#if row.cancelled_at}<p>Delegación cancelada.</p>
+        {:else}{@render action("faculty_cancel", "Cancelar delegación oficial", row.folio, true)}{/if}
         {#each row.requests ?? [] as request}
           <p>{request.kind === "initial" ? "Alta" : "Ampliación"} · {paymentStatus[request.payment_status]} · {request.roster.join(", ")}</p>
         {/each}
       {:else}
         <p>{row.people?.join(" · ")} · {row.received ? date.format(new Date(row.received)) : ""}</p>
         <p>{row.cancelled ? "Cancelado" : (paymentStatus[row.status ?? ""] ?? "Sin pago acreditado")} · {row.confirmed ? "Asignación confirmada" : row.representation ? "Reserva pendiente" : "Sin asignación"}</p>
-        {#if row.representation}<p>Representación · {row.representation}</p>{/if}
+        {#if row.representation}<p>Representación · {optionNames.get(row.representation) ?? row.representation}</p>{/if}
         <details><summary>Preferencias declaradas</summary>
-          {#each row.preferences ?? [] as preference}<p>{preference.committee} · {preference.ids.join(", ")}</p>{:else}<p>Sin preferencias.</p>{/each}
+          {#each row.preferences ?? [] as preference}<p>{preference.committee} · {preference.ids.map(id => optionNames.get(id) ?? id).join(", ")}</p>{:else}<p>Sin preferencias.</p>{/each}
         </details>
+        {#if section === "espera"}
+          {@render action("waitlist_note", "Registrar seguimiento de vacante", row.folio, true)}
+        {/if}
         {#if !row.cancelled && section === "registros"}
           {@render action("cancel", "Cancelar registro", row.folio, true)}
         {/if}
@@ -104,7 +161,14 @@
           <form method="POST" class="staging-action">
             <input type="hidden" name="operation" value="reserve" />
             <input type="hidden" name="subject" value={row.folio} />
-            <label>UUID de la representación <input name="representation" required /></label>
+            <label>Representación
+              <select name="representation" required>
+                <option value="">Selecciona una representación</option>
+                {#each assignmentStatus?.options ?? [] as option (option.id)}
+                  <option value={option.id}>{option.committee} · {option.name}</option>
+                {/each}
+              </select>
+            </label>
             <label>Motivo de excepción o reasignación <input name="reason" required={row.confirmed ?? false} maxlength="500" /></label>
             <button class="spark-button--secondary">{row.representation ? "Reasignar" : "Reservar"}</button>
           </form>

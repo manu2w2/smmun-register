@@ -111,3 +111,7 @@ Cada push a `dev` publica la portada estática en [GitHub Pages](https://manu2w2
 
 - [smmun-gcp](https://github.com/brunoanc/smmun-gcp) contiene la API, el worker y la infraestructura heredada.
 - [smmun-frontend](https://github.com/brunoanc/smmun-frontend) contiene el sitio institucional y los formularios archivados.
+
+## Staging alojado
+
+Los [dos formularios de prueba](https://manu2w2.github.io/smmun-frontend/registro/) se integran con `smmun-staging`. Usa únicamente datos ficticios. Consulta [Operación del ensayo](docs/operations.md#ensayo-integral-de-staging) para publicar el Preview, verificar los flujos y revisar el catálogo y los lotes programados.

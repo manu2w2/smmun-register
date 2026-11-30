@@ -40,3 +40,6 @@ verify_jwt = false
 
 [functions.faculty-registration]
 verify_jwt = false
+
+[functions.staging-panel-users]
+verify_jwt = false

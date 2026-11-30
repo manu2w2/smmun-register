@@ -7,6 +7,7 @@
   import BrandLogo from "../../../lib/brand/BrandLogo.svelte";
 
   import "../../../lib/panel/panel.css";
+  import StagingManualEntry from "../../../lib/panel/StagingManualEntry.svelte";
   import StagingOperations from "../../../lib/panel/StagingOperations.svelte";
   let { data, form }: PageProps = $props();
   let role = $state<Role>("Tecnología"),
@@ -97,8 +98,15 @@
           <p>Cópialos ahora para el ensayo. Se muestran una vez.</p>
           <ul>{#each form.codes as item}<li>{item.name} · <code>{item.code}</code></li>{/each}</ul>
         {/if}
+        {#if form?.credentials}
+          <p>Cuenta y contraseña temporal. Se muestran una vez.</p>
+          <p><code>{form.credentials.email}</code> · <code>{form.credentials.password}</code></p>
+        {/if}
+        {#if data.manualSettings}
+          {#key data.people}<StagingManualEntry settings={data.manualSettings} count={data.people} requestId={data.requestId} />{/key}
+        {/if}
         {#if data.liveError}<p role="alert">No se pudieron consultar las operaciones de staging.</p>
-        {:else}<StagingOperations section={data.section} snapshot={data.live} />{/if}
+        {:else}<StagingOperations section={data.section} snapshot={data.live} assignments={data.assignments} />{/if}
       {:else if data.section === "catalogo"}
         <Catalog sharedSession />
       {:else}

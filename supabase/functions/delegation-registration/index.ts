@@ -16,12 +16,33 @@ Deno.serve(async request => {
   const url = new URL(request.url);
   const operation = url.pathname.split("/").filter(Boolean).at(-1);
   try {
+    const manual = operation === "manual-status" || operation === "manual-submit";
+    let operatorId: string | null = null;
+    if (manual) {
+      const staging = "https://thospiqlsgtsxzkbpkux.supabase.co";
+      if (edition !== "staging-2027" || env("SUPABASE_URL") !== staging) return response({ error: "not_found" }, 404);
+      const bearer = request.headers.get("authorization") ?? "";
+      if (!/^Bearer \S+$/.test(bearer)) return response({ error: "unauthorized" }, 401);
+      const verified = await fetch(staging + "/auth/v1/user", {
+        headers: { apikey: env("SUPABASE_ANON_KEY"), authorization: bearer }, signal: AbortSignal.timeout(8000),
+      });
+      if (!verified.ok) return response({ error: "unauthorized" }, 401);
+      const user = await verified.json();
+      if (!isUuid(user.id) || user.is_anonymous || user.app_metadata?.panel_role !== "finance" ||
+          user.app_metadata?.staging_operator !== true) return response({ error: "unauthorized" }, 403);
+      operatorId = user.id;
+    }
+    if (request.method === "GET" && operation === "manual-status") {
+      const people = url.searchParams.get("people") === "2" ? 2 : 1;
+      const [row] = await sql`select delegation.staging_manual_status(${operatorId}, ${people}) as result`;
+      return response(row.result);
+    }
     if (request.method === "GET" && operation === "status") {
       const people = url.searchParams.get("people") === "2" ? 2 : 1;
       const [row] = await sql`select delegation.snapshot(${edition}, ${people}) as result`;
       return response(row.result?.open ? row.result : { open: false });
     }
-    if (request.method !== "POST" || !["code", "submit"].includes(operation ?? "")) {
+    if (request.method !== "POST" || !["code", "submit", "manual-submit"].includes(operation ?? "")) {
       return response({ error: "not_found" }, 404);
     }
     const client = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "local";
@@ -66,7 +87,10 @@ Deno.serve(async request => {
     if (path && upload && !(await storageRequest(path, "POST", upload)).ok) {
       return response({ error: "unavailable" }, 503);
     }
-    const [row] = await sql`select delegation.submit(${edition}, ${key}, ${fingerprint}, ${path},
+    const [row] = operatorId
+      ? await sql`select delegation.staging_manual_submit(${operatorId}, ${key}, ${fingerprint}, ${path},
+        ${sql.json(valid.data)}::jsonb, ${sql.array(digests, 25)}::text[]) as result`
+      : await sql`select delegation.submit(${edition}, ${key}, ${fingerprint}, ${path},
       ${sql.json(valid.data)}::jsonb, ${sql.array(digests, 25)}::text[]) as result`;
     const result = row.result;
     if (path && (result.error || result.replay)) {
