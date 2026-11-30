@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="360" viewBox="0 0 780 360" role="img" aria-labelledby="title description">
+  <title id="title">Arquitectura del registro</title>
+  <desc id="description">El frontend público usa las API de recepción. El panel usa Supabase Auth y operaciones autorizadas. Google Sheets alimenta el sincronizador. Supabase guarda datos relacionales y comprobantes privados.</desc>
+  <style>
+    text { font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif; text-anchor: middle; }
+    .title { fill: #190f5b; font-size: 19px; font-weight: 700; }
+    .label { fill: #190f5b; font-size: 15px; font-weight: 650; }
+    .detail { fill: #41405a; font-size: 12px; }
+    .input { fill: #eaf7fc; stroke: #00608a; }
+    .process { fill: #fff6d9; stroke: #b5820a; }
+    .data { fill: #efedf9; stroke: #544486; }
+    .review { fill: #fdebf2; stroke: #a84277; }
+    .connector { fill: none; stroke: #64647a; stroke-width: 1.3; }
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L8,4 L0,8 L2,4 Z" fill="#64647a"/>
+    </marker>
+  </defs>
+  <rect width="780" height="360" rx="14" fill="#f9f8fd"/>
+  <text class="title" x="390" y="38">Arquitectura del registro</text>
+  <path class="connector" d="M137,137 L137,148" marker-end="url(#arrow)"/>
+  <path class="connector" d="M137,230 L137,241" marker-end="url(#arrow)"/>
+  <path class="connector" d="M390,137 L390,148" marker-end="url(#arrow)"/>
+  <path class="connector" d="M390,230 L390,241" marker-end="url(#arrow)"/>
+  <path class="connector" d="M643,137 L643,148" marker-end="url(#arrow)"/>
+  <path class="connector" d="M643,230 L643,241" marker-end="url(#arrow)"/>
+  <!-- Frontend · GitHub Pages · left 24, top 66, right 250, bottom 132 -->
+  <rect class="input" x="24" y="66" width="226" height="66" rx="10" stroke-width="1.2"/>
+  <text class="label" x="137" y="95">Frontend · GitHub Pages</text>
+  <text class="detail" x="137" y="113">Delegaciones y faculty</text>
+  <!-- Panel · Vercel · left 277, top 66, right 503, bottom 132 -->
+  <rect class="input" x="277" y="66" width="226" height="66" rx="10" stroke-width="1.2"/>
+  <text class="label" x="390" y="95">Panel · Vercel</text>
+  <text class="detail" x="390" y="113">Operación del comité organizador</text>
+  <!-- Google Sheets · left 530, top 66, right 756, bottom 132 -->
+  <rect class="input" x="530" y="66" width="226" height="66" rx="10" stroke-width="1.2"/>
+  <text class="label" x="643" y="95">Google Sheets</text>
+  <text class="detail" x="643" y="113">Hoja maestra del catálogo</text>
+  <!-- API de recepción · left 24, top 159, right 250, bottom 225 -->
+  <rect class="process" x="24" y="159" width="226" height="66" rx="10" stroke-width="1.2"/>
+  <text class="label" x="137" y="188">API de recepción</text>
+  <text class="detail" x="137" y="206">Valida y registra las solicitudes</text>
+  <!-- Supabase Auth y RPC · left 277, top 159, right 503, bottom 225 -->
+  <rect class="process" x="277" y="159" width="226" height="66" rx="10" stroke-width="1.2"/>
+  <text class="label" x="390" y="188">Supabase Auth y RPC</text>
+  <text class="detail" x="390" y="206">Sesión y operaciones del panel</text>
+  <!-- catalog-sync · left 530, top 159, right 756, bottom 225 -->
+  <rect class="process" x="530" y="159" width="226" height="66" rx="10" stroke-width="1.2"/>
+  <text class="label" x="643" y="188">catalog-sync</text>
+  <text class="detail" x="643" y="206">Lectura y conciliación</text>
+  <!-- Supabase · left 24, top 252, right 756, bottom 336 -->
+  <rect class="data" x="24" y="252" width="732" height="84" rx="10" stroke-width="1.2"/>
+  <text class="label" x="390" y="281">Supabase</text>
+  <text class="detail" x="390" y="299">PostgreSQL · catálogo, inscripciones, pagos y asignaciones</text>
+  <text class="detail" x="390" y="317">Storage privado · comprobantes</text>
+</svg>
