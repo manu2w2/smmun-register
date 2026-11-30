@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { invalidateAll } from "$app/navigation";
   import type { PageProps } from "./$types";
   import { sections, roles, type Role } from "../../../lib/panel/navigation";
   import { panelLink } from "../../../lib/panel/links";
@@ -7,7 +8,6 @@
   import BrandLogo from "../../../lib/brand/BrandLogo.svelte";
 
   import "../../../lib/panel/panel.css";
-  import StagingManualEntry from "../../../lib/panel/StagingManualEntry.svelte";
   import StagingOperations from "../../../lib/panel/StagingOperations.svelte";
   let { data, form }: PageProps = $props();
   let role = $state<Role>("Tecnología"),
@@ -74,25 +74,36 @@
           >{label}</a
         >{/each}
     </nav>
+    <small class="aside-footer">Comité organizador</small>
   </aside>
   <div class="work">
     <div class="top">
       <span>Panel de control <i>/</i> <strong>{data.title}</strong></span>{#if data.demo}<label
         >Rol de vista previa <select value={role} onchange={changeRole}
           >{#each roles as r}<option>{r}</option>{/each}</select
-        ></label>{:else}<span>{data.role}</span><form method="POST" action="/acceso/salir"><button class="spark-button--secondary">Cerrar sesión</button></form>{/if}
+        ></label>{:else}
+        <div class="tools">
+          <span>{data.role}</span>
+          <form method="POST" action="/acceso/salir"><button class="spark-button--secondary">Cerrar sesión</button></form>
+        </div>
+      {/if}
     </div>
     <main id="contenido">
       <div class="edition">
         <span class="kicker">EDICIÓN OUR SPARK</span>
+        {#if data.demo || data.live || data.liveError}
+          <small class="edition-status">{data.demo ? "Datos ficticios" : "Edición de prueba"}</small>
+        {/if}
       </div>
       {#if import.meta.env.DEV && data.demo}
         {#await import("../../../lib/panel/DemoSection.svelte") then { default: DemoSection }}
           <DemoSection section={data.section} {role} title={data.title} description={descriptions[data.section]} />
         {/await}
       {:else if data.live || data.liveError}
-        <div class="pageheading"><h1>{data.title}</h1><p>Edición de prueba</p></div>
-        {#if form?.message}<p role="status">{form.message}</p>{/if}
+        {#if data.section !== "resumen" || data.liveError}
+          <div class="pageheading"><h1>{data.title}</h1><p>{descriptions[data.section]}</p></div>
+        {/if}
+        {#if form?.message}<p class="notice" role="status">{form.message}</p>{/if}
         {#if form?.codes?.length}
           <h2>Códigos para este pago</h2>
           <p>Cópialos ahora para el ensayo. Se muestran una vez.</p>
@@ -102,11 +113,13 @@
           <p>Cuenta y contraseña temporal. Se muestran una vez.</p>
           <p><code>{form.credentials.email}</code> · <code>{form.credentials.password}</code></p>
         {/if}
-        {#if data.manualSettings}
-          {#key data.people}<StagingManualEntry settings={data.manualSettings} count={data.people} requestId={data.requestId} />{/key}
-        {/if}
-        {#if data.liveError}<p role="alert">No se pudieron consultar las operaciones de staging.</p>
-        {:else}<StagingOperations section={data.section} snapshot={data.live} assignments={data.assignments} />{/if}
+        {#if data.liveError}
+          <section class="card">
+            <p role="alert">No se pudo cargar esta parte del panel.</p>
+            <button type="button" onclick={() => invalidateAll()}>Reintentar consulta</button>
+          </section>
+        {:else}<StagingOperations section={data.section} snapshot={data.live} assignments={data.assignments}
+          overview={data.overview} manualSettings={data.manualSettings} people={data.people} requestId={data.requestId} />{/if}
       {:else if data.section === "catalogo"}
         <Catalog sharedSession />
       {:else}

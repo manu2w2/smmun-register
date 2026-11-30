@@ -533,3 +533,31 @@
 @media (prefers-reduced-motion: reduce) {
   .console .metric { transition: none; }
 }
+
+.console .edition-status::before {
+  content: "";
+  display: inline-block;
+  width: .45rem;
+  height: .45rem;
+  border-radius: 50%;
+  background: var(--brand-blue);
+  margin-inline-end: .45rem;
+  vertical-align: middle;
+}
+.console .listing td:first-child button {
+  max-width: 24ch;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.console dialog dd {
+  min-width: 0;
+}
+
+.console .aside-footer {
+  margin-top: auto;
+  padding: 16px 13px 0;
+  color: var(--color-text-muted);
+}
+@container application (max-width: 760px) {
+  .console .aside-footer { display: none; }
+}
