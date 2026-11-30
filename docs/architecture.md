@@ -50,3 +50,7 @@ El desarrollo usa el panel autenticado contra staging desde el origen fijo de Vi
 ## Consola de revisión Our Spark
 
 En desarrollo local, `/panel/` permite revisar las diez secciones y la matriz de roles con expedientes sintéticos. La selección de rol configura la presentación de la demo. En el panel oficial las secciones se sirven por sesión, el catálogo consulta Supabase y las demás secciones muestran su estado de habilitación. [Especificación funcional del registro](https://app.notion.com/p/422e8aef8ea181bd89c6f1b4bffadda2)
+
+### Panel y automatización en staging
+
+El panel usa operaciones de PostgreSQL restringidas a la edición sintética y comprueba el permiso vigente de Finanzas en Supabase Auth. Los comprobantes privados se firman por 60 segundos. El alta manual pasa por la validación de delegaciones, conserva la idempotencia y permite admitir un envío interno durante un cierre público. El estado de apertura que ven las solicitudes concurrentes se mantiene cerrado durante el alta manual.
