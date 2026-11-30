@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="539" viewBox="0 0 680 539" role="img" aria-labelledby="title description">
+  <title id="title">Delegaciones y asignación</title>
+  <desc id="description">El servidor valida y recibe una inscripción, entrega un folio y guarda preferencias. Las solicitudes que requieren revisión siguen pendientes. Las elegibles se procesan por lote y las propuestas se revisan antes de confirmar.</desc>
+  <style>
+    text { font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif; text-anchor: middle; }
+    .title { fill: #190f5b; font-size: 19px; font-weight: 700; }
+    .label { fill: #190f5b; font-size: 15px; font-weight: 650; }
+    .detail { fill: #41405a; font-size: 12px; }
+    .input { fill: #eaf7fc; stroke: #00608a; }
+    .process { fill: #fff6d9; stroke: #b5820a; }
+    .data { fill: #efedf9; stroke: #544486; }
+    .review { fill: #fdebf2; stroke: #a84277; }
+    .connector { fill: none; stroke: #64647a; stroke-width: 1.3; }
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L8,4 L0,8 L2,4 Z" fill="#64647a"/>
+    </marker>
+  </defs>
+  <rect width="680" height="539" rx="14" fill="#f9f8fd"/>
+  <text class="title" x="340" y="38">Delegaciones y asignación</text>
+  <path class="connector" d="M340,137 L340,148" marker-end="url(#arrow)"/>
+  <path class="connector" d="M340,230 L340,241" marker-end="url(#arrow)"/>
+  <path class="connector" d="M318,323 C318,345 175,323 175,345" marker-end="url(#arrow)"/>
+  <path class="connector" d="M362,323 C362,345 505,323 505,345" marker-end="url(#arrow)"/>
+  <path class="connector" d="M175,427 L175,438" marker-end="url(#arrow)"/>
+  <path class="connector" d="M505,427 L505,438" marker-end="url(#arrow)"/>
+  <!-- Formulario de delegaciones · left 185, top 66, right 495, bottom 132 -->
+  <rect class="input" x="185" y="66" width="310" height="66" rx="10" stroke-width="1.2"/>
+  <text class="label" x="340" y="95">Formulario de delegaciones</text>
+  <text class="detail" x="340" y="113">Individual o codelegación</text>
+  <!-- Validación de la solicitud · left 185, top 159, right 495, bottom 225 -->
+  <rect class="process" x="185" y="159" width="310" height="66" rx="10" stroke-width="1.2"/>
+  <text class="label" x="340" y="188">Validación de la solicitud</text>
+  <text class="detail" x="340" y="206">Cupo, preferencias y comprobante o código</text>
+  <!-- Solicitud recibida · left 185, top 252, right 495, bottom 318 -->
+  <rect class="data" x="185" y="252" width="310" height="66" rx="10" stroke-width="1.2"/>
+  <text class="label" x="340" y="281">Solicitud recibida</text>
+  <text class="detail" x="340" y="299">Folio y preferencias guardados</text>
+  <!-- Pendiente de asignación · left 24, top 356, right 326, bottom 422 -->
+  <rect class="review" x="24" y="356" width="302" height="66" rx="10" stroke-width="1.2"/>
+  <text class="label" x="175" y="385">Pendiente de asignación</text>
+  <text class="detail" x="175" y="403">Pago o preferencias por resolver</text>
+  <!-- Lote de asignación · left 354, top 356, right 656, bottom 422 -->
+  <rect class="process" x="354" y="356" width="302" height="66" rx="10" stroke-width="1.2"/>
+  <text class="label" x="505" y="385">Lote de asignación</text>
+  <text class="detail" x="505" y="403">Pago acreditado y preferencias guardadas</text>
+  <!-- Seguimiento en el panel · left 24, top 449, right 326, bottom 515 -->
+  <rect class="data" x="24" y="449" width="302" height="66" rx="10" stroke-width="1.2"/>
+  <text class="label" x="175" y="478">Seguimiento en el panel</text>
+  <text class="detail" x="175" y="496">Revisión de las solicitudes pendientes</text>
+  <!-- Propuesta y confirmación · left 354, top 449, right 656, bottom 515 -->
+  <rect class="data" x="354" y="449" width="302" height="66" rx="10" stroke-width="1.2"/>
+  <text class="label" x="505" y="478">Propuesta y confirmación</text>
+  <text class="detail" x="505" y="496">Reserva provisional y revisión del equipo</text>
+</svg>
