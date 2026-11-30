@@ -37,3 +37,6 @@ verify_jwt = false
 
 [functions.delegation-receipts]
 verify_jwt = false
+
+[functions.faculty-registration]
+verify_jwt = false

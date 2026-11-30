@@ -7,7 +7,8 @@
   import BrandLogo from "../../../lib/brand/BrandLogo.svelte";
 
   import "../../../lib/panel/panel.css";
-  let { data }: PageProps = $props();
+  import StagingOperations from "../../../lib/panel/StagingOperations.svelte";
+  let { data, form }: PageProps = $props();
   let role = $state<Role>("Tecnología"),
     menu = $state(false);
   onMount(() => {
@@ -88,6 +89,16 @@
         {#await import("../../../lib/panel/DemoSection.svelte") then { default: DemoSection }}
           <DemoSection section={data.section} {role} title={data.title} description={descriptions[data.section]} />
         {/await}
+      {:else if data.live || data.liveError}
+        <div class="pageheading"><h1>{data.title}</h1><p>Edición de prueba</p></div>
+        {#if form?.message}<p role="status">{form.message}</p>{/if}
+        {#if form?.codes?.length}
+          <h2>Códigos para este pago</h2>
+          <p>Cópialos ahora para el ensayo. Se muestran una vez.</p>
+          <ul>{#each form.codes as item}<li>{item.name} · <code>{item.code}</code></li>{/each}</ul>
+        {/if}
+        {#if data.liveError}<p role="alert">No se pudieron consultar las operaciones de staging.</p>
+        {:else}<StagingOperations section={data.section} snapshot={data.live} />{/if}
       {:else if data.section === "catalogo"}
         <Catalog sharedSession />
       {:else}

@@ -1,12 +1,12 @@
 import { error, fail, redirect } from "@sveltejs/kit";
-import { authClient, checkStaff, staffRole } from "../../lib/server/panel-auth";
+import { authClient, checkStaff, isStagingPanel, staffRole } from "../../lib/server/panel-auth";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async (event) => {
   if (!import.meta.env.PANEL_HOSTED) error(404);
   const { role } = await checkStaff(event);
   if (role) redirect(303, "/panel/");
-  return { activated: event.url.searchParams.get("activada") === "1" };
+  return { staging: isStagingPanel(), activated: event.url.searchParams.get("activada") === "1" };
 };
 
 export const actions: Actions = {
@@ -22,7 +22,7 @@ export const actions: Actions = {
     }
     const supabase = authClient(event);
     const { data, error: authError } = await supabase.auth.signInWithPassword({
-      email: email.trim(), password,
+      email: isStagingPanel() && email.trim().toLowerCase() === "test123" ? "test123@example.com" : email.trim(), password,
     });
     if (authError?.status === 429) {
       return fail(429, { message: "Espera unos minutos antes de intentarlo nuevamente." });

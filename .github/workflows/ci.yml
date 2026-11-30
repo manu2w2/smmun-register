@@ -51,6 +51,7 @@ jobs:
       - run: npm run catalog:test-sync
       - run: npm run catalog:test-read
       - run: node --test supabase/functions/delegation-registration/validation.test.mjs
+      - run: node --test supabase/functions/faculty-registration/validation.test.mjs
       - name: Start local Supabase
         run: npm run db:start >/dev/null
       - name: Verify local PostgreSQL
@@ -63,6 +64,7 @@ jobs:
           npm exec --no -- supabase db query --file supabase/tests/catalog.sql
           docker exec -i supabase_db_smmun-register psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/tests/catalog_sync.sql
           docker exec -i supabase_db_smmun-register psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/tests/delegation_registration.sql
+          docker exec -i supabase_db_smmun-register psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/tests/faculty_registration.sql
       - name: Stop local Supabase
         if: always()
         run: |

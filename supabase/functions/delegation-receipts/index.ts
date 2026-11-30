@@ -1,3 +1,4 @@
+import { facultyMessage, sendReceipt } from "./mail.ts";
 import postgres from "npm:postgres@3.4.7";
 
 const env = (name: string) => Deno.env.get(name) ?? "";
@@ -24,17 +25,19 @@ Deno.serve(async request => {
         ...(job.waitlisted ? ["Tu inscripción quedó en lista de espera."] : []),
         "El equipo te comunicará tu asignación después de confirmarla.",
       ].join("\n");
-      const sent = await fetch("https://api.resend.com/emails", {
-        method: "POST", signal: AbortSignal.timeout(7000),
-        headers: { Authorization: "Bearer " + resendKey, "Content-Type": "application/json",
-          "Idempotency-Key": "smmun-delegation/" + job.folio },
-        body: JSON.stringify({ from: sender, to: [job.recipient], subject: "SMMUN · Solicitud recibida", text }),
-      }).catch(() => undefined);
-      if (sent?.ok) {
+      if (await sendReceipt({ key: "smmun-delegation/" + job.folio, to: job.recipient,
+        subject: "SMMUN · Solicitud recibida", text }, sender, resendKey)) {
         await sql`select delegation.complete_receipt(${job.folio})`;
         delivered += 1;
       }
     }
+    const facultyJobs = await sql<Parameters<typeof facultyMessage>[0][]>`select * from faculty.claim_receipts()`;
+    await Promise.all(facultyJobs.map(async job => {
+      if (await sendReceipt(facultyMessage(job), sender, resendKey)) {
+        await sql`select faculty.complete_receipt(${job.id})`;
+        delivered += 1;
+      }
+    }));
     const orphaned = await sql`select path from delegation.orphaned_receipts()`;
     if (orphaned.length) {
       const removed = await fetch(storage, {
@@ -44,7 +47,7 @@ Deno.serve(async request => {
       });
       if (!removed.ok) return new Response(null, { status: 503 });
     }
-    return Response.json({ attempted: jobs.length, delivered });
+    return Response.json({ attempted: jobs.length + facultyJobs.length, delivered });
   } catch {
     return new Response(null, { status: 503 });
   }
