@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { validateFaculty } from "./validation.ts";
+import { facultyMessage, sendReceipt } from "../delegation-receipts/mail.ts";
+
+const common = { edition: "test", unitAmount: 100, privacy: true, privacyVersion: "v1" };
+const contact = { firstName: "Ana", lastName: "Prueba", email: "ana@example.invalid",
+  phone: "9991234567", institution: "Escuela de prueba", position: "Docente" };
+const folio = "b4a97d85-e5a2-4d52-8323-930283ff2bc7";
+
+test("requiere cuatro integrantes en el alta y uno en la ampliación", () => {
+  const initial = { ...common, kind: "initial", contact, roster: ["Uno", "Dos", "Tres"] };
+  const expansion = { ...common, kind: "expansion", folio, roster: [] };
+  assert.equal(validateFaculty(initial).error, "invalid_roster");
+  assert.equal(validateFaculty({ ...initial, roster: [...initial.roster, "Cuatro"] }).data.contact.email, contact.email);
+  assert.equal(validateFaculty(expansion).error, "invalid_roster");
+  assert.equal(validateFaculty({ ...expansion, roster: ["Uno"], folio: "inventado" }).error, "invalid_folio");
+  assert.equal(validateFaculty({ ...expansion, roster: [" Uno "] }).data.roster[0], "Uno");
+});
+
+test("los acuses comparten folio y usan una clave de correo por operación", async () => {
+  const initial = facultyMessage({ id: "alta", folio, recipient: contact.email, people: 4, kind: "initial" });
+  const expansion = facultyMessage({ id: "ampliacion", folio, recipient: contact.email, people: 1, kind: "expansion" });
+  assert.match(initial.text, new RegExp(folio));
+  assert.match(expansion.text, new RegExp(folio));
+  assert.notEqual(initial.key, expansion.key);
+  const keys = [];
+  const send = async (_, options) => {
+    keys.push(options.headers["Idempotency-Key"]);
+    return new Response(null, { status: keys.length === 1 ? 503 : 200 });
+  };
+  assert.equal(await sendReceipt(expansion, "test@example.invalid", "test", send), false);
+  assert.equal(await sendReceipt(expansion, "test@example.invalid", "test", send), true);
+  assert.deepEqual(keys, [expansion.key, expansion.key]);
+});

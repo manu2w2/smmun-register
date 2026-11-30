@@ -1,7 +1,10 @@
-import { error } from "@sveltejs/kit";
+import { error, fail, redirect } from "@sveltejs/kit";
+import { manualPayload, stagingFunction } from "../../../lib/server/staging-panel";
 import { sections } from "../../../lib/panel/navigation";
-import { requireStaff } from "../../../lib/server/panel-auth";
-import type { PageServerLoad } from "./$types";
+import { checkStaff, isStagingPanel, requireStaff } from "../../../lib/server/panel-auth";
+import type { Actions, PageServerLoad } from "./$types";
+
+const liveSections = new Set(["resumen", "registros", "delegaciones", "finanzas", "asignaciones", "espera", "configuracion", "auditoria", "usuarios"]);
 
 export const load: PageServerLoad = async (event) => {
   const demo = import.meta.env.DEV && !import.meta.env.PANEL_HOSTED;
@@ -9,5 +12,103 @@ export const load: PageServerLoad = async (event) => {
   const role = demo ? null : await requireStaff(event);
   const section = sections.find(([id]) => id === (event.params.section ?? "resumen"));
   if (!section || event.params.section === "resumen") error(404, "Sección desconocida");
-  return { section: section[0], title: section[1], role, demo };
+  let live: unknown = null;
+  let liveError = false;
+  let assignments: unknown = null;
+  let manualSettings: unknown = null;
+  const people = event.url.searchParams.get("personas") === "2" ? 2 : 1;
+  if (!demo && role === "Finanzas" && isStagingPanel() && liveSections.has(section[0])) {
+    const { supabase } = await checkStaff(event);
+    if (section[0] === "usuarios") {
+      const users = await stagingFunction(supabase, "staging-panel-users").catch(() => null);
+      live = users?.ok ? await users.json() : null;
+      liveError = !users?.ok;
+    } else {
+      const result = await supabase.rpc("staging_panel_snapshot", { view_name: section[0] });
+      live = result.data;
+      liveError = Boolean(result.error);
+    }
+    if (section[0] === "registros") {
+      const status = await stagingFunction(supabase, "delegation-registration/manual-status?people=" + people).catch(() => null);
+      if (status?.ok) manualSettings = await status.json();
+    }
+    if (section[0] === "asignaciones") {
+      const status = await supabase.rpc("staging_panel_assignment_status");
+      assignments = status.data;
+      liveError ||= Boolean(status.error);
+    }
+  }
+  return { section: section[0], title: section[1], role, demo, live, liveError, assignments, manualSettings, people, requestId: crypto.randomUUID() };
+};
+
+export const actions: Actions = {
+  default: async (event) => {
+    if (!import.meta.env.PANEL_HOSTED || !isStagingPanel()) error(404);
+    const role = await requireStaff(event);
+    if (role !== "Finanzas") error(403);
+    const form = await event.request.formData();
+    const operation = form.get("operation");
+    const subject = form.get("subject") ?? "";
+    if (typeof operation !== "string" || typeof subject !== "string") error(400);
+    const input = Object.fromEntries(["reason", "representation"].flatMap((field) => {
+      const value = form.get(field);
+      return typeof value === "string" && value.trim() ? [[field, value.trim()]] : [];
+    }));
+    const { supabase } = await checkStaff(event);
+    if (operation === "manual") {
+      const requestId = form.get("requestId");
+      if (typeof requestId !== "string") error(400);
+      const payload = new FormData();
+      payload.set("payload", JSON.stringify(manualPayload(form)));
+      const receipt = form.get("receipt");
+      if (receipt instanceof File && receipt.size) payload.set("receipt", receipt);
+      const result = await stagingFunction(supabase, "delegation-registration/manual-submit", {
+        method: "POST", body: payload, headers: { "Idempotency-Key": requestId },
+      }).catch(() => null);
+      if (!result?.ok) {
+        const data = await result?.json().catch(() => null);
+        return fail(400, { message: "No se recibió el registro manual. Revisa las preferencias, los códigos, el comprobante y los datos obligatorios." +
+          (data?.field ? " Campo: " + data.field : "") });
+      }
+      const data = await result.json();
+      return { message: "Registro manual recibido. Folio " + data.folio };
+    }
+    if (operation === "user") {
+      const result = await stagingFunction(supabase, "staging-panel-users", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: form.get("action"), alias: form.get("alias"), role: form.get("role"), id: subject }),
+      }).catch(() => null);
+      if (!result?.ok) return fail(400, { message: "No se pudo guardar la cuenta de staging." });
+      const data = await result.json();
+      return { message: "Cuenta guardada.", credentials: data.password ? { email: String(data.email), password: String(data.password) } : undefined };
+    }
+    if (operation === "batch") {
+      const result = await supabase.rpc("staging_panel_batch");
+      if (result.error) return fail(400, { message: "No fue posible ejecutar el lote." });
+      return { message: `Lote guardado. ${result.data.placed} propuestas de ${result.data.examined} registros revisados.` };
+    }
+    if (operation === "receipt") {
+      const { data: path, error: pathError } = await supabase.rpc("staging_panel_receipt_path", {
+        kind: form.get("kind"), folio: subject,
+      });
+      if (pathError || typeof path !== "string") return fail(404, { message: "El comprobante no está disponible." });
+      const result = await supabase.storage.from("delegation-receipts").createSignedUrl(path, 60, { download: true });
+      if (result.error) return fail(404, { message: "El comprobante no está disponible." });
+      redirect(303, result.data.signedUrl);
+    }
+    const { data, error: dbError } = await supabase.rpc("staging_panel_action", {
+      operation, subject,
+      input: {
+        ...input,
+        ...(form.has("open") ? { open: form.get("open") === "true" } : {}),
+        ...(operation === "tariffs" ? {
+          individual: Number(form.get("individual")),
+          pair: Number(form.get("pair")),
+          faculty: Number(form.get("faculty")),
+        } : {}),
+      },
+    });
+    if (dbError) return fail(400, { message: "La operación no pudo completarse. Revisa el estado y los datos del registro." });
+    return { message: "Operación guardada.", codes: data?.codes as { name: string; code: string }[] | undefined };
+  },
 };

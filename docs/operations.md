@@ -47,3 +47,15 @@ La transición debe dar a Finanzas una vía para revisar solicitudes y pagos. Si
 - El cierre de recepción debe permitir completar el trabajo que ya se aceptó. Verificar el estado de las entregas pendientes antes de cambiar de sistema.
 - Medir solicitudes recibidas, errores y antigüedad del trabajo pendiente. Usar identificadores de correlación sin incluir datos personales o URLs firmadas en logs.
 - Reintentar efectos desde su estado registrado y reconciliar resultados ambiguos antes de reenviar. Verificar la recuperación de base y archivos en un entorno de prueba antes de confiar en un respaldo.
+
+## Ensayo integral de staging
+
+Los formularios públicos de prueba se publican desde la rama `stage` de [manu2w2/smmun-frontend](https://github.com/manu2w2/smmun-frontend) en [GitHub Pages](https://manu2w2.github.io/smmun-frontend/registro/). Usa el despliegue de Vercel con target Preview y las variables del proyecto `smmun-staging` (`thospiqlsgtsxzkbpkux`). La edición sintética se identifica como `staging-2027`.
+
+- El alias `test123` resuelve a la cuenta de Supabase Auth de la prueba. Entrega la contraseña de forma privada y rótala al terminar el ensayo. La cuenta necesita el rol Finanzas y el atributo administrado `staging_operator`.
+- El catálogo se lee de la [hoja sintética de staging](https://docs.google.com/spreadsheets/d/1jjXXL5v1Q-FUgiAymetLaCtl7h0iHgJ9HdSFxnRwPSE/edit). Tras la carga manual, `catalog-sync` ejecuta una nueva lectura cada 20 minutos. Un cambio de codelegación incompatible con una pareja que ya tiene plaza rechaza la transacción.
+- `staging-assignment-batches` revisa cada minuto el umbral de diez registros elegibles. El botón del panel ejecuta un lote por debajo de ese mínimo. La búsqueda evalúa estados de asignación del lote con un máximo de 256 candidatos por paso y ordena los resultados por cantidad de propuestas, ocupación proporcional y preferencia declarada. Las reservas y confirmaciones comparten los límites de cupo y los bloqueos de edición.
+- Los acuses sintéticos se excluyen al recibir la solicitud. El worker se configura en `DELEGATION_RECEIPT_MODE=cleanup` con un login dedicado a limpieza y sin secretos de correo. El horario se instala con [schedule-staging-receipt-cleanup.sql](../supabase/operations/schedule-staging-receipt-cleanup.sql) tras comprobar una invocación que devuelve cero intentos de correo.
+- `node scripts/verify_staging.mjs` usa `STAGING_PUBLISHABLE_KEY` y `STAGING_PANEL_PASSWORD_FILE`. Crea folios, pagos y comprobantes ficticios y prueba el cierre de delegaciones durante unos segundos. Deja ambas recepciones abiertas al terminar. CI comprueba también el umbral y la reserva en una transacción desechable.
+
+Para finalizar el ensayo, cierra ambas recepciones en Configuración, suspende la cuenta temporal y pausa las tareas programadas de la edición de prueba si ya no se utilizará.

@@ -1,3 +1,4 @@
+import { hash, readBody, storageRequest } from "../_shared/intake.ts";
 import postgres from "npm:postgres@3.4.7";
 import { isRecord, isUuid, receiptType, validCode, validateSubmission } from "./validation.ts";
 
@@ -5,41 +6,9 @@ const env = (name: string) => Deno.env.get(name) ?? "";
 const sql = postgres(env("DELEGATION_DATABASE_URL"), { max: 2, prepare: false, connect_timeout: 10 });
 const edition = env("DELEGATION_EDITION");
 const origin = env("DELEGATION_ORIGIN");
-const storage = env("SUPABASE_URL") + "/storage/v1/object/delegation-receipts/";
-const storageKey = env("SUPABASE_SERVICE_ROLE_KEY");
 const cors = { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "content-type, idempotency-key", "Cache-Control": "no-store", Vary: "Origin" };
 const response = (data: unknown, status = 200) => Response.json(data, { status, headers: cors });
-const hash = async (value: string | Uint8Array<ArrayBuffer>) =>
-  Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",
-    typeof value === "string" ? new TextEncoder().encode(value) : value)),
-  byte => byte.toString(16).padStart(2, "0")).join("");
-
-async function readBody(request: Request, max: number) {
-  const chunks: Uint8Array<ArrayBuffer>[] = [];
-  const reader = request.body?.getReader();
-  let size = 0;
-  if (reader) {
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      size += value.length;
-      if (size > max) {
-        await reader.cancel();
-        return null;
-      }
-      chunks.push(value);
-    }
-  }
-  return new Blob(chunks);
-}
-
-function storageRequest(path: string, method: string, body?: Blob) {
-  return fetch(storage + path, { method, body, signal: AbortSignal.timeout(20_000),
-    headers: { authorization: "Bearer " + storageKey, apikey: storageKey,
-      ...(body ? { "content-type": body.type } : {}) } });
-}
-
 Deno.serve(async request => {
   if (!origin || !edition || !env("DELEGATION_DATABASE_URL")) return response({ error: "unavailable" }, 503);
   if (request.headers.has("origin") && request.headers.get("origin") !== origin) return response({ error: "origin" }, 403);
@@ -47,12 +16,33 @@ Deno.serve(async request => {
   const url = new URL(request.url);
   const operation = url.pathname.split("/").filter(Boolean).at(-1);
   try {
+    const manual = operation === "manual-status" || operation === "manual-submit";
+    let operatorId: string | null = null;
+    if (manual) {
+      const staging = "https://thospiqlsgtsxzkbpkux.supabase.co";
+      if (edition !== "staging-2027" || env("SUPABASE_URL") !== staging) return response({ error: "not_found" }, 404);
+      const bearer = request.headers.get("authorization") ?? "";
+      if (!/^Bearer \S+$/.test(bearer)) return response({ error: "unauthorized" }, 401);
+      const verified = await fetch(staging + "/auth/v1/user", {
+        headers: { apikey: env("SUPABASE_ANON_KEY"), authorization: bearer }, signal: AbortSignal.timeout(8000),
+      });
+      if (!verified.ok) return response({ error: "unauthorized" }, 401);
+      const user = await verified.json();
+      if (!isUuid(user.id) || user.is_anonymous || user.app_metadata?.panel_role !== "finance" ||
+          user.app_metadata?.staging_operator !== true) return response({ error: "unauthorized" }, 403);
+      operatorId = user.id;
+    }
+    if (request.method === "GET" && operation === "manual-status") {
+      const people = url.searchParams.get("people") === "2" ? 2 : 1;
+      const [row] = await sql`select delegation.staging_manual_status(${operatorId}, ${people}) as result`;
+      return response(row.result);
+    }
     if (request.method === "GET" && operation === "status") {
       const people = url.searchParams.get("people") === "2" ? 2 : 1;
       const [row] = await sql`select delegation.snapshot(${edition}, ${people}) as result`;
       return response(row.result?.open ? row.result : { open: false });
     }
-    if (request.method !== "POST" || !["code", "submit"].includes(operation ?? "")) {
+    if (request.method !== "POST" || !["code", "submit", "manual-submit"].includes(operation ?? "")) {
       return response({ error: "not_found" }, 404);
     }
     const client = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "local";
@@ -97,7 +87,10 @@ Deno.serve(async request => {
     if (path && upload && !(await storageRequest(path, "POST", upload)).ok) {
       return response({ error: "unavailable" }, 503);
     }
-    const [row] = await sql`select delegation.submit(${edition}, ${key}, ${fingerprint}, ${path},
+    const [row] = operatorId
+      ? await sql`select delegation.staging_manual_submit(${operatorId}, ${key}, ${fingerprint}, ${path},
+        ${sql.json(valid.data)}::jsonb, ${sql.array(digests, 25)}::text[]) as result`
+      : await sql`select delegation.submit(${edition}, ${key}, ${fingerprint}, ${path},
       ${sql.json(valid.data)}::jsonb, ${sql.array(digests, 25)}::text[]) as result`;
     const result = row.result;
     if (path && (result.error || result.replay)) {

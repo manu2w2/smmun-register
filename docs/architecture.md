@@ -35,6 +35,10 @@ El desarrollo usa el panel autenticado contra staging desde el origen fijo de Vi
 - El panel de control tendrá un despliegue independiente desde `smmun-register`. El sitio institucional excluirá las rutas y los enlaces del panel para que la navegación pública no lleve a las herramientas del Comité Organizador. El panel requerirá autenticación y sus operaciones se autorizarán en servidor.
 - El panel usa SvelteKit con Vercel y Supabase Auth. La autorización comprueba en servidor el rol administrado de cada cuenta. La primera versión ofrece acceso y catálogo de solo lectura. GitHub Pages publica la portada. Los datos sintéticos y el selector de rol se usan en el desarrollo local.
 
+## Recepción de faculty
+
+- Supabase guarda las DO y cada pago colectivo o complementario en el esquema privado `faculty`. Esto permite conservar el importe histórico sin contar a los integrantes previstos como participantes inscritos. El formulario usa una función independiente y comparte el bucket privado y el trabajador de acuses con delegaciones. [Contrato y configuración](faculty-registration.md)
+
 ## Orden de implementación
 
 1. Preparar el repositorio, las versiones, el entorno local de Supabase y las verificaciones básicas.
@@ -46,3 +50,7 @@ El desarrollo usa el panel autenticado contra staging desde el origen fijo de Vi
 ## Consola de revisión Our Spark
 
 En desarrollo local, `/panel/` permite revisar las diez secciones y la matriz de roles con expedientes sintéticos. La selección de rol configura la presentación de la demo. En el panel oficial las secciones se sirven por sesión, el catálogo consulta Supabase y las demás secciones muestran su estado de habilitación. [Especificación funcional del registro](https://app.notion.com/p/422e8aef8ea181bd89c6f1b4bffadda2)
+
+### Panel y automatización en staging
+
+El panel usa operaciones de PostgreSQL restringidas a la edición sintética y comprueba el permiso vigente de Finanzas en Supabase Auth. Los comprobantes privados se firman por 60 segundos. El alta manual pasa por la validación de delegaciones, conserva la idempotencia y permite admitir un envío interno durante un cierre público. El estado de apertura que ven las solicitudes concurrentes se mantiene cerrado durante el alta manual.
