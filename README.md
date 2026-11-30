@@ -1,117 +1,70 @@
-# SMMUN Register
+# SMMUN Register · Our Spark
 
-Nuevo sistema de registro del Modelo de Naciones Unidas del Sureste Mexicano (SMMUN). El proyecto comienza con el catálogo de representaciones y el plan para trasladar la persistencia de Firestore a PostgreSQL en Supabase.
+Backend de registro y panel interno del Modelo de Naciones Unidas del Sureste Mexicano. Usa PostgreSQL y Supabase para el catálogo, las inscripciones y los comprobantes. El panel de control se construye con SvelteKit y se aloja en Vercel.
 
-El panel oficial se compila para Vercel con acceso por correo y contraseña de Supabase Auth. El catálogo es de solo lectura. La portada de GitHub Pages indica que el registro está cerrado.
-
-El [panel de control Our Spark](http://localhost:5173/panel/) se puede recorrer con `npm run dev` sin configurar credenciales. El selector de rol y los datos sintéticos forman parte de esa vista local. En Vercel, `/catalogo/` redirige al catálogo del panel y conserva la sesión. [Operar el panel oficial](docs/operations.md#operar-el-panel-oficial).
-
-| Componente | Alcance actual |
+| Componente | Función |
 | --- | --- |
-| Catálogo | Hoja de Google Sheets con comité, nombre de la representación, tipo de representación y admite codelegación. |
-| Disponibilidad | PostgreSQL agrega el campo `disponible`. Las filas nuevas comienzan en `true`. |
-| Registros y asignaciones | Cada entidad se guardará por separado. Sus campos, relaciones y reglas detalladas están por definir. |
-| Finanzas | Panel interno en evaluación para consultar registros y asignaciones y, si se acuerda, revisar pagos. |
+| Catálogo | Sincroniza desde Google Sheets el comité, la representación, su tipo y la compatibilidad con codelegaciones. PostgreSQL administra la disponibilidad y conserva los identificadores al reimportar. |
+| Registro de delegaciones | Guarda solicitudes individuales y codelegaciones, con folio, preferencias y comprobante o código oficial según el caso. |
+| Registro de faculty | Guarda el alta y las ampliaciones de delegaciones oficiales y sus pagos colectivos. |
+| Panel interno | Consulta expedientes, revisa pagos y comprobantes privados, emite códigos, gestiona asignaciones, lista de espera, recepción, usuarios y auditoría según los permisos de la sesión. |
 
-## Documentación del proyecto
+## Staging alojado
 
-- [Registro público de faculty](docs/faculty-registration.md) describe el alta, las ampliaciones y los acuses.
-- [Registro público de delegaciones](docs/delegation-registration.md) describe la configuración en ambos repositorios, el contrato de recepción y las dependencias de staging.
+| Punto de acceso | Uso |
+| --- | --- |
+| [Panel Our Spark](https://smmun-register-git-stage-velocity-buck.vercel.app/panel/) | Preview autenticado de Vercel. El inicio de sesión del panel usa Supabase Auth. |
+| [Delegaciones](https://manu2w2.github.io/smmun-frontend/registro/delegaciones/) | Registro público sintético para participantes. |
+| [Faculty](https://manu2w2.github.io/smmun-frontend/registro/faculty/) | Alta y ampliación de delegaciones oficiales de prueba. |
 
-- [Identidad visual Our Spark](docs/brand/BRAND_GUIDELINES.md) y [contenido del kit](docs/brand/KIT_README.md) reúnen las referencias de marca y los recursos disponibles. Los recursos públicos están en `static/brand/`; el tema compartido está integrado en la portada, el catálogo y el panel.
-- [Reglas de negocio](docs/business-rules.md) reúne lo definido para el nuevo registro y las decisiones pendientes.
-- [Sistema heredado](docs/legacy-system.md) explica los formularios anteriores, sus integraciones y sus diferencias.
-- [Modelo de datos e importación del catálogo](docs/data-model.md) describe la hoja maestra y los controles propuestos.
-- [Arquitectura](docs/architecture.md) registra las decisiones y la ruta de implementación.
-- [Contrato de API preliminar](docs/api-contract.md) describe los intercambios previstos.
-- [Plan de migración](docs/migration-plan.md) separa el arranque del catálogo de una eventual importación histórica.
-- [Operación](docs/operations.md) plantea cómo mantener el catálogo y revisar inscripciones.
-- [AGENTS.md](AGENTS.md) reúne las instrucciones para trabajar en el proyecto.
+Los formularios y el panel de prueba apuntan a `smmun-staging`, edición `staging-2027`. Usa datos y comprobantes ficticios. El ensayo automatiza la sincronización de Sheets, los lotes de asignación y la limpieza de comprobantes huérfanos. Los correos automáticos están desactivados. [Operación del ensayo](docs/operations.md#ensayo-integral-de-staging).
 
 ## Desarrollo local
 
-Usa Node.js **24.18.0** y npm **11.16.0**. El lockfile fija SvelteKit **3.3.1** y Supabase CLI **3.2.0**. Para levantar la base local, instala y abre [Docker Desktop en Windows](https://docs.docker.com/desktop/setup/install/windows-install/) o usa un motor Docker compatible.
+Usa Node.js **24.18.0** y npm **11.16.0**. El lockfile fija SvelteKit **3.3.1** y Supabase CLI **3.2.0**.
 
-```sh
+```bash
 npm ci
-cp .env.example .env.development.local
-# Completa VITE_CATALOG_SUPABASE_PUBLISHABLE_KEY con la clave publicable de smmun-staging.
 npm run dev
 ```
 
-En PowerShell también puedes copiar el archivo con `Copy-Item .env.example .env.development.local`. La copia y la configuración de la clave se hacen una vez. Abre [localhost:5173](http://localhost:5173/) e ingresa con una cuenta de staging autorizada. Vite redirige al panel, reserva ese puerto y actualiza la interfaz al editar Svelte. La vista alojada requiere conexión a staging. Docker y Python solo se necesitan para trabajar con la base y las herramientas locales.
+Vite escucha en `localhost:5173`. Abre el [panel local](http://localhost:5173/panel/) para recorrer la demo con datos ficticios y selector de rol. Para probar el panel autenticado en local, define `PANEL_SUPABASE_URL` y `PANEL_SUPABASE_PUBLISHABLE_KEY` con los valores de staging y ejecuta `npm run dev -- --mode hosted`. [Configuración del panel](docs/operations.md#operar-el-panel-oficial).
 
-```sh
-docker info
+Para la consulta de catálogo con inicio de sesión separado en desarrollo, copia `.env.example` a `.env.development.local` y completa `VITE_CATALOG_SUPABASE_PUBLISHABLE_KEY` con la clave publicable de staging. Mantén las credenciales de PostgreSQL, Google y cuentas de prueba fuera de Git.
+
+### Base de datos y catálogo local
+
+Inicia Docker y comprueba que Python 3 esté disponible como `python` para la importación por CSV.
+
+```bash
 npm run db:start
 npm run db:check
-npm run db:status
-```
-
-Con Docker en ejecución, Supabase inicia la API local en `http://127.0.0.1:54321`, PostgreSQL 17 en el puerto `54322` y Studio en `http://127.0.0.1:54323`. La primera ejecución descarga las imágenes del stack. Para detenerlo, usa `npm run db:stop`. [Documentación de desarrollo local](https://supabase.com/docs/guides/local-development/cli/getting-started)
-
-En Windows, si se atasca la descarga de Edge Runtime o se reinicia el contenedor de logs, puedes trabajar en el catálogo con el arranque reducido que se probó en este equipo.
-
-```sh
-npm run db:start -- --exclude edge-runtime,vector,logflare
-npm run db:check
-```
-
-Este modo mantiene PostgreSQL, Studio y la API. Para probar Edge Functions o el procesamiento de logs, usa el arranque completo.
-
-Configura el navegador mediante `VITE_CATALOG_PANEL_MODE`, `VITE_CATALOG_SUPABASE_URL` y `VITE_CATALOG_SUPABASE_PUBLISHABLE_KEY`. Reserva las credenciales de PostgreSQL y de Google para las funciones. Los comandos de base de datos anteriores operan sobre el stack local.
-
-### Cargar el catálogo en Supabase local
-
-Con Supabase local iniciado y Python 3 disponible como `python`, aplica la migración y prueba con el CSV sintético.
-
-```sh
 npm run db:migrate
 npm run catalog:import -- --edition prueba --csv fixtures/catalogo.csv
 npm run catalog:import -- --edition prueba --csv fixtures/catalogo.csv --apply
 ```
 
-El comando sin `--apply` compara el archivo con la edición y muestra altas, cambios y ausencias. La carga conserva `disponible` en las filas existentes. Guarda los archivos exportados fuera de Git, por ejemplo en `exports/`. Consulta los [pasos de revisión](docs/operations.md#actualizar-el-catálogo) y el [plan de sincronización futura](docs/catalog-sync.md).
+El primer comando de importación muestra altas, cambios y ausencias. La importación con `--apply` escribe los cambios y conserva `disponible` en las filas existentes. Supabase expone la API local en el puerto `54321` y Studio en el `54323`. Usa `npm run db:status` para consultar el estado y `npm run db:stop` para detener el stack.
 
-### Panel local del catálogo
+Para consultar el catálogo local en el navegador, ejecuta `npm run build` y luego `npm run catalog:panel`. Abre [la consulta local](http://127.0.0.1:8765/catalogo/). En Windows, si falla la descarga del runtime de funciones, el arranque reducido `npm run db:start -- --exclude edge-runtime,vector,logflare` sirve para PostgreSQL y el catálogo. El arranque completo permite probar Edge Functions. [Importación y sincronización](docs/catalog-sync.md).
 
-Con Supabase local iniciado, aplica las migraciones y construye la aplicación antes de iniciar el panel.
+## Verificación y publicación
 
-```sh
-npm run db:migrate
-npm run build
-npm run catalog:panel
-```
-
-Abre `http://127.0.0.1:8765/catalogo/`. El panel consulta el catálogo local y las últimas corridas, y actualiza su vista cada minuto. El servidor escucha únicamente en este equipo y está destinado al desarrollo local. Para detenerlo, pulsa Ctrl+C en la terminal.
-
-En staging, `catalog-sync` lee Sheets y `catalog-read` atiende el panel autenticado. Consulta el [procedimiento de activación, pausa y recuperación](docs/operations.md#operar-la-sincronización-en-staging) y el [contrato de lectura](docs/catalog-read-api.md).
-
-```sh
+```bash
 npm run check
+npm run panel:test
 npm run build
-npm run preview
+npm run build:panel
 ```
 
-GitHub Actions ejecuta las verificaciones de tipos y compilación, levanta Supabase local y comprueba el catálogo con datos sintéticos.
+`npm run build` genera la portada estática. Para revisarla en el navegador, usa `npm run preview`. `npm run build:panel` compila el panel para Vercel. GitHub Actions ejecuta el check `verify`, que también levanta Supabase local y prueba migraciones, catálogo, inscripciones y lotes con datos sintéticos.
 
-## Flujo de ramas
+Integra los cambios en `dev` y promueve por pull request de `dev` a `stage` y de `stage` a `main`, con `verify` en verde. La portada estática se publica desde `dev`. [GitHub Pages de SMMUN Register](https://manu2w2.github.io/smmun-register/). Los formularios de prueba se publican desde `stage` del repositorio del frontend. [Flujo de promoción](docs/operations.md#promover-cambios).
 
-| Rama | Uso |
-| --- | --- |
-| `dev` | Integra el trabajo y valida cambios con datos sintéticos. Crea las ramas de trabajo a partir de `dev`. |
-| `stage` | Recibe cambios de `dev` por pull request para revisarlos antes de publicar. |
-| `main` | Rama principal. Recibe cambios de `stage` por pull request. |
+## Documentación y repositorios
 
-CI se ejecuta con cada push o pull request de estas ramas. Para una promoción, usa un merge commit para conservar el historial y espera el check `verify`. Documenta en el PR la prueba realizada y cualquier limitación.
-
-Cada push a `dev` publica la portada estática en [GitHub Pages](https://manu2w2.github.io/smmun-register/). Para compilar el panel alojado, usa `npm run build:panel`. En staging usa el proyecto aislado `smmun-staging`. Consulta [Cómo promover cambios](docs/operations.md#promover-cambios).
-
-## Repositorios de referencia
-
-- [smmun-gcp](https://github.com/brunoanc/smmun-gcp) contiene la API, el worker y la infraestructura heredada.
-- [smmun-frontend](https://github.com/brunoanc/smmun-frontend) contiene el sitio institucional y los formularios archivados.
-
-## Staging alojado
-
-Los [dos formularios de prueba](https://manu2w2.github.io/smmun-frontend/registro/) se integran con `smmun-staging`. Usa únicamente datos ficticios. Consulta [Operación del ensayo](docs/operations.md#ensayo-integral-de-staging) para publicar el Preview, verificar los flujos y revisar el catálogo y los lotes programados.
+- [Reglas de negocio](docs/business-rules.md) y [arquitectura](docs/architecture.md).
+- [Registro de delegaciones](docs/delegation-registration.md), [registro de faculty](docs/faculty-registration.md) y [operación del panel](docs/operations.md).
+- [Modelo de datos](docs/data-model.md), [contrato de lectura del catálogo](docs/catalog-read-api.md), [contrato preliminar de API](docs/api-contract.md) y [plan de migración](docs/migration-plan.md).
+- [Identidad visual Our Spark](docs/brand/BRAND_GUIDELINES.md), [kit de marca](docs/brand/KIT_README.md) y [reglas del repositorio](AGENTS.md).
+- [Frontend de staging](https://github.com/manu2w2/smmun-frontend), [repositorio del sitio institucional](https://github.com/brunoanc/smmun-frontend) e [infraestructura heredada](https://github.com/brunoanc/smmun-gcp). [Contexto del sistema anterior](docs/legacy-system.md).
