@@ -1,3 +1,4 @@
+import { PANEL_SUPABASE_URL } from "$app/env/private";
 import { error, fail, redirect } from "@sveltejs/kit";
 import { manualPayload, stagingFunction } from "../../../lib/server/staging-panel";
 import { sections } from "../../../lib/panel/navigation";
@@ -99,7 +100,9 @@ export const actions: Actions = {
       if (pathError || typeof path !== "string") return fail(404, { message: "El comprobante no está disponible." });
       const result = await supabase.storage.from("delegation-receipts").createSignedUrl(path, 60, { download: true });
       if (result.error) return fail(404, { message: "El comprobante no está disponible." });
-      redirect(303, result.data.signedUrl);
+      const download = new URL(result.data.signedUrl);
+      if (download.origin !== PANEL_SUPABASE_URL) return fail(502, { message: "No se pudo abrir el comprobante." });
+      redirect(303, download, { external: [PANEL_SUPABASE_URL] });
     }
     const { data, error: dbError } = await supabase.rpc("staging_panel_action", {
       operation, subject,
