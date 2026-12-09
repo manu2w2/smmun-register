@@ -18,6 +18,8 @@
     manualSettings: unknown; people: number; requestId: string;
   } = $props();
   const table = $derived(stagingTable(section, snapshot));
+  const filteredAssignments = $derived(section === "asignaciones" &&
+    Object.keys(table.filters).some(key => page.url.searchParams.get(key)));
   const assignmentStatus = $derived(assignments as AssignmentStatus | null);
   const summary = $derived((section === "resumen" ? snapshot : overview) as OverviewSnapshot | null);
   const optionNames = $derived(new Map(assignmentStatus?.options.map(({ id, committee, name }) => [id, committee + " · " + name])));
@@ -88,24 +90,38 @@
   </form>
 {/snippet}
 
+{#snippet listing()}
+  <Listing {section} title={titleFor[section]} {table} onSelect={open}
+    onExport={(rows) => exportTable(section, table.columns, rows)}>
+    {#snippet tools()}
+      {#if section === "registros" && manualSettings}
+        <button class="primary" type="button" onclick={() => open("manual")}>Alta manual</button>
+      {:else if section === "usuarios"}
+        <button class="primary" type="button" onclick={() => open("account")}>Crear cuenta</button>
+      {/if}
+    {/snippet}
+  </Listing>
+{/snippet}
+
 {#if section === "resumen" && summary}
-  <Overview summary={{
+  <Overview waitingLabel="Registros sin plaza" summary={{
     ...summary,
     events: summary.events.map(event => ({
       id: event.id, date: dateLabel(event.at), action: auditLabel(event.operation), owner: event.subject, actor: event.actor,
     })),
   }} />
 {:else}
+  {#if filteredAssignments}{@render listing()}{/if}
   {#if section === "asignaciones" && assignmentStatus}
     <section class="card">
       <header>
         <div><h2>Próximo lote</h2><p>{assignmentStatus.pending} de 10 inscripciones nuevas elegibles</p></div>
-        <button type="button" class="primary" onclick={() => open("batch")}>Asignar registros pendientes</button>
+        <button type="button" class:primary={!filteredAssignments} onclick={() => open("batch")}>Asignar registros pendientes</button>
       </header>
       <details>
         <summary>Ocupación e historial de ejecuciones</summary>
         {#each summary?.committees ?? [] as item (item.name)}
-          <p><strong>{item.name}</strong> · {item.free} libres · {item.reserved} reservadas · {item.occupied} ocupadas · {item.people}/45 personas</p>
+          <p><strong>{item.name}</strong> · {item.free} libres · {item.reserved} reservadas · {item.occupied} ocupadas · {item.people} personas con plaza</p>
         {/each}
         {#each assignmentStatus.runs as run (run.id)}
           <p>{dateLabel(run.ran_at)} · {run.placed} propuestas de {run.examined} registros</p>
@@ -140,16 +156,7 @@
       {/if}
     </section>
   {/if}
-  <Listing title={titleFor[section]} {table} onSelect={open}
-    onExport={(rows) => exportTable(section, table.columns, rows)}>
-    {#snippet tools()}
-      {#if section === "registros" && manualSettings}
-        <button class="primary" type="button" onclick={() => open("manual")}>Alta manual</button>
-      {:else if section === "usuarios"}
-        <button class="primary" type="button" onclick={() => open("account")}>Crear cuenta</button>
-      {/if}
-    {/snippet}
-  </Listing>
+  {#if !filteredAssignments}{@render listing()}{/if}
 {/if}
 
 {#if selected || detail === "account" || detail === "batch" || (detail === "manual" && manualSettings)}

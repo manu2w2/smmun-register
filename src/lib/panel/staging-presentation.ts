@@ -98,7 +98,7 @@ export function stagingTable(section: Section, data: unknown): Table {
               section === "espera" ? dateLabel(row.received) : category, paymentStatus[row.status ?? ""] ?? "Sin pago", status],
             tags: { estado: status, modalidad: category, grupo: row.official ? "Oficial" : "Independiente",
               actividad: row.cancelled ? "Cancelada" : "Activa", cola: queue },
-            search: row.people.join(" "),
+            search: row.people.join(" "), personCount: row.people.length,
           };
         }),
         section === "registros" ? { estado: "Estado", modalidad: "Modalidad", grupo: "Pertenencia", actividad: "Inscripción" }
