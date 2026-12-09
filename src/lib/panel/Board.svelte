@@ -16,6 +16,8 @@
   import Listing from "./Listing.svelte";
   let { section, role }: { section: Section; role: Role } = $props();
   const table = $derived(tableFor(section));
+  const filteredAssignments = $derived(section === "asignaciones" &&
+    Object.keys(table.filters).some(key => page.url.searchParams.get(key)));
   let detail = $state(""),
     release = $state("");
   let scenarioPayment = $state("");
@@ -44,6 +46,26 @@
   ] as const;
 </script>
 
+{#snippet listing()}
+  <Listing
+    {section}
+    title={{
+      registros: "Expedientes", delegaciones: "Grupos institucionales", finanzas: "Revisión de pagos",
+      asignaciones: "Bandeja de asignaciones", espera: "Orden de inscripción", catalogo: "Representaciones",
+      configuracion: "Controles de la edición", usuarios: "Equipo organizador", auditoria: "Historial de cambios", resumen: "",
+    }[section]}
+    {table}
+    onSelect={(id) => (detail = id)}
+    onExport={(rows) => { exportRows = rows.length; detail = "Exportar"; }}
+  >
+    {#snippet tools()}
+      {#if section === "registros"}
+        <button class="primary" onclick={() => (detail = "Alta manual")}>Alta manual</button>
+      {/if}
+    {/snippet}
+  </Listing>
+{/snippet}
+
 {#if denied}<section class="card">
     <h2>Acceso restringido</h2>
     <p>
@@ -52,6 +74,7 @@
     </p>
   </section>
 {:else}
+  {#if filteredAssignments}{@render listing()}{/if}
   {#if section === "asignaciones"}<div class="card">
       <header>
         <div>
@@ -59,7 +82,7 @@
           <p>{eligible.length} de 10 inscripciones nuevas elegibles</p>
         </div>
         <button
-          class="primary"
+          class:primary={!filteredAssignments}
           onclick={() => (detail = "Asignar registros pendientes")}
           >Asignar registros pendientes</button
         >
@@ -69,7 +92,7 @@
         >{#each committees as c}{@const o = occupancy(c)}
           <p>
             <strong>{c}</strong> · {o.free} libres · {o.reserved} reservadas · {o.occupied}
-            ocupadas · {o.percent} % · {o.people}/45 personas
+            ocupadas · {o.percent} % · {o.people} personas con plaza
           </p>{/each}
         <p>Lote L-001 · manual · propuesta DEL-0001.</p>
         <p>
@@ -112,22 +135,7 @@
         </table>
       </div>
     </details>{/if}
-  <Listing
-    title={{
-      registros: "Expedientes", delegaciones: "Grupos institucionales", finanzas: "Revisión de pagos",
-      asignaciones: "Bandeja de asignaciones", espera: "Orden de inscripción", catalogo: "Representaciones",
-      configuracion: "Controles de la edición", usuarios: "Equipo organizador", auditoria: "Historial de cambios", resumen: "",
-    }[section]}
-    {table}
-    onSelect={(id) => (detail = id)}
-    onExport={(rows) => { exportRows = rows.length; detail = "Exportar"; }}
-  >
-    {#snippet tools()}
-      {#if section === "registros"}
-        <button class="primary" onclick={() => (detail = "Alta manual")}>Alta manual</button>
-      {/if}
-    {/snippet}
-  </Listing>
+  {#if !filteredAssignments}{@render listing()}{/if}
   {#if detail && (table.rows.some((r) => r.id === detail) || detail === "Exportar" || (section === "registros" && detail === "Alta manual") || (section === "asignaciones" && detail === "Asignar registros pendientes"))}{#key detail}<Detail
         {section}
         id={detail}

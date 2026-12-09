@@ -72,3 +72,5 @@ jobs:
           if [ -x node_modules/.bin/supabase ]; then
             npm run db:stop
           fi
+      - name: Verify registration HTTP flow
+        run: npm run db:test:http

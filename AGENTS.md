@@ -1,11 +1,11 @@
 # Instrucciones para smmun-register
 
-Este repositorio prepara el nuevo registro del Modelo de Naciones Unidas del Sureste Mexicano (SMMUN). El objetivo inicial es sustituir la persistencia de Firestore por PostgreSQL en Supabase. Consulta el [README](README.md) y las [reglas de negocio](docs/business-rules.md) antes de modificar un flujo.
+Este repositorio contiene el backend de registro y el panel interno del Modelo de Naciones Unidas del Sureste Mexicano (SMMUN). Los formularios públicos viven en `smmun-frontend`. Antes de modificar un flujo, consulta el [README](README.md), las [reglas de negocio](docs/business-rules.md) y el [alcance por entorno](docs/operations.md#alcance-por-entorno).
 
 ## Alcance y decisiones
 
 - La hoja maestra del catálogo tiene cuatro columnas: comité, nombre de la representación, tipo de representación y admite codelegación. PostgreSQL agrega y administra `disponible`. Cada fila nueva empieza en `true`.
-- Mantén separados el catálogo, las solicitudes de registro y las asignaciones. El esquema de las dos últimas y el panel de Finanzas están en diseño. Documenta las decisiones nuevas y su motivo en [Arquitectura](docs/architecture.md).
+- Mantén separados el catálogo, las solicitudes de registro y las asignaciones. Conserva los controles de acceso de Finanzas y la separación entre datos sintéticos y operativos. Documenta las decisiones nuevas y su motivo en [Arquitectura](docs/architecture.md).
 - Distingue las reglas de la edición nueva de las observadas en el registro heredado. No reutilices tarifas, comités, reglas de ValladolidMUN ni textos de aceptación como si estuvieran aprobados para SMMUN.
 - Conserva la semántica de la confirmación. Una solicitud recibida puede seguir pendiente de pago, procesamiento o asignación.
 - Reutiliza convenciones y componentes cuando encajen. Conserva la identidad visual de SMMUN y comprueba navegación con teclado, mensajes de error, foco y comportamiento móvil cuando cambies formularios.
@@ -32,5 +32,6 @@ Este repositorio prepara el nuevo registro del Modelo de Naciones Unidas del Sur
 - Responde y documenta en español. Mantén los identificadores técnicos y nombres de código en inglés cuando corresponda.
 - Inspecciona el estado y las instrucciones locales antes de editar. Conserva el trabajo existente y evita agregar dependencias sin una necesidad concreta.
 - Revisa las diferencias y ejecuta las verificaciones pertinentes. Para cambios de datos, cubre las restricciones o riesgos afectados, como reimportación, disponibilidad, concurrencia y permisos. Informa el resultado y sus límites.
+- Usa [`smmun-register-verification`](.agents/skills/smmun-register-verification/SKILL.md) para elegir las comprobaciones por flujo y entorno.
 - Integra el trabajo en `dev`. Promueve a `stage` desde `dev` y a `main` desde `stage` con pull requests y el check `verify` en verde. Usa commits específicos por cambio.
 - Actualiza el README cuando cambien los requisitos locales o los comandos que realmente funcionan.

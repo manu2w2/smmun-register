@@ -22,6 +22,7 @@ export type Row = {
   cells: string[];
   tags: Record<string, string>;
   search?: string;
+  personCount?: number;
 };
 export type Table = {
   columns: string[];
@@ -81,6 +82,7 @@ export function tableFor(section: Section): Table {
                   : "Fuera de lote",
           },
           search: [r.school, ...r.members].join(" "),
+          personCount: r.members.length,
         };
       }),
       section === "asignaciones"
