@@ -1,6 +1,7 @@
 <script lang="ts">
   import { enhance, type SubmitFunction } from "$app/forms";
   import { experiences, fields, levels } from "../../../supabase/functions/delegation-registration/validation.ts";
+  import { manualReceiptMaxBytes, manualReceiptMaxMb, manualReceiptSizeError } from "./manual-receipt";
   type Status = {
     startsOn: string; amount: number | null; hasCapacity: boolean; open: boolean;
     rulesVersion: string; privacyVersion: string; consentVersion: string;
@@ -12,10 +13,17 @@
   const committees = $derived([...new Set(status.options.map(option => option.committee))]);
   let selected = $state<string[]>([]);
   let official = $state(false);
+
+  function checkReceiptSize(input: HTMLInputElement) {
+    const size = input.files?.[0]?.size ?? 0;
+    const oversized = size > manualReceiptMaxBytes;
+    input.setCustomValidity(oversized ? manualReceiptSizeError : "");
+    if (oversized) input.reportValidity();
+  }
 </script>
 
 <div>
-  <p>La validación aplica las mismas condiciones del registro público. Usa datos ficticios.</p>
+  <p>Usa datos ficticios para el alta manual.</p>
   <form method="GET">
     <input type="hidden" name="alta" value="1" />
     <label>Participantes
@@ -60,7 +68,11 @@
       <select name="responsible">{#each Array(count) as _, i}<option value={i}>Participante {i + 1}</option>{/each}</select>
     </label>
     {#if !official && status.hasCapacity}
-      <label>Comprobante ficticio <input type="file" name="receipt" required accept="application/pdf,image/jpeg,image/png,image/webp" /></label>
+      <label>Comprobante ficticio
+        <input type="file" name="receipt" required accept="application/pdf,image/jpeg,image/png,image/webp"
+          aria-describedby="manual-receipt-limit" onchange={(event) => checkReceiptSize(event.currentTarget)} />
+      </label>
+      <p id="manual-receipt-limit">PDF, JPEG, PNG o WebP de hasta {manualReceiptMaxMb} MB.</p>
     {/if}
     {#if !status.hasCapacity}<p>La solicitud entrará en lista de espera.</p>{/if}
     <fieldset>

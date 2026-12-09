@@ -1,6 +1,7 @@
 import { PANEL_SUPABASE_URL } from "$app/env/private";
 import { error, fail, redirect } from "@sveltejs/kit";
 import { manualPayload, stagingFunction } from "../../../lib/server/staging-panel";
+import { manualReceiptMaxBytes, manualReceiptSizeError } from "../../../lib/panel/manual-receipt";
 import { sections } from "../../../lib/panel/navigation";
 import { checkStaff, isStagingPanel, requireStaff } from "../../../lib/server/panel-auth";
 import type { Actions, PageServerLoad } from "./$types";
@@ -67,7 +68,10 @@ export const actions: Actions = {
       const payload = new FormData();
       payload.set("payload", JSON.stringify(manualPayload(form)));
       const receipt = form.get("receipt");
-      if (receipt instanceof File && receipt.size) payload.set("receipt", receipt);
+      if (receipt instanceof File && receipt.size) {
+        if (receipt.size > manualReceiptMaxBytes) return fail(400, { message: manualReceiptSizeError });
+        payload.set("receipt", receipt);
+      }
       const result = await stagingFunction(supabase, "delegation-registration/manual-submit", {
         method: "POST", body: payload, headers: { "Idempotency-Key": requestId },
       }).catch(() => null);
