@@ -1,18 +1,12 @@
-# Plan de sincronización de Google Sheets a Supabase
+# Sincronización del catálogo de Google Sheets a Supabase
 
-Propuesta preparada el 18 de noviembre de 2026. La carga manual por CSV está implementada. La automatización leerá las celdas directamente y enviará el mismo tipo de lote a `catalog.import_representations`. Así se reutilizan la comparación, la identidad y la escritura transaccional que ya se probaron con CSV.
+La Edge Function `catalog-sync` lee las celdas directamente y envía a `catalog.import_representations` el mismo tipo de lote que la carga manual por CSV. Ambos recorridos comparten la comparación, la identidad y la escritura transaccional. Consulta la [operación en staging](operations.md#operar-la-sincronización-en-staging) para preparar el destino, activar el horario y verificar su estado.
 
-## Estado de implementación
-
-La Edge Function `supabase/functions/catalog-sync`, los roles, el registro de corridas, el límite compartido por proyecto de Google dentro de una misma base y el panel local están implementados. Las tres migraciones, incluida la consulta de estado del panel, se aplicaron al proyecto gratuito `smmun-staging` y sus versiones se alinearon con la base local y los archivos del repositorio. Las funciones `catalog-sync` y `catalog-read` están desplegadas en staging. La sincronización automática no está activada. El SQL `supabase/operations/schedule-catalog-sync.sql` prepara el horario, que debe ejecutarse únicamente después de probar el entorno.
+## Configuración
 
 La función requiere `CATALOG_SYNC_SECRET`, `CATALOG_EDITION`, `CATALOG_MODE` (`preview` o `apply`), `CATALOG_SPREADSHEET_ID`, `CATALOG_SHEET_ID`, `CATALOG_GOOGLE_PROJECT_KEY`, `GOOGLE_SERVICE_ACCOUNT_JSON` y `CATALOG_DATABASE_URL`. La conexión debe tener una sesión estable y asumir los permisos de `catalog_sync`. El trabajo programado necesita los secretos `catalog_sync_url` y `catalog_sync_secret` en Vault. Las credenciales son específicas de cada entorno y se mantienen fuera del repositorio.
 
 Los límites compartidos dependen de la base de datos usada para registrar reservas. Si staging y producción usan bases distintas con el mismo proyecto de Google, sus presupuestos no se coordinan. Utiliza proyectos de Google separados o implementa una cuota compartida antes de activarlos simultáneamente.
-
-El panel de desarrollo se abre con `npm run dev` en `http://localhost:5173/`. Usa el modo alojado y consulta `catalog-read` con una sesión autorizada. El modo de base local sigue disponible mediante `npm run build` y `npm run catalog:panel`. La consulta de supervisión está desplegada en staging. En staging se verificaron dos logins dedicados. El sincronizador hereda `catalog_sync` y el lector puede asumir `catalog_viewer`. Ninguno puede modificar disponibilidad, consultar usuarios ni omitir RLS. La aceptación exige probar las dos conexiones desde Edge y completar una sesión real de Auth. Consulta el [contrato](catalog-read-api.md) y la [operación del horario](operations.md#operar-la-sincronización-en-staging).
-
-Para staging se creó una [hoja sintética independiente](https://docs.google.com/spreadsheets/d/1jjXXL5v1Q-FUgiAymetLaCtl7h0iHgJ9HdSFxnRwPSE/edit), con pestaña `SMMUN — catálogo sintético de staging`, ID `1709167246`. La cuenta de servicio tiene permiso de lector y se verificó una lectura directa de sus tres filas. La función `catalog-sync` está configurada en `preview` para esta hoja, y se verificaron sus tres filas por separado. Falta confirmar el recorrido a través del pooler de sesión desde Edge. La ejecución integral en Edge y la activación de Cron siguen pendientes.
 
 ## Flujo por edición
 
@@ -48,7 +42,3 @@ Para staging se creó una [hoja sintética independiente](https://docs.google.co
 | 3. Staging con escritura | Ejecución manual y luego cada 20 minutos en modo `apply`. | Un alta inicia disponible. Un cambio de tipo o codelegación conserva UUID y disponibilidad. Repetir el lote escribe cero filas. Una ausencia o un renombre bloquea toda la escritura. Un `429` respeta el presupuesto de reintentos. |
 | 4. Panel de consulta | Tabla y estado de sincronización en Svelte. | Un lote aplicado aparece al refrescar la vista. Si la siguiente corrida falla, la tabla conserva el último catálogo y muestra el error. Varias vistas abiertas generan cero consultas a Sheets. |
 | 5. Activación | Edición y pestaña confirmadas, cuota efectiva comprobada y responsable de alertas identificado. | Revisar la primera vista previa con el mantenedor del catálogo. Tras autorizar el destino, aplicar el primer lote de forma controlada y comprobar sus conteos antes de activar el horario. |
-
-## Pausa y recuperación
-
-Desactivar el trabajo de Cron y esperar a que concluya la corrida activa. Corregir la hoja y ejecutar una vista previa. Si se requiere seguir operando mientras se investiga, usar el [procedimiento manual por CSV](operations.md#actualizar-el-catálogo). Si un lote válido ya escribió cambios equivocados, conciliar primero los UUID y la disponibilidad de las filas afectadas y aplicar una corrección revisada. Para reactivar el horario, repetir la vista previa y confirmar que no quedan ausencias sin resolver.
