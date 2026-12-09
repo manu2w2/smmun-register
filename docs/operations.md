@@ -1,8 +1,16 @@
-# Operación prevista
+# Operación de SMMUN Register
+
+## Alcance por entorno
+
+| Entorno | Panel y registro | Base y comprobantes |
+| --- | --- | --- |
+| Desarrollo local | `npm run dev` abre la demo con selector de rol. `npm run dev -- --mode hosted` permite usar una cuenta autorizada del ensayo. | Supabase local sirve para pruebas con datos sintéticos. El modo `hosted` del panel se configura con `smmun-staging`. |
+| Staging | La rama `stage` se publica como Preview en Vercel. Los formularios de prueba se publican desde `stage` en `smmun-frontend`. | `smmun-staging`, edición `staging-2027`, con datos sintéticos y correos automáticos desactivados. Finanzas opera registros, pagos y asignaciones del ensayo. |
+| Producción | La rama `main` se publica en Production. El panel oficial usa acceso de personal y catálogo autenticado. | Usa el proyecto `register`. La apertura del registro real y las operaciones de Finanzas requieren su configuración y validación propias. |
 
 ## Operar el panel oficial
 
-- Configura `PANEL_SUPABASE_URL` y `PANEL_SUPABASE_PUBLISHABLE_KEY` en Vercel. Usa `register` en Production y `smmun-staging` en Preview. La compilación de Vercel usa Node 24 y `npm run build:panel`.
+- Configura `PANEL_SUPABASE_URL` y `PANEL_SUPABASE_PUBLISHABLE_KEY` en Vercel. Usa `register` en Production y `smmun-staging` en Preview para la rama `stage`. La compilación de Vercel usa Node 24 y `npm run build:panel`.
 - Desactiva el alta pública y el inicio anónimo en el proyecto oficial. Para aplicar la [configuración de Auth](../supabase/operations/panel-auth.toml), cópiala a `supabase/config.toml` dentro de un directorio operativo separado. Revisa `supabase config diff --remote=<ref> --workdir <directorio>` y aplica con `supabase config push --remote=<ref> --workdir <directorio> --yes`. En Auth, asigna `app_metadata.panel_role` mediante la API administrativa. Los valores son `technology`, `secretary_general`, `finance` y `consultants`. Para revocar acceso, establece ese atributo en `null` y revoca las sesiones correspondientes.
 - Para dar de alta una cuenta, verifica el correo y crea la cuenta con contraseña inicial aleatoria y correo confirmado. Genera un enlace privado de un solo uso con `auth.admin.generateLink({ type: 'recovery', email })`. Entrega solo a su titular la URL `https://<panel>/activar/#token=<hashed_token>` con la hora de caducidad. El formulario pide una contraseña nueva. Si el enlace caduca, genera otro.
 - Despliega `catalog-read` con `CATALOG_PANEL_ACCESS=staff` en el proyecto oficial, el origen canónico y un login PostgreSQL dedicado que pueda asumir `catalog_viewer`. Ensaya con cuentas sintéticas. Comprueba el cierre de sesión, la revocación de rol y la consulta de catálogo con base vacía.
@@ -11,7 +19,7 @@
 
 1. Integra el trabajo en `dev` con commits que identifiquen el cambio. Comprueba `npm run check`, `npm run build` y, si cambias la base, `npm run db:check` con Supabase local iniciado.
 2. Abre un pull request de `dev` a `stage`. Revisa el check `verify`, el resultado esperado y las migraciones incluidas. Usa un merge commit para la promoción.
-3. Abre un pull request de `stage` a `main` cuando el alcance esté validado. GitHub verifica el código con un stack local y la revisión en staging se incorpora cuando exista un entorno separado.
+3. Abre un pull request de `stage` a `main` cuando el alcance esté validado en staging. GitHub exige un pull request con `verify` en verde en `stage` y `main`. El workflow comprueba la rama de origen de cada promoción.
 
 Mantén `dev` y CI con datos sintéticos. Para un staging alojado, usa credenciales y base de datos distintas de producción. Antes de configurar despliegues, identifica el proyecto de destino y la forma de revertir cada cambio.
 
@@ -37,9 +45,7 @@ La disponibilidad sigue en PostgreSQL. La ejecución manual de esta fase usa el 
 
 ## Revisar registros y asignaciones
 
-Si se construye el panel, empezar con vistas de lectura para Finanzas. Se propone buscar o filtrar por edición e identificar en una misma revisión el estado de recepción, el pago y la asignación. La descarga de comprobantes requeriría un permiso propio. El alcance de la primera versión y la autorización para cambiar estados, asignar o reasignar se decidirán con quienes operen el proceso.
-
-La transición debe dar a Finanzas una vía para revisar solicitudes y pagos. Si el equipo aún usa las hojas operativas antiguas, una exportación temporal o el panel podrían cubrir esa necesidad.
+En staging, Finanzas consulta los expedientes y revisa los pagos, códigos, reservas y asignaciones en las secciones correspondientes del panel. Para las operaciones y la descarga de comprobantes se requiere el permiso vigente de operador de staging. La descarga genera un enlace temporal al bucket privado. El alta manual acepta comprobantes de hasta **4 MB** para dejar margen al resto del formulario en Vercel.
 
 ## Apertura y recuperación
 
@@ -50,7 +56,7 @@ La transición debe dar a Finanzas una vía para revisar solicitudes y pagos. Si
 
 ## Ensayo integral de staging
 
-Los formularios públicos de prueba se publican desde la rama `stage` de [manu2w2/smmun-frontend](https://github.com/manu2w2/smmun-frontend) en [GitHub Pages](https://manu2w2.github.io/smmun-frontend/registro/). Usa el despliegue de Vercel con target Preview y las variables del proyecto `smmun-staging` (`thospiqlsgtsxzkbpkux`). La edición sintética se identifica como `staging-2027`.
+Los formularios públicos de prueba se publican desde la rama `stage` de [manu2w2/smmun-frontend](https://github.com/manu2w2/smmun-frontend) en [GitHub Pages](https://manu2w2.github.io/smmun-frontend/registro/). Usa el Preview de la rama `stage` en Vercel y las variables del proyecto `smmun-staging` (`thospiqlsgtsxzkbpkux`). La edición sintética se identifica como `staging-2027`.
 
 - El alias `test123` resuelve a la cuenta de Supabase Auth de la prueba. Entrega la contraseña de forma privada y rótala al terminar el ensayo. La cuenta necesita el rol Finanzas y el atributo administrado `staging_operator`.
 - El catálogo se lee de la [hoja sintética de staging](https://docs.google.com/spreadsheets/d/1jjXXL5v1Q-FUgiAymetLaCtl7h0iHgJ9HdSFxnRwPSE/edit). Tras la carga manual, `catalog-sync` ejecuta una nueva lectura cada 20 minutos. Un cambio de codelegación incompatible con una pareja que ya tiene plaza rechaza la transacción.

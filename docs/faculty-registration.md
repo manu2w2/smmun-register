@@ -1,6 +1,6 @@
 # Registro público de faculty
 
-El sitio institucional publica `/registro/faculty/`. El alta requiere cuatro integrantes o más y entrega un folio externo aleatorio. Una ampliación añade al menos un integrante a la misma DO y aplica la tarifa vigente al enviarla. Cada operación conserva sus integrantes previstos, comprobante privado, tarifa en centavos MXN, importe y versión del aviso de privacidad. La recepción deja el pago En revisión y pone el acuse en cola. La aprobación de pagos y emisión de códigos se integrarán en Finanzas.
+El sitio institucional publica `/registro/faculty/`. El alta requiere cuatro integrantes o más y entrega un folio externo aleatorio. Una ampliación añade al menos un integrante a la misma DO y aplica la tarifa vigente al enviarla. Cada operación conserva sus integrantes previstos, comprobante privado, tarifa en centavos MXN, importe y versión del aviso de privacidad. La recepción deja el pago En revisión. Finanzas acredita pagos y emite códigos en el ensayo de staging, donde los acuses automáticos están desactivados.
 
 ## Configuración de desarrollo y staging
 

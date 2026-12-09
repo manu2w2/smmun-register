@@ -2,6 +2,8 @@
 
 ## Decisión registrada el 18 de noviembre de 2026
 
+Esta sección conserva el estado inicial y las opciones evaluadas. El [alcance por entorno](operations.md#alcance-por-entorno) resume el estado operativo.
+
 Google Sheets será la fuente para preparar el catálogo. PostgreSQL en Supabase conservará las representaciones importadas y administrará su disponibilidad. Registros y asignaciones se guardarán en tablas separadas.
 
 La tabla madre `catalog.representations` vive en un esquema privado. La carga manual valida el CSV y llama a una función de PostgreSQL que calcula las diferencias y aplica el lote en una transacción. Centralizar la comparación y la escritura permite reutilizar ambas reglas en la [sincronización futura con Sheets](catalog-sync.md). La hoja mantiene cuatro columnas y el sistema conserva la disponibilidad. El [modelo de datos](data-model.md) describe la identidad y el tratamiento de renombres.
@@ -54,3 +56,5 @@ En desarrollo local, `/panel/` permite revisar las diez secciones y la matriz de
 ### Panel y automatización en staging
 
 El panel usa operaciones de PostgreSQL restringidas a la edición sintética y comprueba el permiso vigente de Finanzas en Supabase Auth. Los comprobantes privados se firman por 60 segundos. El alta manual pasa por la validación de delegaciones, conserva la idempotencia y permite admitir un envío interno durante un cierre público. El estado de apertura que ven las solicitudes concurrentes se mantiene cerrado durante el alta manual.
+
+El panel limita a 4 MB el comprobante del alta manual en el formulario y en el servidor. La carga pasa por una función de Vercel y necesita margen para los campos y el formato multipart. Los formularios públicos envían sus comprobantes directamente a Supabase y aplican su límite propio. [Límite del cuerpo de la petición en Vercel](https://vercel.com/docs/functions/limitations#request-body-size)

@@ -16,6 +16,7 @@
     "panel:test": "node --test tests/panel.test.mjs",
     "db:start": "supabase start",
     "db:check": "supabase db query --read-only \"show server_version\"",
+    "db:test:http": "node scripts/verify_registration_http.mjs",
     "db:migrate": "supabase migration up",
     "db:status": "supabase status",
     "catalog:import": "python -X utf8 scripts/import_catalog.py",
