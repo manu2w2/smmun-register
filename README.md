@@ -83,7 +83,7 @@ npm ci
 npm run dev
 ```
 
-Abre el [panel local](http://localhost:5173/panel/) para recorrer la demo con datos ficticios y selector de rol. Para probar el panel autenticado, define `PANEL_SUPABASE_URL` y `PANEL_SUPABASE_PUBLISHABLE_KEY` para staging y ejecuta `npm run dev -- --mode hosted`. [Configuración del panel](docs/operations.md#operar-el-panel-oficial)
+Abre el [panel local](http://localhost:5173/panel/) para recorrer la demo con datos ficticios y selector de rol. Para probar el panel autenticado, copia las variables `PANEL_SUPABASE_URL` y `PANEL_SUPABASE_PUBLISHABLE_KEY` de [`.env.example`](.env.example) a `.env.local`, complétalas para `smmun-staging` y ejecuta `npm run dev -- --mode hosted`. [Alcance por entorno](docs/operations.md#alcance-por-entorno)
 
 <details>
 <summary>Base de datos y catálogo local</summary>
@@ -115,7 +115,9 @@ npm run build
 npm run build:panel
 ```
 
-`npm run build` genera la portada estática y `npm run preview` permite revisarla localmente. `npm run build:panel` compila el panel para Vercel. El check `verify` de GitHub Actions levanta Supabase y comprueba las migraciones, el catálogo, los registros y los lotes con datos sintéticos.
+`npm run build` genera la portada estática y `npm run preview` permite revisarla localmente. `npm run build:panel` compila el panel para Vercel y requiere permisos para crear enlaces simbólicos. Si Windows devuelve `EPERM`, usa Linux o el check `verify` de GitHub Actions para verificar esa compilación.
+
+Con Docker activo, ejecuta `npm run db:test:http` para probar recepción, reintento y descarga autorizada de un comprobante sintético. La prueba crea un stack desechable en los puertos `55320`–`55322` y lo retira al terminar. El check `verify` ejecuta este recorrido y las pruebas SQL de migraciones, catálogo, registros y lotes.
 
 Integra el trabajo en `dev` y promueve mediante pull requests de `dev` a `stage` y de `stage` a `main`, con `verify` en verde. Este repositorio publica la [portada estática](https://manu2w2.github.io/smmun-register/) desde `dev`. El frontend publica los formularios de prueba desde su propia rama `stage`. [Flujo de promoción](docs/operations.md#promover-cambios)
 
