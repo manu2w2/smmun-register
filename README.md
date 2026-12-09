@@ -52,7 +52,7 @@ El frontend de GitHub Pages consulta el estado de apertura y envía solicitudes 
 | Faculty | `faculty.groups` identifica las delegaciones oficiales. `faculty.requests` conserva cada alta o ampliación, su lista y su pago. |
 | Acceso y seguimiento | Supabase Auth identifica al personal. Los códigos oficiales, la auditoría y el bucket privado tienen controles de acceso propios. |
 
-[Arquitectura y decisiones](docs/architecture.md) · [Modelo de datos](docs/data-model.md) · [Contrato preliminar de API](docs/api-contract.md)
+[Arquitectura y decisiones](docs/architecture.md) · [Modelo de datos](docs/data-model.md) · [Lectura del catálogo](docs/catalog-read-api.md) · [API de delegaciones](docs/delegation-registration.md#contrato-e-integración) · [API de faculty](docs/faculty-registration.md#contrato-de-recepción)
 
 ## Flujos de operación
 
@@ -123,6 +123,6 @@ Integra el trabajo en `dev` y promueve mediante pull requests de `dev` a `stage`
 
 ## Referencias
 
-[Reglas de negocio](docs/business-rules.md) · [Identidad visual](docs/brand/BRAND_GUIDELINES.md) · [Kit de marca](docs/brand/KIT_README.md) · [Reglas del repositorio](AGENTS.md)
+[Reglas de negocio](docs/business-rules.md) · [Identidad visual](docs/brand/BRAND_GUIDELINES.md) · [Operación y verificación](docs/operations.md)
 
 [Frontend de staging](https://github.com/manu2w2/smmun-frontend) · [Repositorio institucional](https://github.com/brunoanc/smmun-frontend) · [Sistema anterior](docs/legacy-system.md) · [Infraestructura heredada](https://github.com/brunoanc/smmun-gcp) · [Plan de migración](docs/migration-plan.md)
