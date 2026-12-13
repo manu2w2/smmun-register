@@ -22,7 +22,12 @@
     Object.keys(table.filters).some(key => page.url.searchParams.get(key)));
   const assignmentStatus = $derived(assignments as AssignmentStatus | null);
   const summary = $derived((section === "resumen" ? snapshot : overview) as OverviewSnapshot | null);
-  const optionNames = $derived(new Map(assignmentStatus?.options.map(({ id, committee, name }) => [id, committee + " · " + name])));
+  const optionsById = $derived(new Map(assignmentStatus?.options.map(option => [option.id, option])));
+  const missingRepresentation = "Representación fuera del catálogo";
+  function optionLabel(id: string) {
+    const option = optionsById.get(id);
+    return option ? option.committee + " · " + option.name : missingRepresentation;
+  }
   const catalog = $derived(section === "catalogo" ? snapshot as Catalog : null);
   const paymentLists = $derived(section === "finanzas" ? snapshot as PaymentLists : null);
   let dialog = $state<HTMLDialogElement>();
@@ -359,11 +364,31 @@
       {@const row = (snapshot as Registration[]).find(row => row.folio === detail)}
       {#if row}
         <p>{row.people.join(" · ")} · {dateLabel(row.received)}</p>
-        <p>{assignmentLabel(row)}{row.representation ? " · " + (optionNames.get(row.representation) ?? row.representation) : ""}</p>
-        <details><summary>Preferencias declaradas</summary>
-          {#each row.preferences as preference}
-            <p>{preference.committee} · {preference.ids.map(id => optionNames.get(id) ?? id).join(", ")}</p>
-          {:else}<p>Sin preferencias.</p>{/each}
+        {@const assignedOption = row.representation ? optionsById.get(row.representation) : undefined}
+        <p>
+          {assignmentLabel(row)}
+          {#if assignedOption} · {assignedOption.committee} · {assignedOption.name}
+          {:else if row.representation && assignmentStatus} · {missingRepresentation}{/if}
+        </p>
+        <details>
+          <summary>Preferencias declaradas</summary>
+          {#if row.preferences.length}
+            {#if !assignmentStatus}<p role="status">No se pudieron consultar los nombres de las representaciones.</p>{/if}
+            <ol>
+              {#each row.preferences as preference (preference.committee)}
+                <li>
+                  <strong>{preference.committee}</strong>
+                  {#if assignmentStatus}
+                    <ol>
+                      {#each preference.ids as id (id)}
+                        <li>{optionsById.get(id)?.name ?? missingRepresentation}</li>
+                      {/each}
+                    </ol>
+                  {/if}
+                </li>
+              {/each}
+            </ol>
+          {:else}<p>Sin preferencias.</p>{/if}
         </details>
         {#if section === "espera"}
           <p>El seguimiento solo guarda una nota. La vacante sigue libre y no se enviará un correo.</p>
@@ -376,8 +401,8 @@
         {:else if !row.cancelled && section === "asignaciones" && row.status === "approved"}
           {@const needsReason = row.confirmed || (destination && !row.preferences.some(pref => pref.ids.includes(destination)))}
           <form method="POST" class="staging-action" use:enhance={submit}
-            data-review={"¿Guardar " + optionNames.get(destination) + "? " +
-              (row.representation ? "Se liberará " + (optionNames.get(row.representation) ?? row.representation) + ". " : "") +
+            data-review={"¿Guardar " + optionLabel(destination) + "? " +
+              (row.representation ? "Se liberará " + optionLabel(row.representation) + ". " : "") +
               (row.confirmed ? "La asignación seguirá confirmada." : "Quedará pendiente de aprobación.")}>
             <input type="hidden" name="operation" value="reserve" />
             <input type="hidden" name="subject" value={row.folio} />
@@ -395,7 +420,7 @@
           {#if row.representation && !row.confirmed}
             {#if destination}<p role="status">Guarda la nueva reserva o vuelve a la opción inicial para confirmar la actual.</p>{/if}
             {@render action("confirm", "Confirmar asignación", row.folio, false, true,
-              "¿Confirmar la reserva actual de " + (optionNames.get(row.representation) ?? row.representation) + " para " + row.people.join(" y ") + "?")}
+              "¿Confirmar la reserva actual de " + optionLabel(row.representation) + " para " + row.people.join(" y ") + "?")}
           {/if}
         {/if}
       {/if}
