@@ -54,4 +54,44 @@ begin
 end;
 $test$;
 
+do $test$
+declare
+    staff uuid := gen_random_uuid();
+    original delegation.submissions%rowtype;
+    updated delegation.submissions%rowtype;
+    seat uuid;
+begin
+    if has_function_privilege('anon','public.staging_correct_name(uuid,integer,text,text,text)','execute') then
+        raise exception 'Corrección expuesta al público';
+    end if;
+    select * into strict original from delegation.submissions
+      where edition='staging-2027' and jsonb_array_length(payload->'participants')=2;
+    select representation into strict seat from delegation.placements where submission=original.internal_number;
+    perform set_config('request.jwt.claim.sub',staff::text,true);
+    insert into auth.users(id,raw_app_meta_data,is_anonymous) values(staff,'{"panel_role":"finance"}',false);
+    begin
+        perform public.staging_correct_name(original.folio,1,'','Ana','Prueba');
+        raise exception 'Operador sin permiso';
+    exception when insufficient_privilege then null;
+    end;
+    update auth.users set raw_app_meta_data='{"panel_role":"finance","staging_operator":true}' where id=staff;
+    perform public.staging_correct_name(original.folio,1,'','Ana','Prueba');
+    select * into strict updated from delegation.submissions where folio=original.folio;
+    if updated.payload is distinct from jsonb_set(original.payload,'{participants,1}','{"firstName":"Ana","lastName":"Prueba"}')
+       or updated.payment_status is distinct from original.payment_status
+       or updated.fingerprint is distinct from original.fingerprint
+       or seat is distinct from (select representation from delegation.placements where submission=original.internal_number)
+       or not exists (select from delegation.panel_audit where operation='correct_name' and actor=staff
+          and subject=original.folio::text and detail='{"participant":2}') then
+        raise exception 'Corrección incompleta o cambios colaterales';
+    end if;
+    begin
+        perform public.staging_correct_name(original.folio,1,'','Otro','Nombre');
+        raise exception 'No se detectó la versión obsoleta' using errcode='23514';
+    exception when sqlstate 'P0001' then
+        if sqlerrm <> 'stale_registration' then raise; end if;
+    end;
+end;
+$test$;
+
 rollback;
