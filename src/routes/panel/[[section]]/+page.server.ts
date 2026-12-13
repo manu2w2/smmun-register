@@ -3,6 +3,7 @@ import { error, fail, redirect } from "@sveltejs/kit";
 import { manualPayload, stagingFunction } from "../../../lib/server/staging-panel";
 import { manualReceiptMaxBytes, manualReceiptSizeError } from "../../../lib/panel/manual-receipt";
 import { sections } from "../../../lib/panel/navigation";
+import { withPaymentOwners, type PaymentLists, type Registration } from "../../../lib/panel/staging-presentation";
 import { checkStaff, isStagingPanel, requireStaff } from "../../../lib/server/panel-auth";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -27,8 +28,13 @@ export const load: PageServerLoad = async (event) => {
       live = users?.ok ? await users.json() : null;
       liveError = !users?.ok;
     } else {
-      const result = await supabase.rpc("staging_panel_snapshot", { view_name: section[0] === "resumen" ? "resumen_presentacion" : section[0] });
-      live = result.data;
+      const [result, registrations] = await Promise.all([
+        supabase.rpc("staging_panel_snapshot", { view_name: section[0] === "resumen" ? "resumen_presentacion" : section[0] }),
+        section[0] === "finanzas" ? supabase.rpc("staging_panel_snapshot", { view_name: "registros" }) : null,
+      ]);
+      live = result.data && Array.isArray(registrations?.data)
+        ? withPaymentOwners(result.data as PaymentLists, registrations.data as Registration[])
+        : result.data;
       liveError = Boolean(result.error);
     }
     if (section[0] === "registros") {
