@@ -1,4 +1,5 @@
 .console {
+  --panel-motion-ease: cubic-bezier(.2, .75, .2, 1);
   display: grid;
   grid-template-columns: 230px minmax(0, 1fr);
   min-height: 100vh;
@@ -173,9 +174,8 @@
   align-content: start;
   align-items: center;
   gap: 6px 8px;
-  transition: border-color var(--transition-fast);
 }
-.console .metric:hover {
+.console .metric:is(:hover, :focus-visible) {
   border-color: var(--color-accent);
 }
 .console .metric span {
@@ -370,6 +370,18 @@
 }
 .console .menu {
   display: none;
+}
+.console .menu-chevron {
+  width: .55em;
+  height: .55em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  rotate: 45deg;
+  translate: 0 -.12em;
+}
+.console .menu[aria-expanded="true"] .menu-chevron {
+  rotate: -135deg;
+  translate: 0 .12em;
 }
 .console .listing {
   padding: 0;
@@ -585,6 +597,20 @@
   border-left: 3px solid var(--color-info);
   margin: 12px 0 !important;
 }
+.console .panel-loading {
+  display: flex;
+  align-items: center;
+  gap: .65em;
+}
+.console .panel-loading::before {
+  content: "";
+  flex: none;
+  width: .95em;
+  height: .95em;
+  border: 2px solid var(--color-border);
+  border-top-color: var(--brand-blue);
+  border-radius: 50%;
+}
 .console .button {
   display: inline-block;
   text-decoration: none;
@@ -624,7 +650,8 @@
   }
 
   .console .menu {
-    display: block;
+    display: inline-flex;
+    gap: .65em;
     position: absolute;
     right: 16px;
     top: 14px;
@@ -636,6 +663,12 @@
   }
   .console nav.expanded {
     display: block;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .console nav.expanded {
+      --panel-entry-offset: -14px;
+      animation: panel-enter 280ms var(--panel-motion-ease);
+    }
   }
   .console .top {
     flex-wrap: wrap;
@@ -748,8 +781,104 @@
 .console .card > .muted {
   margin-top: 4px;
 }
-@media (prefers-reduced-motion: reduce) {
-  .console .metric { transition: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .console main > :is(.pageheading, .overview-heading, .card, .settings, .catalog-view),
+  .console .overview-grid > * {
+    animation: panel-enter 360ms var(--panel-motion-ease) backwards;
+  }
+  .console main > .card,
+  .console main > .settings,
+  .console .overview-grid > :nth-child(1) {
+    animation-delay: 45ms;
+  }
+  .console .overview-grid > :nth-child(2) { animation-delay: 85ms; }
+  .console .overview-grid > :nth-child(3) { animation-delay: 125ms; }
+  .console .overview-grid > :nth-child(4),
+  .console .overview-grid ~ .card { animation-delay: 165ms; }
+
+  .console nav a {
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+  }
+  .console .menu-chevron {
+    transition: rotate 260ms var(--panel-motion-ease), translate 260ms var(--panel-motion-ease);
+  }
+  .console .metric {
+    transition: translate 200ms var(--panel-motion-ease), border-color var(--transition-fast);
+  }
+  .console .metric-arrow {
+    transition: translate 200ms var(--panel-motion-ease);
+  }
+  .console .metric:is(:hover, :focus-visible) { translate: 0 -4px; }
+  .console .metric:is(:hover, :focus-visible) .metric-arrow { translate: 4px; }
+
+  .console dialog[open] {
+    animation: panel-dialog-enter 380ms var(--panel-motion-ease);
+  }
+  .console dialog[open]::backdrop {
+    animation: panel-backdrop-enter 250ms ease-out;
+  }
+  .console .disclosure > summary::after {
+    transition: transform 260ms var(--panel-motion-ease);
+  }
+  @supports selector(::details-content) {
+    .console details::details-content {
+      --panel-disclosure-duration: 320ms;
+      opacity: 0;
+      transition:
+        block-size var(--panel-disclosure-duration) var(--panel-motion-ease),
+        clip-path var(--panel-disclosure-duration) var(--panel-motion-ease),
+        opacity 260ms ease-out,
+        content-visibility var(--panel-disclosure-duration) var(--panel-disclosure-visibility, normal);
+    }
+    .console details[open]::details-content { opacity: 1; }
+
+    @supports (interactivity: inert) {
+      .console details::details-content { --panel-disclosure-visibility: allow-discrete; }
+      /* Keep the closing content out of the tab order until the browser hides it. */
+      .console details:not([open])::details-content {
+        animation: panel-disclosure-inert var(--panel-disclosure-duration);
+      }
+    }
+    @supports (interpolate-size: allow-keywords) {
+      .console details::details-content {
+        interpolate-size: allow-keywords;
+        block-size: 0;
+        overflow: clip;
+        overflow-clip-margin: 6px;
+      }
+      .console details[open]::details-content { block-size: auto; }
+    }
+    @supports not (interpolate-size: allow-keywords) {
+      .console details::details-content { clip-path: inset(0 -6px 100%); }
+      .console details[open]::details-content { clip-path: inset(-6px); }
+    }
+  }
+  .console :is(.notice, .panel-loading, [role="alert"]) {
+    --panel-entry-offset: 8px;
+    animation: panel-enter 220ms var(--panel-motion-ease);
+  }
+  .console .panel-loading::before {
+    animation: panel-spin 850ms linear 4;
+  }
+}
+
+@keyframes panel-enter {
+  from { opacity: .6; translate: 0 var(--panel-entry-offset, 22px); }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes panel-dialog-enter {
+  from { opacity: .55; translate: 0 18px; clip-path: inset(0 0 45% round 14px); }
+  to { opacity: 1; translate: 0 0; clip-path: inset(0 round 14px); }
+}
+@keyframes panel-backdrop-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes panel-disclosure-inert {
+  from, to { interactivity: inert; }
+}
+@keyframes panel-spin {
+  to { rotate: 1turn; }
 }
 
 .console .edition-status::before {

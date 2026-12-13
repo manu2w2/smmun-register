@@ -58,7 +58,7 @@
       class="menu"
       aria-expanded={menu}
       aria-controls="navigation"
-      onclick={() => (menu = !menu)}>Menú {menu ? "−" : "+"}</button
+      onclick={() => (menu = !menu)}>Menú <span class="menu-chevron" aria-hidden="true"></span></button
     >
     <nav id="navigation" class:expanded={menu} aria-label="Panel de control">
       {#each sections as [slug, label, group], i (slug)}
@@ -92,10 +92,10 @@
         </div>
       {/if}
     </div>
-    <main id="contenido">
+    <main id="contenido" tabindex="-1">
       {#if import.meta.env.DEV && data.demo}
         {#await import("../../../lib/panel/DemoSection.svelte")}
-          <p role="status">Cargando {data.title}…</p>
+          <p class="panel-loading" role="status">Cargando {data.title}…</p>
         {:then { default: DemoSection }}
           <DemoSection section={data.section} {role} title={data.title} description={descriptions[data.section]} />
         {:catch}

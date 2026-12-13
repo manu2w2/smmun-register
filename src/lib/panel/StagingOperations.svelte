@@ -259,7 +259,7 @@
       <button type="button" class="iconbtn" disabled={busy} onclick={requestClose} aria-label="Cerrar detalle">×</button>
     </div>
     {#if message}<p class="notice" role="alert">{message}</p>{/if}
-    {#if busy}<p role="status">Procesando solicitud…</p>{/if}
+    {#if busy}<p class="panel-loading" role="status">Procesando solicitud…</p>{/if}
     {#if payment}
       <p class="subheading">{viewingRecord ? "Expediente" : "Pago"} · Folio {viewingRecord ? payment.group ?? payment.folio : payment.folio}</p>
     {/if}
