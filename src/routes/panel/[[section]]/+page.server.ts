@@ -28,27 +28,21 @@ export const load: PageServerLoad = async (event) => {
       live = users?.ok ? await users.json() : null;
       liveError = !users?.ok;
     } else {
-      const [result, registrations] = await Promise.all([
+      const needsCatalog = ["registros", "espera", "asignaciones"].includes(section[0]);
+      const [result, registrations, status, summary, manualStatus] = await Promise.all([
         supabase.rpc("staging_panel_snapshot", { view_name: section[0] === "resumen" ? "resumen_presentacion" : section[0] }),
         section[0] === "finanzas" ? supabase.rpc("staging_panel_snapshot", { view_name: "registros" }) : null,
+        needsCatalog ? Promise.resolve(supabase.rpc("staging_panel_assignment_status")).catch(() => null) : null,
+        section[0] === "asignaciones" ? supabase.rpc("staging_panel_snapshot", { view_name: "resumen_presentacion" }) : null,
+        section[0] === "registros" ? stagingFunction(supabase, "delegation-registration/manual-status?people=" + people).catch(() => null) : null,
       ]);
       live = result.data && Array.isArray(registrations?.data)
         ? withPaymentOwners(result.data as PaymentLists, registrations.data as Registration[])
         : result.data;
-      liveError = Boolean(result.error);
-    }
-    if (section[0] === "registros") {
-      const status = await stagingFunction(supabase, "delegation-registration/manual-status?people=" + people).catch(() => null);
-      if (status?.ok) manualSettings = await status.json();
-    }
-    if (section[0] === "asignaciones") {
-      const [status, summary] = await Promise.all([
-        supabase.rpc("staging_panel_assignment_status"),
-        supabase.rpc("staging_panel_snapshot", { view_name: "resumen_presentacion" }),
-      ]);
-      assignments = status.data;
-      overview = summary.data;
-      liveError ||= Boolean(status.error || summary.error);
+      assignments = status?.error ? null : status?.data ?? null;
+      overview = summary?.data ?? null;
+      liveError = Boolean(result.error || (section[0] === "asignaciones" && (!assignments || summary?.error)));
+      if (manualStatus?.ok) manualSettings = await manualStatus.json();
     }
   }
   return { section: section[0], title: section[1], role, demo, live, liveError, assignments, overview, manualSettings, people, requestId: crypto.randomUUID() };
