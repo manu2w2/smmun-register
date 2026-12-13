@@ -428,7 +428,7 @@
           ></label
         >
       </div>
-      {#if !catalog && loading}<p role="status">Cargando catálogo…</p>
+      {#if !catalog && loading}<p class="panel-loading" role="status">Cargando catálogo…</p>
       {:else if catalog && rows.length === 0}<p>
           No hay representaciones para esta selección.
         </p>
