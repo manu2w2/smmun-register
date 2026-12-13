@@ -12,6 +12,29 @@ import {
   seats,
   seatState,
 } from "../src/lib/panel/model.ts";
+import { stagingTable, withPaymentOwners } from "../src/lib/panel/staging-presentation.ts";
+
+test("Finanzas enlaza al responsable sin perder los folios de pago y expediente", () => {
+  const base = { status: "in_review", amount: 200, receipt: true };
+  const payments = {
+    participants: [
+      { ...base, folio: "registro-pareja", people: 2 },
+      { ...base, folio: "registro-sin-nombre", people: 1 },
+    ],
+    faculty: [{ ...base, folio: "pago-colectivo", group: "delegacion-oficial", people: 4, kind: "initial" }],
+  };
+  const enriched = withPaymentOwners(payments, [
+    { folio: "registro-pareja", people: ["Alma Vega", "Leo Prado"], responsible: 1 },
+  ]);
+  const [collective, pair, missing] = stagingTable("finanzas", enriched).rows;
+
+  assert.deepEqual(pair.cells.slice(0, 2), ["registro-pareja", "registro-pareja"]);
+  assert.deepEqual(pair.record, { section: "registros", folio: "registro-pareja", name: "Leo Prado" });
+  assert.equal(pair.search, "Leo Prado");
+  assert.deepEqual(missing.record, { section: "registros", folio: "registro-sin-nombre", name: undefined });
+  assert.deepEqual(collective.cells.slice(0, 2), ["pago-colectivo", "delegacion-oficial"]);
+  assert.deepEqual(collective.record, { section: "delegaciones", folio: "delegacion-oficial", name: undefined });
+});
 
 test("los códigos pagados y los integrantes inscritos tienen conteos independientes", () => {
   assert.equal(roster.length, 20);

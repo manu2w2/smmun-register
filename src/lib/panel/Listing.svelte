@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack, type Snippet } from "svelte";
   import { page } from "$app/state";
+  import { panelLink } from "./links";
   import type { Section } from "./navigation";
   import type { Row, Table } from "./tables";
 
@@ -28,6 +29,12 @@
   const compact = $derived(["registros", "finanzas", "asignaciones", "espera"].includes(section));
   const people = $derived(rows.reduce((total, row) => total + (row.personCount ?? 0), 0));
 </script>
+
+{#snippet recordLink(row: Row, value: string)}
+  {#if row.record}
+    <a href={panelLink(row.record.section, { folio: row.record.folio })}>{row.record.name ?? value}</a>
+  {:else}{value}{/if}
+{/snippet}
 
 <section class="card listing">
   <header>
@@ -86,7 +93,9 @@
                       aria-label={compactFolio ? value : undefined} onclick={() => onSelect(row.id)}>
                       {compactFolio ? value.slice(0, 13) + "…" : value}
                     </button>
-                    {#if compact}<small class="mobile-context">{row.cells[1]}</small>{/if}
+                    {#if compact}<small class="mobile-context">{@render recordLink(row, row.cells[1])}</small>{/if}
+                  {:else if i === 1 && row.record}
+                    {@render recordLink(row, value)}
                   {:else if ["Estado", "Pago", "Asignación", "Registro"].includes(table.columns[i])}
                     <span class="pill" class:pending={["En revisión", "Pendiente de aprobación", "Reservada"].includes(value)}
                       class:good={["Aprobado", "Confirmada", "Libre", "Activa"].includes(value)}>{value}</span>
