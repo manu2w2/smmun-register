@@ -470,6 +470,9 @@
 .console .listing .mobile-context {
   display: none;
 }
+.console .listing .reset-filters {
+  margin-inline-start: 12px;
+}
 
 @container application (max-width: 1080px) {
   .console {
@@ -553,6 +556,11 @@
   }
   .console .listing .compact-table td {
     overflow-wrap: anywhere;
+  }
+  .console .listing .compact-table .textbtn {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
   }
   .console .listing .compact-table .pill {
     white-space: normal;

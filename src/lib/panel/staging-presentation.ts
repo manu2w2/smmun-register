@@ -13,7 +13,8 @@ export type Group = {
   requests: { kind: string; roster: string[]; payment_status: string }[] | null;
 };
 export type Payment = { folio: string; group?: string; status: string; amount: number; receipt: boolean;
-  people: number; kind?: "initial" | "expansion" };
+  people: number; kind?: "initial" | "expansion"; ownerName?: string };
+export type PaymentLists = { participants: Payment[]; faculty: Payment[] };
 export type Staff = { id: string; email: string; role: string; self: boolean; suspended: boolean };
 export type Audit = { id: number; at: string; operation: string; actor: string; subject: string; detail?: object };
 export type Config = {
@@ -48,6 +49,7 @@ export const roleNames: Record<string, string> = { finance: "Finanzas", technolo
   secretary_general: "Secretaría General", consultants: "Consultorías" };
 export const paymentStatus: Record<string, string> = { approved: "Aprobado", in_review: "En revisión", refunded: "Reembolsado" };
 const auditActions: Record<string, string> = {
+  correct_name: "Corrección de nombre",
   delegation_open: "Recepción de delegaciones", faculty_open: "Recepción de faculty", tariffs: "Cambio de tarifas",
   faculty_approve: "Aprobación de pago colectivo", participant_approve: "Aprobación de pago",
   faculty_correction: "Corrección de comprobante colectivo", participant_correction: "Corrección de comprobante",
@@ -58,6 +60,12 @@ const auditActions: Record<string, string> = {
 const date = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" });
 export const dateLabel = (value: string) => date.format(new Date(value));
 export const auditLabel = (operation: string) => auditActions[operation] ?? operation;
+export function pesosToCents(value: FormDataEntryValue | null) {
+  if (typeof value !== "string" || !/^\d{1,8}([.,]\d{1,2})?$/.test(value.trim())) return null;
+  const [units, fraction = ""] = value.trim().split(/[.,]/);
+  const cents = Number(units) * 100 + Number(fraction.padEnd(2, "0"));
+  return cents > 0 && cents <= 2147483647 ? cents : null;
+}
 export const money = (cents: number | null) => cents === null ? "Pendiente de configurar"
   : new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(cents / 100);
 export const modality = (people: number) => people === 2 ? "Codelegación" : "Individual";
@@ -66,6 +74,16 @@ export const assignmentLabel = (row: Registration) => row.confirmed ? "Confirmad
 export const paymentKind = (row: Payment) => row.kind === "initial" ? "Colectivo inicial"
   : row.kind === "expansion" ? "Ampliación" : modality(row.people);
 export const periodLabel = (open: boolean) => open ? "Abierto" : "Cerrado";
+
+const responsibleName = (row: Registration) => row.people[row.responsible] || row.people[0];
+
+export function withPaymentOwners(payments: PaymentLists, registrations: Registration[]): PaymentLists {
+  const names = new Map(registrations.map(row => [row.folio, responsibleName(row)]));
+  return {
+    ...payments,
+    participants: payments.participants.map(row => ({ ...row, ownerName: names.get(row.folio) })),
+  };
+}
 
 export const configRows = (data: Config) => [
   { id: "faculty", title: "Faculty", section: "Recepción", value: periodLabel(data.faculty.is_open) },
@@ -94,7 +112,7 @@ export function stagingTable(section: Section, data: unknown): Table {
             : !row.preferences.length ? "Revisión manual" : row.status === "approved" && !row.checked ? "Elegible"
               : row.checked || row.waitlisted ? "En espera" : "Fuera de lote";
           return {
-            id: row.folio, cells: [row.folio, row.people[row.responsible] ?? row.people[0] ?? "—",
+            id: row.folio, cells: [row.folio, responsibleName(row) ?? "—",
               section === "espera" ? dateLabel(row.received) : category, paymentStatus[row.status ?? ""] ?? "Sin pago", status],
             tags: { estado: status, modalidad: category, grupo: row.official ? "Oficial" : "Independiente",
               actividad: row.cancelled ? "Cancelada" : "Activa", cola: queue },
@@ -111,13 +129,15 @@ export function stagingTable(section: Section, data: unknown): Table {
           String(row.codes_issued), String(row.registered), row.cancelled_at ? "Cancelada" : "Activa"], tags: {},
           search: [row.contact.firstName, row.contact.lastName].join(" ") })));
     case "finanzas": {
-      const payments = data as { participants: Payment[]; faculty: Payment[] };
+      const payments = data as PaymentLists;
       return table(["Pago", "Expediente", "Concepto", "Personas", "Estado"],
         [...payments.faculty, ...payments.participants].map(row => {
           const state = paymentStatus[row.status] ?? "—";
           const kind = paymentKind(row);
-          return { id: row.folio, cells: [row.folio, row.group ?? row.folio, kind, String(row.people), state],
-            tags: { estado: state, tipo: kind } };
+          const record = row.group ?? row.folio;
+          return { id: row.folio, cells: [row.folio, record, kind, String(row.people), state],
+            tags: { estado: state, tipo: kind }, search: row.ownerName,
+            record: { section: row.group ? "delegaciones" : "registros", folio: record, name: row.ownerName } };
         }), { estado: "Estado", tipo: "Concepto" });
     }
     case "catalogo":

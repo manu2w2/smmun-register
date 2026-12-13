@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { afterNavigate } from "$app/navigation";
   import { page } from "$app/state";
   import { resolve } from "$app/paths";
   import { tableFor } from "./tables";
@@ -21,17 +22,14 @@
   let detail = $state(""),
     release = $state("");
   let scenarioPayment = $state("");
-  let mounted = $state(false);
-  onMount(() => {
-    mounted = true;
-  });
-  $effect(() => {
-    if (!mounted) return;
+  function syncDetail() {
     const params = page.url.searchParams;
     scenarioPayment = params.get("pago") || "";
     release = params.get("liberada") || "";
     detail = params.get("folio") || "";
-  });
+  }
+  onMount(syncDetail);
+  afterNavigate(syncDetail);
   const denied = $derived(section === "usuarios" && financial(role));
   let exportRows = $state(0);
   const matrix = [

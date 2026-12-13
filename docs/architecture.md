@@ -37,6 +37,10 @@ El desarrollo usa el panel autenticado contra staging desde el origen fijo de Vi
 - El panel de control tendrá un despliegue independiente desde `smmun-register`. El sitio institucional excluirá las rutas y los enlaces del panel para que la navegación pública no lleve a las herramientas del Comité Organizador. El panel requerirá autenticación y sus operaciones se autorizarán en servidor.
 - El panel usa SvelteKit con Vercel y Supabase Auth. La autorización comprueba en servidor el rol administrado de cada cuenta. La primera versión ofrece acceso y catálogo de solo lectura. GitHub Pages publica la portada. Los datos sintéticos y el selector de rol se usan en el desarrollo local.
 
+## Datos de participantes
+
+El registro público de delegaciones y el alta manual dejan de solicitar experiencia previa en MUN. La API conserva el valor anterior en el cálculo de la huella si lo recibe en un reintento con el formato previo. Los nuevos expedientes omiten el campo y los históricos se conservan.
+
 ## Recepción de faculty
 
 - Supabase guarda las DO y cada pago colectivo o complementario en el esquema privado `faculty`. Esto permite conservar el importe histórico sin contar a los integrantes previstos como participantes inscritos. El formulario usa una función independiente y comparte el bucket privado y el trabajador de acuses con delegaciones. [Contrato y configuración](faculty-registration.md)
@@ -56,6 +60,12 @@ En desarrollo local, `/panel/` permite revisar las diez secciones y la matriz de
 El Resumen compartido por la demo y Finanzas en staging coloca primero el avance de la edición. Las cifras enlazan a listados filtrados que indican su unidad de conteo. En Asignaciones, un enlace con filtros da prioridad a la bandeja y deja la ejecución del lote debajo. Los listados operativos en móvil mantienen visibles el folio y el estado, con el resto de los campos en el detalle.
 
 ### Panel y automatización en staging
+
+La corrección de nombres se limita a operadores de Finanzas de la edición de ensayo. `staging_correct_name` bloquea la solicitud y contrasta el nombre visible antes de reemplazar únicamente nombres y apellidos del participante seleccionado. Un cambio concurrente obliga a recargar el expediente. El historial conserva el folio y la posición del integrante, sin copiar los nombres. La huella de recepción, los códigos, el pago y la plaza se conservan. La operación requiere la migración `20261213015000_staging_correct_name.sql`.
+
+La interfaz edita tarifas en pesos. El servidor usa los campos con sufijo `_mxn` y convierte las partes enteras y decimales a centavos para conservar el contrato de PostgreSQL y evitar conversiones ambiguas desde formularios antiguos. El alta consulta la disponibilidad de las dos modalidades para conservar a los participantes en memoria al cambiar entre ellas.
+
+Cuando se abre un pago relacionado, el listado conserva búsqueda, filtros y posición en memoria para regresar al folio. No se persisten nombres en la dirección ni en almacenamiento del navegador. La demo sigue simulando resultados y la confirmación de un pago no equivale a una asignación.
 
 El panel usa operaciones de PostgreSQL restringidas a la edición sintética y comprueba el permiso vigente de Finanzas en Supabase Auth. Los comprobantes privados se firman por 60 segundos. El alta manual pasa por la validación de delegaciones, conserva la idempotencia y permite admitir un envío interno durante un cierre público. El estado de apertura que ven las solicitudes concurrentes se mantiene cerrado durante el alta manual.
 

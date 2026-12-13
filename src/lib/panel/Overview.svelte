@@ -17,7 +17,7 @@
 
 <div class="overview-grid">
   <section class="card overview-total">
-    <h2>Personas inscritas</h2>
+    <h2>Personas en registros activos</h2>
     <strong class="count">{number.format(summary.people)}</strong>
     <a href={panelLink("registros", { actividad: "Activa" })}>Ver expedientes activos <span aria-hidden="true">→</span></a>
   </section>
