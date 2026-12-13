@@ -49,6 +49,7 @@ export const roleNames: Record<string, string> = { finance: "Finanzas", technolo
   secretary_general: "Secretaría General", consultants: "Consultorías" };
 export const paymentStatus: Record<string, string> = { approved: "Aprobado", in_review: "En revisión", refunded: "Reembolsado" };
 const auditActions: Record<string, string> = {
+  correct_name: "Corrección de nombre",
   delegation_open: "Recepción de delegaciones", faculty_open: "Recepción de faculty", tariffs: "Cambio de tarifas",
   faculty_approve: "Aprobación de pago colectivo", participant_approve: "Aprobación de pago",
   faculty_correction: "Corrección de comprobante colectivo", participant_correction: "Corrección de comprobante",
@@ -59,6 +60,12 @@ const auditActions: Record<string, string> = {
 const date = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" });
 export const dateLabel = (value: string) => date.format(new Date(value));
 export const auditLabel = (operation: string) => auditActions[operation] ?? operation;
+export function pesosToCents(value: FormDataEntryValue | null) {
+  if (typeof value !== "string" || !/^\d{1,8}([.,]\d{1,2})?$/.test(value.trim())) return null;
+  const [units, fraction = ""] = value.trim().split(/[.,]/);
+  const cents = Number(units) * 100 + Number(fraction.padEnd(2, "0"));
+  return cents > 0 && cents <= 2147483647 ? cents : null;
+}
 export const money = (cents: number | null) => cents === null ? "Pendiente de configurar"
   : new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(cents / 100);
 export const modality = (people: number) => people === 2 ? "Codelegación" : "Individual";

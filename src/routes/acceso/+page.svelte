@@ -12,4 +12,5 @@
     <label>Contraseña <input name="password" type="password" autocomplete="current-password" required /></label>
     <button class="spark-button--primary">Iniciar sesión</button>
   </form>
+  <p>¿Olvidaste tu contraseña? Pide un enlace privado de recuperación a la persona administradora del panel.</p>
 </AccessCard>

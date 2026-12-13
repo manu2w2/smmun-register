@@ -10,6 +10,28 @@
   const options = $derived(
     committees.filter((c) => available.some((s) => s.committee === c)),
   );
+
+  function changeMode(select: HTMLSelectElement) {
+    const nextPair = select.value === "Codelegación";
+    if (nextPair) {
+      const allowed = seats.filter((s) => s.pair && seatState(s.id) !== "Ocupada");
+      const nextPrefs = prefs.map((name) =>
+        allowed.some((s) => s.committee === name) ? name : "",
+      );
+      const nextChoices = choices.map((ids) =>
+        ids.map((id) => allowed.some((s) => s.id === id) ? id : ""),
+      );
+      const incompatible = prefs.some((name, i) => name && !nextPrefs[i]) ||
+        choices.some((ids, i) => ids.some((id, j) => id && !nextChoices[i][j]));
+      if (incompatible && !window.confirm("Al cambiar a codelegación se quitarán las preferencias incompatibles. ¿Continuar?")) {
+        select.value = "Individual";
+        return;
+      }
+      prefs = nextPrefs;
+      choices = nextChoices;
+    }
+    pair = nextPair;
+  }
 </script>
 
 <p>
@@ -18,11 +40,7 @@
 <label
   >Modalidad<select
     name="modalidad"
-    onchange={(e) => {
-      pair = e.currentTarget.value === "Codelegación";
-      prefs = [];
-      choices = [];
-    }}><option>Individual</option><option>Codelegación</option></select
+    onchange={(e) => changeMode(e.currentTarget)}><option>Individual</option><option>Codelegación</option></select
   ></label
 >
 <label
@@ -31,7 +49,7 @@
     ><option>Independiente</option><option>Oficial</option></select
   ></label
 >
-{#each Array(pair ? 2 : 1) as _, i}<fieldset>
+{#each [0, 1] as i}<fieldset hidden={i === 1 && !pair} disabled={i === 1 && !pair}>
     <legend
       >{i === 0
         ? "Responsable de la inscripción"
@@ -54,22 +72,22 @@
     <label>Correo ficticio<input type="email" required /></label><label
       >Teléfono ficticio<input type="tel" required /></label
     >
-    {#if official}<label
-        >Código de muestra de DO-0001<select name={"codigo" + i} required
+    <div hidden={!official}><label
+        >Código de muestra de DO-0001<select name={"codigo" + i} disabled={!official} required
           ><option value="">Seleccionar</option
           >{#each ["DEMO-06", "DEMO-07", "DEMO-08"] as code}<option
               >{code}</option
             >{/each}</select
         ></label
-      >{/if}
+      ></div>
   </fieldset>{/each}
-{#if !official}<label
-    >Comprobante de muestra<select required
+<div hidden={official}><label
+    >Comprobante de muestra<select disabled={official} required
       ><option value="">Seleccionar</option><option
         >Comprobante ficticio.pdf</option
       ></select
     ></label
-  >{/if}
+  ></div>
 <fieldset>
   <legend>Preferencias ordenadas</legend>
   {#each options.slice(0, 3) as _, i}<label

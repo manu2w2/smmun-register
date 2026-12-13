@@ -98,7 +98,7 @@ try {
   assert.equal(preferences.length, 3);
   const person = Object.assign(Object.fromEntries(Object.keys(fields).map(key => [key, "Ficticio"])), {
     birthDate: "2005-05-01", email: "registro@example.invalid", phone: "9991234567", emergencyPhone: "9997654321",
-    level: "Universidad/licenciatura", experience: "Ninguno",
+    level: "Universidad/licenciatura",
   });
   const payload = { participants: [person], preferences, codes: [], responsible: 0,
     startsOn: status.startsOn, waitlisted: false, amount: status.amount, rulesVersion: status.rulesVersion,

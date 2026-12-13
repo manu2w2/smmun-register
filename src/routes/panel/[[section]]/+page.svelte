@@ -96,8 +96,13 @@
         {/if}
       </div>
       {#if import.meta.env.DEV && data.demo}
-        {#await import("../../../lib/panel/DemoSection.svelte") then { default: DemoSection }}
+        {#await import("../../../lib/panel/DemoSection.svelte")}
+          <p role="status">Cargando {data.title}…</p>
+        {:then { default: DemoSection }}
           <DemoSection section={data.section} {role} title={data.title} description={descriptions[data.section]} />
+        {:catch}
+          <p role="alert">No se pudo cargar esta sección.</p>
+          <button onclick={() => location.reload()}>Volver a intentar</button>
         {/await}
       {:else if data.live || data.liveError}
         {#if data.section !== "resumen" || data.liveError}

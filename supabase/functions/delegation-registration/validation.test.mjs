@@ -6,7 +6,7 @@ function sample() {
   const person = Object.fromEntries(Object.keys(fields).map(key => [key, "Ejemplo"]));
   Object.assign(person, {
     birthDate: "2015-05-24", email: "ana@example.invalid", phone: "9991234567",
-    emergencyPhone: "9997654321", level: "Secundaria", experience: "Ninguno",
+    emergencyPhone: "9997654321", level: "Secundaria",
   });
   return {
     participants: [person], codes: [], preferences: [], responsible: 0, startsOn: "2027-05-25",
@@ -14,6 +14,17 @@ function sample() {
     rules: true, privacy: true, accuracy: true, medicalConsent: true, guardian: true,
   };
 }
+
+test("admite solicitudes sin experiencia y conserva el orden de la huella anterior", () => {
+  const data = sample();
+  data.participants.push({ ...data.participants[0], experience: " Ninguno " });
+  const [current, legacy] = validateSubmission(data, "2027-04-01").data.participants;
+  assert.equal(Object.hasOwn(current, "experience"), false);
+  assert.equal(legacy.experience, "Ninguno");
+  const keys = Object.keys(legacy);
+  assert.deepEqual(keys.slice(keys.indexOf("level"), keys.indexOf("level") + 3),
+    ["level", "experience", "emergencyName"]);
+});
 
 test("admite el cumpleaños anterior al inicio y rechaza el del día de inicio", () => {
   const data = sample();

@@ -3,14 +3,14 @@ export { isRecord, isUuid, maxReceipt, receiptType } from "../_shared/validation
 export const fields = {
   firstName: "Nombres", lastName: "Apellidos", birthDate: "Fecha de nacimiento",
   email: "Correo electrónico", phone: "Teléfono", school: "Institución educativa",
-  level: "Nivel educativo", experience: "Experiencia en MUN",
+  level: "Nivel educativo",
   emergencyName: "Nombre del contacto de emergencia", emergencyRelation: "Parentesco o relación",
   emergencyPhone: "Teléfono de emergencia", accessibility: "Necesidades de accesibilidad",
   allergies: "Alergias y restricciones alimentarias", medical: "Información médica relevante",
 } as const;
 export const levels = ["Secundaria", "Preparatoria/bachillerato", "Técnico superior universitario",
   "Universidad/licenciatura", "Maestría", "Doctorado", "Otro equivalente"];
-export const experiences = ["Ninguno", "1–2", "3–5", "6–10", "Más de 10"];
+const legacyExperiences = ["Ninguno", "1–2", "3–5", "6–10", "Más de 10"];
 export const validCode = (value: unknown): value is string =>
   typeof value === "string" && /^[A-Za-z0-9_-]{16,128}$/.test(value);
 const validText = (value: unknown): value is string =>
@@ -45,6 +45,11 @@ export function validateSubmission(value: unknown, today: string) {
       const entry = participant[field];
       if (!validText(entry)) return { error: "invalid_field", field, index };
       person[field] = entry.trim();
+      // Conserva el orden de la huella para reintentos del formulario anterior.
+      if (field === "level" && typeof participant.experience === "string" &&
+          legacyExperiences.includes(participant.experience.trim())) {
+        person.experience = participant.experience.trim();
+      }
     }
     if (!calendarDate(person.birthDate) || person.birthDate > today ||
         person.birthDate >= String(Number(startsOn.slice(0, 4)) - 12).padStart(4, "0") + startsOn.slice(4)) {
@@ -59,7 +64,6 @@ export function validateSubmission(value: unknown, today: string) {
       }
     }
     if (!levels.includes(person.level)) return { error: "invalid_field", field: "level", index };
-    if (!experiences.includes(person.experience)) return { error: "invalid_field", field: "experience", index };
     if (person.level === "Otro equivalente") {
       if (!validText(participant.otherLevel)) return { error: "invalid_field", field: "otherLevel", index };
       person.otherLevel = participant.otherLevel.trim();
