@@ -21,7 +21,23 @@ Deno.serve(async request => {
       const [row] = await sql`select faculty.status(${edition}) as status`;
       return response(row.status);
     }
-    if (request.method !== "POST" || operation !== "submit") return response({ error: "not_found" }, 404);
+    const manual = operation === "manual-submit";
+    let operatorId: string | null = null;
+    if (manual) {
+      const staging = "https://thospiqlsgtsxzkbpkux.supabase.co";
+      if (edition !== "staging-2027" || Deno.env.get("SUPABASE_URL") !== staging) return response({ error: "not_found" }, 404);
+      const authorization = request.headers.get("authorization") ?? "";
+      if (!/^Bearer \S+$/.test(authorization)) return response({ error: "unauthorized" }, 401);
+      const auth = await fetch(staging + "/auth/v1/user", {
+        headers: { apikey: Deno.env.get("SUPABASE_ANON_KEY") ?? "", authorization }, signal: AbortSignal.timeout(8000),
+      });
+      if (!auth.ok) return response({ error: "unauthorized" }, 401);
+      const user = await auth.json();
+      if (!isUuid(user.id) || user.is_anonymous || user.app_metadata?.panel_role !== "finance" ||
+          user.app_metadata?.staging_operator !== true) return response({ error: "unauthorized" }, 403);
+      operatorId = user.id;
+    }
+    if (request.method !== "POST" || (!manual && operation !== "submit")) return response({ error: "not_found" }, 404);
     const key = request.headers.get("idempotency-key");
     const type = request.headers.get("content-type") ?? "";
     if (!isUuid(key) || !type.startsWith("multipart/form-data;")) return response({ error: "invalid_submission" }, 422);
@@ -33,7 +49,7 @@ Deno.serve(async request => {
     if (!body) return response({ error: "too_large" }, 413);
     const form = await new Response(body, { headers: { "content-type": type } }).formData();
     const raw = form.get("payload");
-    const valid = typeof raw === "string" ? validateFaculty(JSON.parse(raw)) : { error: "invalid_submission" };
+    const valid = typeof raw === "string" ? validateFaculty(JSON.parse(raw), manual) : { error: "invalid_submission" };
     if (!valid.data) return response(valid, 422);
     const file = form.get("receipt");
     if (!(file instanceof File) || file.size > maxReceipt) return response({ error: "invalid_receipt" }, 422);
@@ -45,7 +61,9 @@ Deno.serve(async request => {
     if (!(await storageRequest(path, "POST", new Blob([bytes], { type: mime }))).ok) {
       return response({ error: "unavailable" }, 503);
     }
-    const [row] = await sql`select faculty.submit(${edition}, ${key}, ${signature}, ${path},
+    const [row] = manual
+      ? await sql`select faculty.staging_manual_submit(${operatorId}, ${key}, ${signature}, ${path}, ${sql.json(valid.data)}::jsonb) as result`
+      : await sql`select faculty.submit(${edition}, ${key}, ${signature}, ${path},
       ${sql.json(valid.data)}::jsonb) as result`;
     const result = row.result;
     if (result.error || result.replay) await storageRequest(path, "DELETE").catch(() => {});

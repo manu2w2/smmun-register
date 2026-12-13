@@ -1,6 +1,7 @@
 import {
   registrations,
   payments,
+  money,
   seatState,
   seats,
   assignment,
@@ -17,6 +18,7 @@ import {
   officialMembers,
   type Section,
 } from "./model";
+import { paymentTable } from "./staging-presentation";
 export type Row = {
   id: string;
   cells: string[];
@@ -24,6 +26,7 @@ export type Row = {
   record?: { section: "registros" | "delegaciones"; folio: string; name?: string };
   search?: string;
   personCount?: number;
+  amount?: string;
 };
 export type Table = {
   columns: string[];
@@ -98,21 +101,16 @@ export function tableFor(section: Section): Table {
           : { modalidad: "Modalidad", grupo: "Pertenencia" },
     );
   }
-  if (section === "finanzas")
-    return table(
-      ["Pago", "Expediente", "Concepto", "Personas", "Estado"],
-      payments.map((p) => {
-        const name = registrations.find((r) => r.id === p.owner)?.members[0];
-        return {
-          id: p.id,
-          cells: [p.id, p.owner, p.type, String(p.people), p.state],
-          tags: { estado: p.state, tipo: p.type },
-          record: { section: groups.includes(p.owner) ? "delegaciones" : "registros", folio: p.owner, name },
-          search: name,
-        };
-      }),
-      { estado: "Estado", tipo: "Concepto" },
-    );
+  if (section === "finanzas") {
+    return paymentTable(payments.map(p => {
+      const collective = groups.includes(p.owner);
+      const name = collective ? groupName(p.owner) : registrations.find(r => r.id === p.owner)?.members[0];
+      return {
+        id: p.id, kind: p.type, people: p.people, status: p.state, amount: money(p.amount),
+        record: { section: collective ? "delegaciones" : "registros", folio: p.owner, name },
+      };
+    }));
+  }
   if (section === "delegaciones")
     return table(
       ["Folio", "Institución", "Pagados activos", "Inscritos", "Estado"],

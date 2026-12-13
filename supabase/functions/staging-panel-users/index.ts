@@ -28,12 +28,12 @@ Deno.serve(async request => {
       return response({ error: "unauthorized" }, 403);
     }
 
-    const admin = (path: string, method = "GET", body?: object) => fetch(origin + "/auth/v1/admin/users" + path, {
+    const admin = (path: string, method = "GET", body?: object) => fetch(origin + "/auth/v1/admin" + path, {
       method, headers: { apikey: service, authorization: "Bearer " + service, "content-type": "application/json" },
       ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(8000),
     });
     if (request.method === "GET") {
-      const result = await admin("?page=1&per_page=100");
+      const result = await admin("/users?page=1&per_page=100");
       if (!result.ok) return response({ error: "unavailable" }, 503);
       const { users }: { users: Staff[] } = await result.json();
       return response(users.filter(user => user.id === actor.id || user.app_metadata?.staging_managed).map(user => ({
@@ -51,20 +51,38 @@ Deno.serve(async request => {
       }
       const email = alias + "@example.com";
       const password = "Smmun!" + crypto.randomUUID().replaceAll("-", "");
-      const result = await admin("", "POST", {
+      const result = await admin("/users", "POST", {
         email, password, email_confirm: true,
         app_metadata: { panel_role: role, staging_operator: role === "finance", staging_managed: true },
       });
       return result.ok ? response({ email, password }) : response({ error: "create_failed" }, 409);
     }
-    if (!["suspend", "restore"].includes(action) || typeof id !== "string" || id === actor.id ||
+    if (!["suspend", "restore", "delete", "recovery"].includes(action) || typeof id !== "string" || id.toLowerCase() === actor.id.toLowerCase() ||
         !/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(id)) {
       return response({ error: "invalid" }, 400);
     }
-    const target = await admin("/" + id);
+    const target = await admin("/users/" + id);
     const user: Staff | null = target.ok ? await target.json() : null;
-    if (!user?.app_metadata?.staging_managed) return response({ error: "not_found" }, 404);
-    const result = await admin("/" + id, "PUT", {
+    if (user?.app_metadata?.staging_managed !== true || user.id === actor.id || user.id !== id.toLowerCase()) return response({ error: "not_found" }, 404);
+    const suspended = Boolean(user.banned_until && Date.parse(user.banned_until) > Date.now());
+    if (action === "delete") {
+      if (!suspended || user.app_metadata.staging_operator === true) return response({ error: "suspend_first" }, 409);
+      const deleted = await admin("/users/" + user.id, "DELETE");
+      return deleted.ok ? response({ deleted: true }) : response({ error: "delete_failed" }, 409);
+    }
+    if (action === "recovery") {
+      if (suspended || !user.email || !roles.has(user.app_metadata.panel_role ?? "")) {
+        return response({ error: "restore_first" }, 409);
+      }
+      const link = await admin("/generate_link", "POST", { type: "recovery", email: user.email });
+      if (!link.ok) return response({ error: "recovery_failed" }, 409);
+      const recovery = await link.json();
+      if (recovery.id !== user.id || typeof recovery.hashed_token !== "string" || !/^[a-f0-9]{56,64}$/i.test(recovery.hashed_token)) {
+        return response({ error: "recovery_failed" }, 409);
+      }
+      return response({ token: recovery.hashed_token });
+    }
+    const result = await admin("/users/" + id, "PUT", {
       ban_duration: action === "suspend" ? "876000h" : "none",
       app_metadata: { ...user.app_metadata, staging_operator: action === "restore" && user.app_metadata.panel_role === "finance" },
     });

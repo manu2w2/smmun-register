@@ -94,4 +94,44 @@ begin
 end;
 $test$;
 
+do $test$
+declare
+    staff uuid := gen_random_uuid();
+    key uuid := gen_random_uuid();
+    data jsonb := '{"edition":"staging-2027","kind":"initial","privacy":true,"privacyVersion":"v1",
+        "unitAmount":10000,"contact":{"institution":"Prueba"},"roster":["Una persona"]}';
+    result jsonb;
+    request_id uuid;
+begin
+    if has_function_privilege('authenticated','faculty.staging_manual_submit(uuid,uuid,text,text,jsonb)','execute')
+       or has_function_privilege('anon','faculty.staging_manual_submit(uuid,uuid,text,text,jsonb)','execute')
+       or not has_function_privilege('faculty_intake','faculty.staging_manual_submit(uuid,uuid,text,text,jsonb)','execute')
+        then raise exception 'Permisos de alta incorrectos'; end if;
+    insert into faculty.editions values ('staging-2027',true,10000,'Prueba','https://example.test','v1');
+    begin
+        perform faculty.submit('staging-2027',gen_random_uuid(),'public','faculty/public',data);
+        raise exception 'Alta pública con una persona';
+    exception when check_violation then null; end;
+    update faculty.editions set is_open=false where edition='staging-2027';
+    begin
+        perform faculty.staging_manual_submit(staff,key,'test','faculty/'||gen_random_uuid(),data);
+        raise exception 'Operador desconocido';
+    exception when insufficient_privilege then null; end;
+    insert into auth.users(id,raw_app_meta_data,is_anonymous)
+    values(staff,'{"panel_role":"finance","staging_operator":true}',false);
+    perform set_config('request.jwt.claim.sub',staff::text,true);
+    result := faculty.staging_manual_submit(staff,key,'test','faculty/'||gen_random_uuid(),data || '{"unitAmount":123}');
+    if result->>'error' is distinct from 'review_changed' then raise exception 'Tarifa obsoleta'; end if;
+    result := faculty.staging_manual_submit(staff,key,'test','faculty/'||gen_random_uuid(),data);
+    if result->>'folio' is null or (faculty.staging_manual_submit(staff,key,'test','faculty/'||gen_random_uuid(),data)->>'replay')
+       is distinct from 'true' or (select count(*) from delegation.panel_audit where operation='manual_faculty')<>1
+       or (select is_open from faculty.editions where edition='staging-2027') then raise exception 'Alta incorrecta'; end if;
+    select id into strict request_id from faculty.requests where manual_actor=staff and people=1
+        and expected_amount=10000 and payment_status='in_review';
+    if exists(select from delegation.official_codes where faculty_request_id=request_id) then raise exception 'Emisión prematura'; end if;
+    result := public.staging_panel_action('faculty_approve', request_id::text);
+    if jsonb_array_length(result->'codes')<>1 then raise exception 'Códigos incorrectos'; end if;
+end;
+$test$;
+
 rollback;

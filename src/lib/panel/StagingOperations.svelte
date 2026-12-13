@@ -3,11 +3,14 @@
   import { enhance, type SubmitFunction } from "$app/forms";
   import { afterNavigate, invalidateAll } from "$app/navigation";
   import { page } from "$app/state";
+  import OfficialGroupForm from "./OfficialGroupForm.svelte";
+  import RunHistory from "./RunHistory.svelte";
+  import SettingsMenu from "./SettingsMenu.svelte";
   import Listing from "./Listing.svelte";
   import Overview from "./Overview.svelte";
   import StagingManualEntry from "./StagingManualEntry.svelte";
   import {
-    assignmentLabel, auditLabel, configRows, dateLabel, exportTable, money, paymentKind, paymentStatus, pesosToCents,
+    assignmentLabel, auditLabel, configRows, dateLabel, exportTable, money, paymentStatus, pesosToCents,
     roleNames, stagingTable, titleFor, type AssignmentStatus, type Audit, type Catalog, type Config, type Group,
     type OverviewSnapshot, type PaymentLists, type Registration, type Staff,
   } from "./staging-presentation";
@@ -32,7 +35,9 @@
   const paymentLists = $derived(section === "finanzas" ? snapshot as PaymentLists : null);
   let dialog = $state<HTMLDialogElement>();
   let detail = $state("");
+  let viewingRecord = $state(false);
   let message = $state("");
+  let recovery = $state("");
   let busy = $state(false);
   let refreshing = $state(false);
   let dirty = $state(false);
@@ -44,6 +49,9 @@
     pair: "Codelegación", faculty: "Faculty por persona",
   };
   const selected = $derived(table.rows.find(row => row.id === detail));
+
+  const payment = $derived(paymentLists && [...paymentLists.faculty, ...paymentLists.participants].find(row => row.folio === detail));
+  const title = $derived(payment ? payment.ownerName || (payment.group ? "Pago colectivo" : "Pago individual") : selected?.cells[0]);
 
   afterNavigate(() => {
     const params = page.url.searchParams;
@@ -63,7 +71,9 @@
     finally { refreshing = false; }
   }
 
-  function open(id: string) {
+  function open(id: string, record = false) {
+    viewingRecord = record;
+    recovery = "";
     dirty = false;
     participant = 0;
     destination = "";
@@ -72,6 +82,7 @@
   }
 
   function close() {
+    recovery = "";
     dirty = false;
     if (dialog?.open) dialog.close();
     detail = "";
@@ -93,6 +104,7 @@
     const prompt = formElement.dataset.review;
     if (prompt) {
       let summary = prompt;
+      if (operation === "manual_faculty") summary = formData.get("institution") + "\n" + summary;
       if (operation === "tariffs") {
         const config = snapshot as Config;
         const lines = [];
@@ -112,7 +124,7 @@
       } else if (operation === "correct_name") {
         summary += "\n" + formData.get("previous") + " → " + formData.get("given") + " " + formData.get("family");
       }
-      if (!window.confirm((selected?.cells[0] ?? "") + "\n" + summary)) { cancel(); return; }
+      if (!window.confirm(title ? title + "\n" + summary : summary)) { cancel(); return; }
     }
     busy = true;
     message = "";
@@ -121,6 +133,10 @@
         if (result.type === "failure") {
           message = String(result.data?.message ?? "No se pudo completar la operación.");
           dialog?.scrollTo(0, 0);
+          return;
+        }
+        if (result.type === "success" && typeof result.data?.recovery === "string") {
+          recovery = result.data.recovery;
           return;
         }
         await update();
@@ -141,12 +157,51 @@
   </form>
 {/snippet}
 
+{#snippet registrationInfo(row: Registration)}
+    <p>{row.people.join(" · ")} · {dateLabel(row.received)}</p>
+    {@const assignedOption = row.representation ? optionsById.get(row.representation) : undefined}
+    <p>
+      {assignmentLabel(row)}
+      {#if assignedOption} · {assignedOption.committee} · {assignedOption.name}
+      {:else if row.representation && assignmentStatus} · {missingRepresentation}{/if}
+    </p>
+    <details>
+      <summary>Preferencias declaradas</summary>
+      {#if row.preferences.length}
+        {#if !assignmentStatus}<p role="status">No se pudieron consultar los nombres de las representaciones.</p>{/if}
+        <ol>
+          {#each row.preferences as preference (preference.committee)}
+            <li>
+              <strong>{preference.committee}</strong>
+              {#if assignmentStatus}
+                <ol>
+                  {#each preference.ids as id (id)}
+                    <li>{optionsById.get(id)?.name ?? missingRepresentation}</li>
+                  {/each}
+                </ol>
+              {/if}
+            </li>
+          {/each}
+        </ol>
+      {:else}<p>Sin preferencias.</p>{/if}
+    </details>
+{/snippet}
+
+{#snippet groupInfo(group: Group)}
+    <p>{group.contact.firstName} {group.contact.lastName} · Códigos utilizados: {group.codes_used}</p>
+    {#each group.requests ?? [] as request}
+      <p>{request.kind === "initial" ? "Alta" : "Ampliación"} · {paymentStatus[request.payment_status]} · {request.roster.join(", ")}</p>
+    {/each}
+{/snippet}
+
 {#snippet listing()}
-  <Listing {section} title={titleFor[section]} {table} onSelect={open} csv
+  <Listing {section} title={titleFor[section]} {table} onSelect={open} onRecord={(id) => open(id, true)} csv
     onExport={(rows) => exportTable(section, table.columns, rows)}>
     {#snippet tools()}
       {#if section === "registros" && manualSettings}
         <button class="primary" type="button" onclick={() => open("manual")}>Alta manual</button>
+      {:else if section === "delegaciones"}
+        <button class="primary" type="button" onclick={() => open("official")}>Crear delegación oficial</button>
       {:else if section === "usuarios"}
         <button class="primary" type="button" onclick={() => open("account")}>Crear cuenta</button>
       {/if}
@@ -155,12 +210,14 @@
 {/snippet}
 
 {#if section === "resumen" && summary}
-  <Overview waitingLabel="Registros sin plaza" summary={{
+  <Overview unassigned summary={{
     ...summary,
     events: summary.events.map(event => ({
-      id: event.id, date: dateLabel(event.at), action: auditLabel(event.operation), owner: event.subject, actor: event.actor,
+      id: event.id, date: dateLabel(event.at), action: auditLabel(event.operation), owner: event.owner ?? "Expediente", folio: event.folio,
     })),
   }} />
+{:else if section === "configuracion"}
+  <SettingsMenu config={snapshot as Config} {table} onSelect={open} />
 {:else}
   {#if filteredAssignments}{@render listing()}{/if}
   {#if section === "asignaciones" && assignmentStatus}
@@ -169,15 +226,7 @@
         <div><h2>Próximo lote</h2><p>{assignmentStatus.pending} de 10 inscripciones nuevas elegibles</p></div>
         <button type="button" class:primary={!filteredAssignments} onclick={() => open("batch")}>Asignar registros pendientes</button>
       </header>
-      <details>
-        <summary>Ocupación e historial de ejecuciones</summary>
-        {#each summary?.committees ?? [] as item (item.name)}
-          <p><strong>{item.name}</strong> · {item.free} libres · {item.reserved} reservadas · {item.occupied} ocupadas · {item.people} personas con plaza</p>
-        {/each}
-        {#each assignmentStatus.runs as run (run.id)}
-          <p>{dateLabel(run.ran_at)} · {run.placed} propuestas de {run.examined} registros</p>
-        {:else}<p>Sin ejecuciones registradas.</p>{/each}
-      </details>
+      <RunHistory assignments={assignmentStatus} committees={summary?.committees} />
     </section>
   {:else if catalog}
     <section class="card">
@@ -195,40 +244,34 @@
       {#if catalog.runs.length}
         {@const applied = catalog.runs.find(run => run.mode === "apply" && run.status === "success")}
         {#if applied}<p>Última aplicación correcta registrada · {dateLabel(applied.started_at)}</p>{/if}
-        <details>
-          <summary>Últimas ejecuciones</summary>
-          {#each catalog.runs as run (run.id)}
-            <p>{dateLabel(run.started_at)} · {run.mode === "apply" ? "Aplicación" : "Vista previa"} ·
-              {{ success: "Correcta", review: "Requiere revisión", error: "Fallida", running: "En ejecución" }[run.status] ?? run.status}
-              {#if run.altas !== null}
-                · {run.altas} altas · {run.cambios} cambios · {run.iguales} iguales · {run.ausentes} ausentes
-              {/if}
-            </p>
-          {/each}
-        </details>
       {/if}
+      <RunHistory {catalog} />
     </section>
   {/if}
   {#if !filteredAssignments}{@render listing()}{/if}
 {/if}
 
-{#if selected || detail === "account" || detail === "batch" || (detail === "manual" && manualSettings)}
+{#if selected || (detail === "official" && section === "delegaciones") || detail === "account" || detail === "batch" || (detail === "manual" && manualSettings)}
   <dialog bind:this={dialog} use:showDialog onclose={close} oncancel={requestClose}
     oninput={() => dirty = true} aria-labelledby="staging-detail">
     <div class="dialog-head">
-      <h2 id="staging-detail">{selected?.cells[0] ?? ({ manual: "Alta manual", batch: "Asignar registros pendientes", account: "Crear cuenta" }[detail] ?? "")}</h2>
+      <h2 id="staging-detail">{title ?? ({ official: "Crear delegación oficial", manual: "Alta manual", batch: "Asignar registros pendientes", account: "Crear cuenta" }[detail] ?? "")}</h2>
       <button type="button" class="iconbtn" disabled={busy} onclick={requestClose} aria-label="Cerrar detalle">×</button>
     </div>
     {#if message}<p class="notice" role="alert">{message}</p>{/if}
-    {#if busy}<p role="status">Guardando cambios…</p>{/if}
+    {#if busy}<p role="status">Procesando solicitud…</p>{/if}
+    {#if payment}
+      <p class="subheading">{viewingRecord ? "Expediente" : "Pago"} · Folio {viewingRecord ? payment.group ?? payment.folio : payment.folio}</p>
+    {/if}
     {#if section === "registros" && selected}
       {@const registration = (snapshot as Registration[]).find(r => r.folio === detail)}
       {#if registration && !registration.cancelled}
-        <details>
-          <summary>Corregir nombre</summary>
+        <details class="disclosure">
+          <summary><svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 16 16 4l4 4L8 20H4zM13 7l4 4"/></svg>Corregir nombre</summary>
           <form method="POST" use:enhance={submit} data-review="¿Guardar esta corrección de nombre? El pago y la asignación se conservarán.">
             <input type="hidden" name="operation" value="correct_name" />
             <input type="hidden" name="subject" value={registration.folio} />
+            {#if registration.people.length > 1}
             <label>Participante
               <select name="person" value={participant} onchange={event => {
                 const select = event.currentTarget;
@@ -242,24 +285,53 @@
                 {#each registration.people as name, index}<option value={index}>{name}</option>{/each}
               </select>
             </label>
+            {:else}
+              <input type="hidden" name="person" value="0" />
+            {/if}
+            <p class="subheading">Nombre actual</p>
+            <strong>{registration.people[participant]}</strong>
             {#key participant}
+              <div class="form-grid">
               <input type="hidden" name="previous" value={registration.people[participant]} />
               <label>Nombres corregidos<input name="given" required maxlength="1000" /></label>
               <label>Apellidos corregidos<input name="family" required maxlength="1000" /></label>
+              </div>
             {/key}
-            <button class="primary" disabled={busy}>Guardar corrección</button>
+            <p class="subheading">Revisa la escritura antes de confirmar. El pago y la asignación se conservan.</p>
+            <button class="primary" disabled={busy}>Revisar corrección</button>
           </form>
         </details>
       {/if}
     {/if}
-    {#if selected}
+    {#if payment && viewingRecord}
+      {#if payment.registration}
+        {@const row = payment.registration}
+        <dl>
+          <dt>Registro</dt><dd>{row.cancelled ? "Cancelado" : "Recibido"}</dd>
+          <dt>Modalidad</dt><dd>{row.people.length === 2 ? "Codelegación" : "Individual"}</dd>
+          <dt>Pago</dt><dd>{paymentStatus[payment.status]}</dd>
+        </dl>
+        {@render registrationInfo(row)}
+      {:else if payment.institution}
+        {@render groupInfo(payment.institution)}
+      {:else}
+        <p role="status">El expediente no está disponible en este momento.</p>
+      {/if}
+      <button type="button" onclick={() => { viewingRecord = false; dialog?.scrollTo(0, 0); }}>
+        {payment.status === "in_review" ? "Revisar pago" : "Ver pago"}
+      </button>
+    {:else if selected}
       <dl>
         {#each table.columns.slice(1) as column, i}
-          <dt>{column}</dt><dd>{selected.cells[i + 1]}</dd>
+          {#if !payment || (column !== "Responsable o institución" && (column !== "Expediente" || payment.group))}
+            <dt>{column}</dt><dd>{selected.cells[i + 1]}</dd>
+          {/if}
         {/each}
       </dl>
     {/if}
-    {#if detail === "manual"}
+    {#if detail === "official"}
+      <OfficialGroupForm settings={manualSettings as Config["faculty"] | null} {submit} {busy} {requestId} />
+    {:else if detail === "manual"}
       {#key people}<StagingManualEntry settings={manualSettings} count={people} {requestId} {submit} />{/key}
     {:else if detail === "batch"}
       <p>Se revisarán las inscripciones elegibles y se reservarán las representaciones de las propuestas.</p>
@@ -275,10 +347,8 @@
         <button class="primary" disabled={busy}>Crear cuenta</button>
       </form>
     {:else if section === "finanzas" && paymentLists}
-      {@const payment = [...paymentLists.faculty, ...paymentLists.participants].find(row => row.folio === detail)}
-      {#if payment}
+      {#if payment && !viewingRecord}
         {@const kind = payment.group ? "faculty" : "participant"}
-        <p>{paymentKind(payment)} · {money(payment.amount)}</p>
         {#if payment.receipt}
           <form method="POST">
             <input type="hidden" name="operation" value="receipt" />
@@ -290,7 +360,7 @@
         {#if payment.status === "in_review"}
           {@render action(kind + "_approve", "Aprobar pago", payment.folio, false, true,
             "¿Acreditar " + money(payment.amount) + " para " + payment.people + (payment.people === 1 ? " persona? " : " personas? ") +
-            (payment.group ? "Se emitirán códigos para " + payment.group + ". Cópialos al terminar. El ensayo no envía correos." : "La asignación seguirá siendo independiente del pago."))}
+            (payment.group ? "Se emitirán códigos para " + (payment.ownerName ?? "la delegación") + ". Cópialos al terminar. El ensayo no envía correos." : "La asignación seguirá siendo independiente del pago."))}
           <p>Si registras una corrección, el pago seguirá en revisión. El ensayo no enviará un correo.</p>
           {@render action(kind + "_correction", "Registrar corrección", payment.folio, true)}
         {:else if payment.status === "approved"}
@@ -325,10 +395,7 @@
     {:else if section === "delegaciones"}
       {@const group = (snapshot as Group[]).find(row => row.folio === detail)}
       {#if group}
-        <p>{group.contact.firstName} {group.contact.lastName} · Códigos utilizados: {group.codes_used}</p>
-        {#each group.requests ?? [] as request}
-          <p>{request.kind === "initial" ? "Alta" : "Ampliación"} · {paymentStatus[request.payment_status]} · {request.roster.join(", ")}</p>
-        {/each}
+        {@render groupInfo(group)}
         {#if !group.cancelled_at}
           <details><summary>Cancelar delegación oficial</summary>
             <p>Se cancelarán las inscripciones del grupo, se liberarán sus plazas y se invalidarán los códigos.</p>
@@ -340,12 +407,39 @@
     {:else if section === "usuarios"}
       {@const account = (snapshot as Staff[]).find(row => row.id === detail)}
       {#if account && !account.self}
+        <h3>Contraseña</h3>
+        {#if recovery}
+          <p role="status">Enlace privado de un solo uso. Compártelo únicamente con el titular. Se ocultará al cerrar.</p>
+          <p class="subheading">El titular necesita acceso a la vista previa de Vercel. Si Vercel pide iniciar sesión, debe hacerlo y volver a abrir el enlace original.</p>
+          <label>Enlace de recuperación<input readonly value={recovery} onfocus={event => event.currentTarget.select()} /></label>
+        {:else if account.suspended}
+          <p class="subheading">Restaura el acceso para generar un enlace de recuperación.</p>
+        {:else}
+          <form method="POST" use:enhance={submit} data-review="¿Generar un enlace privado para restablecer la contraseña?">
+            <input type="hidden" name="operation" value="user" />
+            <input type="hidden" name="action" value="recovery" />
+            <input type="hidden" name="subject" value={account.id} />
+            <button disabled={busy}>Generar enlace de recuperación</button>
+          </form>
+        {/if}
+        <hr />
+        <h3>Acceso al panel</h3>
         <form method="POST" use:enhance={submit} data-review={account.suspended ? "¿Restaurar el acceso de esta cuenta?" : "¿Suspender el acceso de esta cuenta al panel?"}>
           <input type="hidden" name="operation" value="user" />
           <input type="hidden" name="action" value={account.suspended ? "restore" : "suspend"} />
           <input type="hidden" name="subject" value={account.id} />
           <button disabled={busy}>{account.suspended ? "Restaurar acceso" : "Suspender acceso"}</button>
         </form>
+        {#if account.suspended}
+          <form method="POST" use:enhance={submit} data-review="¿Eliminar definitivamente esta cuenta de prueba? No podrás restaurarla.">
+            <input type="hidden" name="operation" value="user" />
+            <input type="hidden" name="action" value="delete" />
+            <input type="hidden" name="subject" value={account.id} />
+            <button class="delete-account" disabled={busy}>Eliminar cuenta</button>
+          </form>
+        {:else}
+          <p class="subheading">Para eliminar esta cuenta, suspende primero su acceso.</p>
+        {/if}
       {/if}
     {:else if section === "auditoria"}
       {@const event = (snapshot as Audit[]).find(row => String(row.id) === detail)}
@@ -363,33 +457,7 @@
     {:else if section === "registros" || section === "espera" || section === "asignaciones"}
       {@const row = (snapshot as Registration[]).find(row => row.folio === detail)}
       {#if row}
-        <p>{row.people.join(" · ")} · {dateLabel(row.received)}</p>
-        {@const assignedOption = row.representation ? optionsById.get(row.representation) : undefined}
-        <p>
-          {assignmentLabel(row)}
-          {#if assignedOption} · {assignedOption.committee} · {assignedOption.name}
-          {:else if row.representation && assignmentStatus} · {missingRepresentation}{/if}
-        </p>
-        <details>
-          <summary>Preferencias declaradas</summary>
-          {#if row.preferences.length}
-            {#if !assignmentStatus}<p role="status">No se pudieron consultar los nombres de las representaciones.</p>{/if}
-            <ol>
-              {#each row.preferences as preference (preference.committee)}
-                <li>
-                  <strong>{preference.committee}</strong>
-                  {#if assignmentStatus}
-                    <ol>
-                      {#each preference.ids as id (id)}
-                        <li>{optionsById.get(id)?.name ?? missingRepresentation}</li>
-                      {/each}
-                    </ol>
-                  {/if}
-                </li>
-              {/each}
-            </ol>
-          {:else}<p>Sin preferencias.</p>{/if}
-        </details>
+        {@render registrationInfo(row)}
         {#if section === "espera"}
           <p>El seguimiento solo guarda una nota. La vacante sigue libre y no se enviará un correo.</p>
           {@render action("waitlist_note", "Registrar seguimiento de vacante", row.folio, true)}
@@ -429,6 +497,7 @@
 {/if}
 
 <style>
+  dialog .delete-account { color: #a02235; border-color: currentColor; }
   dialog { overflow-wrap: anywhere; }
   dialog > form { margin-block: .75rem; }
   .staging-action { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }

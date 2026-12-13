@@ -30,3 +30,13 @@ export function manualPayload(form: FormData) {
     medicalConsent: form.has("medicalConsent"), guardian: form.has("guardian"),
   };
 }
+
+export function officialGroupPayload(form: FormData) {
+  return {
+    kind: "initial", edition: "staging-2027",
+    unitAmount: Number(form.get("unitAmount")), privacyVersion: form.get("privacyVersion"), privacy: form.has("privacy"),
+    contact: Object.fromEntries(["institution", "position", "firstName", "lastName", "email", "phone"]
+      .map(key => [key, form.get(key)])),
+    roster: String(form.get("roster") ?? "").split("\n").map(name => name.trim()).filter(Boolean),
+  };
+}

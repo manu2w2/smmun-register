@@ -10,17 +10,17 @@ export type Registration = {
 export type Group = {
   folio: string; cancelled_at: string | null; codes_used: number; codes_issued: number; registered: number;
   contact: { firstName: string; lastName: string; institution: string };
-  requests: { kind: string; roster: string[]; payment_status: string }[] | null;
+  requests: { id: string; kind: string; roster: string[]; payment_status: string }[] | null;
 };
 export type Payment = { folio: string; group?: string; status: string; amount: number; receipt: boolean;
-  people: number; kind?: "initial" | "expansion"; ownerName?: string };
+  people: number; kind?: "initial" | "expansion"; ownerName?: string; registration?: Registration; institution?: Group };
 export type PaymentLists = { participants: Payment[]; faculty: Payment[] };
 export type Staff = { id: string; email: string; role: string; self: boolean; suspended: boolean };
-export type Audit = { id: number; at: string; operation: string; actor: string; subject: string; detail?: object };
+export type Audit = { id: number; at: string; operation: string; actor: string; subject: string; owner?: string; folio?: string; detail?: object };
 export type Config = {
   delegations: { is_open: boolean; individual_amount: number | null; pair_amount: number | null; starts_on: string;
     rules_url: string; privacy_url: string };
-  faculty: { is_open: boolean; unit_amount: number | null; privacy_url: string | null };
+  faculty: { is_open: boolean; unit_amount: number | null; privacy_version: string | null; privacy_url: string | null };
 };
 export type AssignmentStatus = {
   pending: number;
@@ -37,7 +37,7 @@ export type Catalog = {
 export type Committee = { name: string; total: number; free: number; reserved: number; occupied: number; people: number };
 export type OverviewData = { people: number; payments: number; proposals: number; waiting: number; pending: number;
   committees: Committee[]; periods: { name: string; open: boolean | null }[];
-  events: { id: number | string; date: string; action: string; owner: string; actor: string }[] };
+  events: { id: number | string; date: string; action: string; owner: string; actor?: string; folio?: string }[] };
 export type OverviewSnapshot = Omit<OverviewData, "events"> & { events: Audit[] };
 
 export const titleFor = {
@@ -49,7 +49,7 @@ export const roleNames: Record<string, string> = { finance: "Finanzas", technolo
   secretary_general: "Secretaría General", consultants: "Consultorías" };
 export const paymentStatus: Record<string, string> = { approved: "Aprobado", in_review: "En revisión", refunded: "Reembolsado" };
 const auditActions: Record<string, string> = {
-  correct_name: "Corrección de nombre",
+  correct_name: "Corrección de nombre", manual_faculty: "Alta de delegación oficial",
   delegation_open: "Recepción de delegaciones", faculty_open: "Recepción de faculty", tariffs: "Cambio de tarifas",
   faculty_approve: "Aprobación de pago colectivo", participant_approve: "Aprobación de pago",
   faculty_correction: "Corrección de comprobante colectivo", participant_correction: "Corrección de comprobante",
@@ -77,11 +77,50 @@ export const periodLabel = (open: boolean) => open ? "Abierto" : "Cerrado";
 
 const responsibleName = (row: Registration) => row.people[row.responsible] || row.people[0];
 
-export function withPaymentOwners(payments: PaymentLists, registrations: Registration[]): PaymentLists {
-  const names = new Map(registrations.map(row => [row.folio, responsibleName(row)]));
+export function withPaymentOwners(payments: PaymentLists, registrations: Registration[], groups: Group[] = []): PaymentLists {
+  const records = new Map(registrations.map(row => [row.folio, row]));
+  const institutions = new Map(groups.map(row => [row.folio, row]));
   return {
-    ...payments,
-    participants: payments.participants.map(row => ({ ...row, ownerName: names.get(row.folio) })),
+    faculty: payments.faculty.map(row => {
+      const institution = institutions.get(row.group ?? "");
+      return { ...row, institution, ownerName: institution?.contact.institution };
+    }),
+    participants: payments.participants.map(row => {
+      const registration = records.get(row.folio);
+      return { ...row, registration, ownerName: registration && responsibleName(registration) };
+    }),
+  };
+}
+
+export function withActivityOwners(summary: OverviewSnapshot, registrations: Registration[], groups: Group[]) {
+  const subjects = new Map<string, { owner: string; folio: string }>();
+  for (const row of registrations) subjects.set(row.folio, { owner: responsibleName(row), folio: row.folio });
+  for (const group of groups) {
+    const info = { owner: group.contact.institution, folio: group.folio };
+    subjects.set(group.folio, info);
+    for (const request of group.requests ?? []) subjects.set(request.id, info);
+  }
+  return { ...summary, events: summary.events.map(event => {
+    const record = subjects.get(event.subject);
+    if (record) return { ...event, ...record };
+    if (/^[a-f0-9-]{36}$/i.test(event.subject)) return { ...event, owner: "Expediente", folio: event.subject };
+    return { ...event, owner: "Configuración de la edición" };
+  }) };
+}
+
+// Los dos folios completos se conservan para buscar, exportar y abrir el detalle.
+export function paymentTable(payments: {
+  id: string; record: NonNullable<Row["record"]>; kind: string; people: number; status: string; amount: string;
+}[]): Table {
+  return {
+    columns: ["Pago", "Expediente", "Concepto", "Personas", "Estado", "Importe esperado (MXN)", "Responsable o institución"],
+    rows: payments.map(({ id, record, kind, people, status, amount }) => ({
+      id, record, search: record.name,
+      cells: [id, record.folio, kind, String(people), status, amount, record.name || "Sin identificar"],
+      tags: { estado: status, tipo: kind },
+      amount,
+    })),
+    filters: { estado: "Estado", tipo: "Concepto" },
   };
 }
 
@@ -130,15 +169,11 @@ export function stagingTable(section: Section, data: unknown): Table {
           search: [row.contact.firstName, row.contact.lastName].join(" ") })));
     case "finanzas": {
       const payments = data as PaymentLists;
-      return table(["Pago", "Expediente", "Concepto", "Personas", "Estado"],
-        [...payments.faculty, ...payments.participants].map(row => {
-          const state = paymentStatus[row.status] ?? "—";
-          const kind = paymentKind(row);
-          const record = row.group ?? row.folio;
-          return { id: row.folio, cells: [row.folio, record, kind, String(row.people), state],
-            tags: { estado: state, tipo: kind }, search: row.ownerName,
-            record: { section: row.group ? "delegaciones" : "registros", folio: record, name: row.ownerName } };
-        }), { estado: "Estado", tipo: "Concepto" });
+      return paymentTable([...payments.faculty, ...payments.participants].map(row => ({
+        id: row.folio, kind: paymentKind(row), people: row.people,
+        status: paymentStatus[row.status] ?? "—", amount: money(row.amount),
+        record: { section: row.group ? "delegaciones" : "registros", folio: row.group ?? row.folio, name: row.ownerName },
+      })));
     }
     case "catalogo":
       return table(["Representación", "Comité", "Tipo", "Codelegación", "Estado"],
@@ -166,13 +201,16 @@ export function stagingTable(section: Section, data: unknown): Table {
   }
 }
 
-export function exportTable(section: Section, columns: string[], rows: Row[]) {
-  const csv = [columns, ...rows.map(row => row.cells)]
+export function tableCsv(columns: string[], rows: Row[]) {
+  return [columns, ...rows.map(row => row.cells)]
     .map(row => row.map(cell => {
       const safe = /^[\t\r\n]|^\s*[=+@-]/.test(cell) ? "'" + cell : cell;
       return '"' + safe.replaceAll('"', '""') + '"';
     }).join(",")).join("\r\n");
-  const url = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+}
+
+export function exportTable(section: Section, columns: string[], rows: Row[]) {
+  const url = URL.createObjectURL(new Blob(["\ufeff" + tableCsv(columns, rows)], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
   link.download = "smmun-staging-" + section + ".csv";

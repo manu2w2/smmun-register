@@ -3,12 +3,12 @@ import { isRecord, isUuid } from "../_shared/validation.ts";
 const text = (value: unknown, max = 254): value is string =>
   typeof value === "string" && !!value.trim() && value.length <= max && !value.includes("\0");
 
-export function validateFaculty(value: unknown) {
-  if (!isRecord(value) || (value.kind !== "initial" && value.kind !== "expansion") ||
+export function validateFaculty(value: unknown, manual = false) {
+  if (!isRecord(value) || (manual && value.kind !== "initial") || (value.kind !== "initial" && value.kind !== "expansion") ||
       !text(value.edition) || !text(value.privacyVersion) || value.privacy !== true ||
       typeof value.unitAmount !== "number" || !Number.isSafeInteger(value.unitAmount) ||
       value.unitAmount < 1 || value.unitAmount > 2_147_483_647) return { error: "invalid_submission" };
-  if (!Array.isArray(value.roster) || value.roster.length < (value.kind === "initial" ? 4 : 1) ||
+  if (!Array.isArray(value.roster) || value.roster.length < (!manual && value.kind === "initial" ? 4 : 1) ||
       !value.roster.every(name => text(name))) return { error: "invalid_roster" };
   const base = { edition: value.edition, unitAmount: value.unitAmount, privacy: true,
     privacyVersion: value.privacyVersion, roster: value.roster.map(name => name.trim()) };
