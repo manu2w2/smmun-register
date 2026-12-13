@@ -25,6 +25,6 @@
 {#if section === "resumen"}
   <Overview {summary} />
 {:else}
-  <div class="pageheading"><h1>{title}</h1><p>{description}</p></div>
+  <div class="pageheading"><h1>{title}</h1>{#if description}<p>{description}</p>{/if}</div>
   {#key section + role}<Board {section} {role} />{/key}
 {/if}

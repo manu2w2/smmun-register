@@ -2,12 +2,13 @@
   import type { OverviewData } from "./staging-presentation";
   import { panelLink } from "./links";
 
-  let { summary, waitingLabel = "En lista de espera" }: { summary: OverviewData; waitingLabel?: string } = $props();
+  let { summary, unassigned = false }: { summary: OverviewData; unassigned?: boolean } = $props();
   const number = new Intl.NumberFormat("es-MX");
   const metrics = $derived([
     { name: "Pagos en revisión", value: summary.payments, link: panelLink("finanzas", { estado: "En revisión" }) },
     { name: "Propuestas por aprobar", value: summary.proposals, link: panelLink("asignaciones", { estado: "Pendiente de aprobación" }) },
-    { name: waitingLabel, value: summary.waiting, link: panelLink("espera") },
+    { name: unassigned ? "Registros sin plaza" : "En lista de espera", value: summary.waiting,
+      link: panelLink("espera"), showEligible: unassigned },
   ]);
 </script>
 
@@ -31,6 +32,22 @@
       </div>
     {/each}
     <a href={panelLink("configuracion")}>Ver configuración <span aria-hidden="true">→</span></a>
+  </section>
+
+  <section class="overview-followup">
+    <h2>Pendientes operativos</h2>
+    <div class="metrics">
+      {#each metrics as metric (metric.name)}
+        <a class="metric" href={metric.link}>
+          <span>{metric.name}</span>
+          <strong>{number.format(metric.value)}</strong>
+          <span class="metric-arrow" aria-hidden="true">→</span>
+          {#if metric.showEligible}
+            <small>{number.format(summary.pending)} {summary.pending === 1 ? "nuevo registro elegible" : "nuevos registros elegibles"} para el próximo lote</small>
+          {/if}
+        </a>
+      {/each}
+    </div>
   </section>
 
   <section class="card overview-occupancy">
@@ -57,19 +74,6 @@
   </section>
 </div>
 
-<section class="overview-followup">
-  <h2>Pendientes operativos</h2>
-  <div class="metrics">
-    {#each metrics as metric (metric.name)}
-      <a class="metric" href={metric.link}>
-        <span>{metric.name}</span>
-        <strong>{number.format(metric.value)}</strong>
-        <span class="metric-arrow" aria-hidden="true">→</span>
-      </a>
-    {/each}
-  </div>
-</section>
-
 <section class="card">
   <header>
     <div>
@@ -87,7 +91,7 @@
   </header>
   {#each summary.events as event (event.id)}
     <div class="line">
-      <div><strong>{event.action}</strong><small>{event.owner} · {event.actor}</small></div>
+      <div><strong>{event.action}</strong><small>{event.owner}{#if event.folio} · Folio {event.folio}{:else if event.actor} · {event.actor}{/if}</small></div>
       <time>{event.date}</time>
     </div>
   {:else}

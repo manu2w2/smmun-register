@@ -33,3 +33,12 @@ test("los acuses comparten folio y usan una clave de correo por operación", asy
   assert.equal(await sendReceipt(expansion, "test@example.invalid", "test", send), true);
   assert.deepEqual(keys, [expansion.key, expansion.key]);
 });
+
+test("el mínimo de un integrante solo se habilita para altas manuales", () => {
+  const data = { ...common, kind: "initial", contact, roster: ["Uno"], manual: true };
+  assert.equal(validateFaculty(data).error, "invalid_roster");
+  assert.equal(validateFaculty(data, true).data.roster.length, 1);
+  assert.equal(validateFaculty({ ...data, roster: [] }, true).error, "invalid_roster");
+  assert.ok(validateFaculty({ ...data, kind: "expansion", folio }, true).error);
+  assert.ok(validateFaculty({ ...data, privacy: false }, true).error);
+});

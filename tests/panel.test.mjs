@@ -12,7 +12,16 @@ import {
   seats,
   seatState,
 } from "../src/lib/panel/model.ts";
-import { pesosToCents, stagingTable, withPaymentOwners } from "../src/lib/panel/staging-presentation.ts";
+import { withActivityOwners, pesosToCents, stagingTable, tableCsv, withPaymentOwners } from "../src/lib/panel/staging-presentation.ts";
+import { sections } from "../src/lib/panel/navigation.ts";
+
+test("El menú mantiene los destinos de operación, consulta y administración", () => {
+  const destinations = new Map(sections.map(([id, , category]) => [id, category]));
+  assert.equal(destinations.size, sections.length);
+  assert.equal(destinations.get("espera"), "Operación");
+  assert.equal(destinations.get("auditoria"), "Consulta");
+  assert.equal(destinations.get("usuarios"), "Administración");
+});
 
 test("Las tarifas se escriben en pesos y se convierten exactamente a centavos", () => {
   for (const [input, cents] of [["250", 25000], ["250.50", 25050], ["0,01", 1], ["1.1", 110], ["21474836.47", 2147483647]]) {
@@ -55,6 +64,40 @@ test("los códigos pagados y los integrantes inscritos tienen conteos independie
   assert.equal(eligible.filter((r) => r.id === pair.id).length, 1);
 });
 
+test("Finanzas identifica el pago colectivo por delegación y exporta solo las filas seleccionadas", () => {
+  const base = { kind: "initial", status: "in_review", amount: 245050, people: 10 };
+  const payments = { participants: [], faculty: [
+    { ...base, folio: "pago-1", group: "grupo-2" },
+    { ...base, folio: "pago-2", group: "grupo-1" },
+  ] };
+  const enriched = withPaymentOwners(payments, [], [
+    { folio: "grupo-1", contact: { institution: "Otra institución" } },
+    { folio: "grupo-2", contact: { institution: 'Instituto "Sur"' } },
+  ]);
+  const { columns, rows } = stagingTable("finanzas", enriched);
+  assert.equal(rows[0].record.name, 'Instituto "Sur"');
+  assert.equal(rows[0].search, rows[0].record.name);
+  assert.equal(rows[0].amount, "$2,450.50");
+  assert.equal(rows[0].cells.length, columns.length);
+  assert.deepEqual(rows[0].tags, { estado: "En revisión", tipo: "Colectivo inicial" });
+  const csv = tableCsv(columns, [rows[0]]);
+  assert.ok(csv.includes('"pago-1","grupo-2"'));
+  assert.ok(csv.includes('"$2,450.50","Instituto ""Sur"""'));
+  assert.ok(!csv.includes("pago-2"));
+  assert.ok(!payments.faculty[0].ownerName);
+});
+
+test("La bandeja de elegibles distingue primera evaluación, revisión de pago y plaza asignada", () => {
+  const row = { people: ["Participante"], responsible: 0, status: "approved",
+    preferences: [{ committee: "CSNU", ids: ["a"] }], received: "2026-12-01T00:00:00Z" };
+  const { rows } = stagingTable("asignaciones", [
+    { ...row, folio: "nuevo" }, { ...row, folio: "revisado", checked: true },
+    { ...row, folio: "pendiente", status: "in_review" }, { ...row, folio: "cancelado", cancelled: true },
+    { ...row, folio: "asignado", representation: "a" }, { ...row, folio: "manual", preferences: [] },
+  ]);
+  assert.deepEqual(rows.filter(r => r.tags.cola === "Elegible").map(r => r.id), ["nuevo"]);
+});
+
 test("el lote excluye solicitudes sin preferencias, en espera o sin pago aprobado", () => {
   const manual = registrations.find((r) => !r.preferences.length);
   assert.equal(paymentFor(manual).state, "Aprobado");
@@ -86,4 +129,14 @@ test("la simulación de una liberación deja intacta la reserva original", () =>
   assert.equal(seatState(reserved), "Reservada");
   for (const s of seats)
     assert.ok(registrations.filter((r) => r.seat === s.id).length <= 1);
+});
+
+test("Actividad resuelve el folio de inscripción y el de la institución para pagos colectivos", () => {
+  const events = ["pareja", "pago", "grupo", ""].map(subject => ({ subject, actor: "operador" }));
+  const { events: activity } = withActivityOwners({ events },
+    [{ folio: "pareja", people: ["Participante", "Responsable"], responsible: 1 }],
+    [{ folio: "grupo", contact: { institution: "Escuela" }, requests: [{ id: "pago" }] }]);
+  assert.deepEqual(activity.map(({ owner, folio }) => [owner, folio]), [
+    ["Responsable", "pareja"], ["Escuela", "grupo"], ["Escuela", "grupo"], ["Configuración de la edición", undefined],
+  ]);
 });

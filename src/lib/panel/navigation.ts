@@ -1,14 +1,14 @@
 export const sections = [
-  ["resumen", "Resumen"],
-  ["registros", "Registros"],
-  ["delegaciones", "Delegaciones oficiales"],
-  ["finanzas", "Finanzas"],
-  ["asignaciones", "Asignaciones"],
-  ["espera", "Lista de espera"],
-  ["catalogo", "Catálogo"],
-  ["configuracion", "Configuración"],
-  ["usuarios", "Usuarios y permisos"],
-  ["auditoria", "Auditoría"],
+  ["resumen", "Resumen", "Operación"],
+  ["registros", "Registros", "Operación"],
+  ["delegaciones", "Delegaciones oficiales", "Operación"],
+  ["finanzas", "Finanzas", "Operación"],
+  ["asignaciones", "Asignaciones", "Operación"],
+  ["espera", "Lista de espera", "Operación"],
+  ["catalogo", "Catálogo", "Consulta"],
+  ["auditoria", "Auditoría", "Consulta"],
+  ["configuracion", "Configuración", "Administración"],
+  ["usuarios", "Usuarios y permisos", "Administración"],
 ] as const;
 export type Section = (typeof sections)[number][0];
 export const roles = [
