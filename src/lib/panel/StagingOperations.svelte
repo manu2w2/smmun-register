@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { enhance, type SubmitFunction } from "$app/forms";
-  import { invalidateAll } from "$app/navigation";
+  import { afterNavigate, invalidateAll } from "$app/navigation";
   import { page } from "$app/state";
   import Listing from "./Listing.svelte";
   import Overview from "./Overview.svelte";
@@ -9,7 +9,7 @@
   import {
     assignmentLabel, auditLabel, configRows, dateLabel, exportTable, money, paymentKind, paymentStatus,
     roleNames, stagingTable, titleFor, type AssignmentStatus, type Audit, type Catalog, type Config, type Group,
-    type OverviewSnapshot, type Payment, type Registration, type Staff,
+    type OverviewSnapshot, type PaymentLists, type Registration, type Staff,
   } from "./staging-presentation";
   import type { Section } from "./navigation";
 
@@ -24,7 +24,7 @@
   const summary = $derived((section === "resumen" ? snapshot : overview) as OverviewSnapshot | null);
   const optionNames = $derived(new Map(assignmentStatus?.options.map(({ id, committee, name }) => [id, committee + " · " + name])));
   const catalog = $derived(section === "catalogo" ? snapshot as Catalog : null);
-  const paymentLists = $derived(section === "finanzas" ? snapshot as { participants: Payment[]; faculty: Payment[] } : null);
+  const paymentLists = $derived(section === "finanzas" ? snapshot as PaymentLists : null);
   let dialog = $state<HTMLDialogElement>();
   let detail = $state("");
   let message = $state("");
@@ -32,9 +32,12 @@
   let refreshing = $state(false);
   const selected = $derived(table.rows.find(row => row.id === detail));
 
+  afterNavigate(() => {
+    const params = page.url.searchParams;
+    open(section === "registros" && params.has("alta") ? "manual" : params.get("folio") ?? "");
+  });
+
   onMount(() => {
-    detail = section === "registros" && page.url.searchParams.has("alta")
-      ? "manual" : page.url.searchParams.get("folio") ?? "";
     if (section !== "catalogo") return;
     const timer = setInterval(() => { if (!document.hidden) void refreshCatalog(); }, 60_000);
     return () => clearInterval(timer);

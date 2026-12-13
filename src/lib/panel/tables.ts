@@ -21,6 +21,7 @@ export type Row = {
   id: string;
   cells: string[];
   tags: Record<string, string>;
+  record?: { section: "registros" | "delegaciones"; folio: string; name?: string };
   search?: string;
   personCount?: number;
 };
@@ -100,11 +101,16 @@ export function tableFor(section: Section): Table {
   if (section === "finanzas")
     return table(
       ["Pago", "Expediente", "Concepto", "Personas", "Estado"],
-      payments.map((p) => ({
-        id: p.id,
-        cells: [p.id, p.owner, p.type, String(p.people), p.state],
-        tags: { estado: p.state, tipo: p.type },
-      })),
+      payments.map((p) => {
+        const name = registrations.find((r) => r.id === p.owner)?.members[0];
+        return {
+          id: p.id,
+          cells: [p.id, p.owner, p.type, String(p.people), p.state],
+          tags: { estado: p.state, tipo: p.type },
+          record: { section: groups.includes(p.owner) ? "delegaciones" : "registros", folio: p.owner, name },
+          search: name,
+        };
+      }),
       { estado: "Estado", tipo: "Concepto" },
     );
   if (section === "delegaciones")
