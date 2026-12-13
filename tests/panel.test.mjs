@@ -12,7 +12,16 @@ import {
   seats,
   seatState,
 } from "../src/lib/panel/model.ts";
-import { stagingTable, withPaymentOwners } from "../src/lib/panel/staging-presentation.ts";
+import { pesosToCents, stagingTable, withPaymentOwners } from "../src/lib/panel/staging-presentation.ts";
+
+test("Las tarifas se escriben en pesos y se convierten exactamente a centavos", () => {
+  for (const [input, cents] of [["250", 25000], ["250.50", 25050], ["0,01", 1], ["1.1", 110], ["21474836.47", 2147483647]]) {
+    assert.equal(pesosToCents(input), cents);
+  }
+  for (const invalid of ["", null, "0", "-1", "1.001", "1e3", "1,000.00", "21474836.48"]) {
+    assert.equal(pesosToCents(invalid), null);
+  }
+});
 
 test("Finanzas enlaza al responsable sin perder los folios de pago y expediente", () => {
   const base = { status: "in_review", amount: 200, receipt: true };

@@ -3,7 +3,7 @@ import { error, fail, redirect } from "@sveltejs/kit";
 import { manualPayload, stagingFunction } from "../../../lib/server/staging-panel";
 import { manualReceiptMaxBytes, manualReceiptSizeError } from "../../../lib/panel/manual-receipt";
 import { sections } from "../../../lib/panel/navigation";
-import { withPaymentOwners, type PaymentLists, type Registration } from "../../../lib/panel/staging-presentation";
+import { auditLabel, pesosToCents, withPaymentOwners, type PaymentLists, type Registration } from "../../../lib/panel/staging-presentation";
 import { checkStaff, isStagingPanel, requireStaff } from "../../../lib/server/panel-auth";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -34,7 +34,10 @@ export const load: PageServerLoad = async (event) => {
         section[0] === "finanzas" ? supabase.rpc("staging_panel_snapshot", { view_name: "registros" }) : null,
         needsCatalog ? Promise.resolve(supabase.rpc("staging_panel_assignment_status")).catch(() => null) : null,
         section[0] === "asignaciones" ? supabase.rpc("staging_panel_snapshot", { view_name: "resumen_presentacion" }) : null,
-        section[0] === "registros" ? stagingFunction(supabase, "delegation-registration/manual-status?people=" + people).catch(() => null) : null,
+        section[0] === "registros" ? Promise.all([1, 2].map(async count => {
+          const response = await stagingFunction(supabase, "delegation-registration/manual-status?people=" + count).catch(() => null);
+          return response?.ok ? response.json() : null;
+        })) : null,
       ]);
       live = result.data && Array.isArray(registrations?.data)
         ? withPaymentOwners(result.data as PaymentLists, registrations.data as Registration[])
@@ -42,7 +45,7 @@ export const load: PageServerLoad = async (event) => {
       assignments = status?.error ? null : status?.data ?? null;
       overview = summary?.data ?? null;
       liveError = Boolean(result.error || (section[0] === "asignaciones" && (!assignments || summary?.error)));
-      if (manualStatus?.ok) manualSettings = await manualStatus.json();
+      if (manualStatus?.some(Boolean)) manualSettings = manualStatus;
     }
   }
   return { section: section[0], title: section[1], role, demo, live, liveError, assignments, overview, manualSettings, people, requestId: crypto.randomUUID() };
@@ -108,19 +111,41 @@ export const actions: Actions = {
       if (download.origin !== PANEL_SUPABASE_URL) return fail(502, { message: "No se pudo abrir el comprobante." });
       redirect(303, download, { external: [PANEL_SUPABASE_URL] });
     }
+    if (operation === "correct_name") {
+      const index = form.get("person");
+      const given = form.get("given");
+      const family = form.get("family");
+      if ((index !== "0" && index !== "1") || typeof given !== "string" || !given.trim() ||
+          typeof family !== "string" || !family.trim()) {
+        return fail(400, { message: "Selecciona al participante y completa nombres y apellidos." });
+      }
+      const result = await supabase.rpc("staging_correct_name", {
+        registration: subject, person_index: Number(index), expected_name: form.get("previous"),
+        given_names: given.trim(), surnames: family.trim(),
+      });
+      if (result.error) return fail(400, { message: result.error.message === "stale_registration"
+        ? "El nombre cambió durante la edición. Vuelve a cargar el expediente y revisa los datos."
+        : "No se pudo corregir el nombre. Comprueba que el registro siga activo y que la corrección esté habilitada." });
+      return { message: "Nombre corregido en el expediente " + subject + "." };
+    }
+    const tariffs: Record<string, number> = {};
+    if (operation === "tariffs") {
+      for (const key of ["individual", "pair", "faculty"]) {
+        const amount = pesosToCents(form.get(key + "_mxn"));
+        if (amount === null) return fail(400, { message: "Escribe cada tarifa en pesos, mayor que cero y con hasta dos decimales." });
+        tariffs[key] = amount;
+      }
+    }
     const { data, error: dbError } = await supabase.rpc("staging_panel_action", {
       operation, subject,
       input: {
         ...input,
         ...(form.has("open") ? { open: form.get("open") === "true" } : {}),
-        ...(operation === "tariffs" ? {
-          individual: Number(form.get("individual")),
-          pair: Number(form.get("pair")),
-          faculty: Number(form.get("faculty")),
-        } : {}),
+        ...tariffs,
       },
     });
     if (dbError) return fail(400, { message: "La operación no pudo completarse. Revisa el estado y los datos del registro." });
-    return { message: "Operación guardada.", codes: data?.codes as { name: string; code: string }[] | undefined };
+    return { message: auditLabel(operation) + " · Guardado" + (subject ? " · " + subject : ""),
+      codes: data?.codes as { name: string; code: string }[] | undefined };
   },
 };

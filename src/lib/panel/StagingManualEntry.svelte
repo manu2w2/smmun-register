@@ -1,6 +1,7 @@
 <script lang="ts">
   import { enhance, type SubmitFunction } from "$app/forms";
-  import { experiences, fields, levels } from "../../../supabase/functions/delegation-registration/validation.ts";
+  import { untrack } from "svelte";
+  import { fields, levels } from "../../../supabase/functions/delegation-registration/validation.ts";
   import { manualReceiptMaxBytes, manualReceiptMaxMb, manualReceiptSizeError } from "./manual-receipt";
   type Status = {
     startsOn: string; amount: number | null; hasCapacity: boolean; open: boolean;
@@ -8,11 +9,25 @@
     medicalConsent: string; guardianConsent: string;
     options: { id: string; committee: string; name: string }[];
   };
-  let { settings, count, requestId, submit }: { settings: unknown; count: number; requestId: string; submit: SubmitFunction } = $props();
-  const status = $derived(settings as Status);
+  let { settings, count: initialCount, requestId, submit }: { settings: unknown; count: number; requestId: string; submit: SubmitFunction } = $props();
+  const modes = $derived(settings as (Status | null)[]);
+  let count = $state(untrack(() => modes[initialCount - 1] ? initialCount : modes[0] ? 1 : 2));
+  const status = $derived(modes[count - 1]!);
   const committees = $derived([...new Set(status.options.map(option => option.committee))]);
   let selected = $state<string[]>([]);
   let official = $state(false);
+  let responsible = $state(0);
+
+  function changeMode(select: HTMLSelectElement) {
+    const next = Number(select.value);
+    if (selected.some(Boolean) && !window.confirm("Cambiar de modalidad reinicia las preferencias. Se conservarán los datos de participantes. ¿Continuar?")) {
+      select.value = String(count);
+      return;
+    }
+    selected = [];
+    responsible = 0;
+    count = next;
+  }
 
   function checkReceiptSize(input: HTMLInputElement) {
     const size = input.files?.[0]?.size ?? 0;
@@ -24,14 +39,16 @@
 
 <div>
   <p>Usa datos ficticios para el alta manual.</p>
-  <form method="GET">
-    <input type="hidden" name="alta" value="1" />
+  <form method="POST" enctype="multipart/form-data" use:enhance={submit}
+    data-review={"¿Registrar la solicitud de " + count + (count === 1 ? " persona" : " personas") + (status.hasCapacity ? "? La asignación quedará pendiente." : " en lista de espera?")}>
+    <h3>1. Modalidad</h3>
     <label>Participantes
-      <select name="personas" value={count}><option value={1}>Individual</option><option value={2}>Codelegación</option></select>
+      <select value={count} onchange={e => changeMode(e.currentTarget)}>
+        <option value={1} disabled={!modes[0]}>Individual</option>
+        <option value={2} disabled={!modes[1]}>Codelegación</option>
+      </select>
     </label>
-    <button class="spark-button--secondary">Cargar modalidad</button>
-  </form>
-  <form method="POST" enctype="multipart/form-data" use:enhance={submit}>
+    {#if modes.includes(null)}<p role="status">No se pudo cargar una modalidad. Vuelve a intentar más tarde.</p>{/if}
     <input type="hidden" name="operation" value="manual" />
     <input type="hidden" name="requestId" value={requestId} />
     <input type="hidden" name="count" value={count} />
@@ -42,16 +59,17 @@
     <input type="hidden" name="privacyVersion" value={status.privacyVersion} />
     <input type="hidden" name="consentVersion" value={status.consentVersion} />
     <label><input type="checkbox" bind:checked={official} /> Delegación oficial</label>
+    <h3>2. Datos de participantes</h3>
     <div class="people">
-      {#each Array(count) as _, i}
-        <fieldset>
+      {#each [0,1] as i}
+        <fieldset hidden={i >= count} disabled={i >= count}>
           <legend>Participante {i + 1}</legend>
           {#each Object.entries(fields) as [field, label]}
             <label>{label}
-              {#if field === "level" || field === "experience"}
+              {#if field === "level"}
                 <select name={field + i} required>
                   <option value="">Elegir</option>
-                  {#each field === "level" ? levels : experiences as value}<option>{value}</option>{/each}
+                  {#each levels as value}<option>{value}</option>{/each}
                 </select>
               {:else}
                 <input name={field + i} required maxlength="1000"
@@ -60,23 +78,23 @@
             </label>
           {/each}
           <label>Otro nivel, si aplica <input name={"otherLevel" + i} maxlength="1000" /></label>
-          {#if official}<label>Código oficial <input name={"code" + i} required maxlength="128" /></label>{/if}
+          <div hidden={!official}><label>Código oficial <input name={"code" + i} required disabled={!official} maxlength="128" /></label></div>
         </fieldset>
       {/each}
     </div>
     <label>Responsable
-      <select name="responsible">{#each Array(count) as _, i}<option value={i}>Participante {i + 1}</option>{/each}</select>
+      <select name="responsible" bind:value={responsible}>{#each Array(count) as _, i}<option value={i}>Participante {i + 1}</option>{/each}</select>
     </label>
-    {#if !official && status.hasCapacity}
+    <div hidden={official || !status.hasCapacity}>
       <label>Comprobante ficticio
-        <input type="file" name="receipt" required accept="application/pdf,image/jpeg,image/png,image/webp"
+        <input type="file" name="receipt" required disabled={official || !status.hasCapacity} accept="application/pdf,image/jpeg,image/png,image/webp"
           aria-describedby="manual-receipt-limit" onchange={(event) => checkReceiptSize(event.currentTarget)} />
       </label>
       <p id="manual-receipt-limit">PDF, JPEG, PNG o WebP de hasta {manualReceiptMaxMb} MB.</p>
-    {/if}
+    </div>
     {#if !status.hasCapacity}<p>La solicitud entrará en lista de espera.</p>{/if}
     <fieldset>
-      <legend>Preferencias en orden</legend>
+      <legend>3. Preferencias en orden</legend>
       {#each committees.slice(0, 3) as _, i}
         <label>Comité {i + 1}
           <select name={"committee" + i} bind:value={selected[i]} required>
@@ -101,6 +119,7 @@
         {/if}
       {/each}
     </fieldset>
+    <h3>4. Revisión y consentimientos</h3>
     <label><input type="checkbox" name="rules" required /> Aceptación del reglamento registrada</label>
     <label><input type="checkbox" name="privacy" required /> Aceptación del aviso registrada</label>
     <label><input type="checkbox" name="accuracy" required /> Datos de prueba revisados</label>

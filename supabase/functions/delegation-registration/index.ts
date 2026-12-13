@@ -83,15 +83,19 @@ Deno.serve(async request => {
       fileHash = await hash(bytes);
     }
     const fingerprint = await hash(JSON.stringify([valid.data, digests, fileHash]));
+    const submission = {
+      ...valid.data,
+      participants: valid.data.participants.map(({ experience, ...person }) => person),
+    };
     const path = upload ? crypto.randomUUID() : null;
     if (path && upload && !(await storageRequest(path, "POST", upload)).ok) {
       return response({ error: "unavailable" }, 503);
     }
     const [row] = operatorId
       ? await sql`select delegation.staging_manual_submit(${operatorId}, ${key}, ${fingerprint}, ${path},
-        ${sql.json(valid.data)}::jsonb, ${sql.array(digests, 25)}::text[]) as result`
+        ${sql.json(submission)}::jsonb, ${sql.array(digests, 25)}::text[]) as result`
       : await sql`select delegation.submit(${edition}, ${key}, ${fingerprint}, ${path},
-      ${sql.json(valid.data)}::jsonb, ${sql.array(digests, 25)}::text[]) as result`;
+      ${sql.json(submission)}::jsonb, ${sql.array(digests, 25)}::text[]) as result`;
     const result = row.result;
     if (path && (result.error || result.replay)) {
       await storageRequest(path, "DELETE").catch(() => {});

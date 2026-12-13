@@ -87,7 +87,7 @@ function person(index) {
   const value = Object.fromEntries(Object.keys(fields).map(key => [key, "Prueba"]));
   return Object.assign(value, { firstName: "Staging " + run, lastName: String(index), birthDate: "2005-05-01",
     email: "delegacion@example.invalid", phone: "9991234567", emergencyPhone: "9997654321",
-    level: "Universidad/licenciatura", experience: "Ninguno" });
+    level: "Universidad/licenciatura" });
 }
 
 async function register(count, officialCodes, index) {
