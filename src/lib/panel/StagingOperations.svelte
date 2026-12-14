@@ -6,6 +6,7 @@
   import OfficialGroupForm from "./OfficialGroupForm.svelte";
   import RunHistory from "./RunHistory.svelte";
   import SettingsMenu from "./SettingsMenu.svelte";
+  import Finance from "./Finance.svelte";
   import Listing from "./Listing.svelte";
   import Overview from "./Overview.svelte";
   import StagingManualEntry from "./StagingManualEntry.svelte";
@@ -35,7 +36,6 @@
   const paymentLists = $derived(section === "finanzas" ? snapshot as PaymentLists : null);
   let dialog = $state<HTMLDialogElement>();
   let detail = $state("");
-  let viewingRecord = $state(false);
   let message = $state("");
   let recovery = $state("");
   let busy = $state(false);
@@ -55,6 +55,7 @@
 
   afterNavigate(() => {
     const params = page.url.searchParams;
+    if (section === "finanzas") { close(); return; }
     open(section === "registros" && params.has("alta") ? "manual" : params.get("folio") ?? "");
   });
 
@@ -71,8 +72,7 @@
     finally { refreshing = false; }
   }
 
-  function open(id: string, record = false) {
-    viewingRecord = record;
+  function open(id: string) {
     recovery = "";
     dirty = false;
     participant = 0;
@@ -189,13 +189,13 @@
 
 {#snippet groupInfo(group: Group)}
     <p>{group.contact.firstName} {group.contact.lastName} · Códigos utilizados: {group.codes_used}</p>
-    {#each group.requests ?? [] as request}
+    {#each group.requests ?? [] as request (request.id)}
       <p>{request.kind === "initial" ? "Alta" : "Ampliación"} · {paymentStatus[request.payment_status]} · {request.roster.join(", ")}</p>
     {/each}
 {/snippet}
 
 {#snippet listing()}
-  <Listing {section} title={titleFor[section]} {table} onSelect={open} onRecord={(id) => open(id, true)} csv
+  <Listing {section} title={titleFor[section]} {table} onSelect={open} csv
     onExport={(rows) => exportTable(section, table.columns, rows)}>
     {#snippet tools()}
       {#if section === "registros" && manualSettings}
@@ -216,6 +216,9 @@
       id: event.id, date: dateLabel(event.at), action: auditLabel(event.operation), owner: event.owner ?? "Expediente", folio: event.folio,
     })),
   }} />
+{:else if section === "finanzas" && paymentLists}
+  {@const receipts = new Set([...paymentLists.faculty, ...paymentLists.participants].filter(p => p.receipt).map(p => p.folio))}
+  <Finance {table} demo={false} canFinance hasReceipt={id => receipts.has(id)} onRecord={open} />
 {:else if section === "configuracion"}
   <SettingsMenu config={snapshot as Config} {table} onSelect={open} />
 {:else}
@@ -261,7 +264,7 @@
     {#if message}<p class="notice" role="alert">{message}</p>{/if}
     {#if busy}<p class="panel-loading" role="status">Procesando solicitud…</p>{/if}
     {#if payment}
-      <p class="subheading">{viewingRecord ? "Expediente" : "Pago"} · Folio {viewingRecord ? payment.group ?? payment.folio : payment.folio}</p>
+      <p class="subheading">Expediente · Folio {payment.group ?? payment.folio}</p>
     {/if}
     {#if section === "registros" && selected}
       {@const registration = (snapshot as Registration[]).find(r => r.folio === detail)}
@@ -282,7 +285,7 @@
                 }
                 participant = Number(select.value);
               }}>
-                {#each registration.people as name, index}<option value={index}>{name}</option>{/each}
+                {#each registration.people as name, index (index)}<option value={index}>{name}</option>{/each}
               </select>
             </label>
             {:else}
@@ -303,7 +306,7 @@
         </details>
       {/if}
     {/if}
-    {#if payment && viewingRecord}
+    {#if payment}
       {#if payment.registration}
         {@const row = payment.registration}
         <dl>
@@ -317,15 +320,11 @@
       {:else}
         <p role="status">El expediente no está disponible en este momento.</p>
       {/if}
-      <button type="button" onclick={() => { viewingRecord = false; dialog?.scrollTo(0, 0); }}>
-        {payment.status === "in_review" ? "Revisar pago" : "Ver pago"}
-      </button>
+      <button type="button" onclick={close}>Volver al pago</button>
     {:else if selected}
       <dl>
-        {#each table.columns.slice(1) as column, i}
-          {#if !payment || (column !== "Responsable o institución" && (column !== "Expediente" || payment.group))}
-            <dt>{column}</dt><dd>{selected.cells[i + 1]}</dd>
-          {/if}
+        {#each table.columns.slice(1) as column, i (column)}
+          <dt>{column}</dt><dd>{selected.cells[i + 1]}</dd>
         {/each}
       </dl>
     {/if}
@@ -342,32 +341,10 @@
         <input type="hidden" name="action" value="create" />
         <label>Usuario de prueba <input name="alias" pattern={/^[a-z][a-z0-9\-]{2,31}$/.source} required /></label>
         <label>Rol
-          <select name="role">{#each Object.entries(roleNames) as [id, name]}<option value={id}>{name}</option>{/each}</select>
+          <select name="role">{#each Object.entries(roleNames) as [id, name] (id)}<option value={id}>{name}</option>{/each}</select>
         </label>
         <button class="primary" disabled={busy}>Crear cuenta</button>
       </form>
-    {:else if section === "finanzas" && paymentLists}
-      {#if payment && !viewingRecord}
-        {@const kind = payment.group ? "faculty" : "participant"}
-        {#if payment.receipt}
-          <form method="POST">
-            <input type="hidden" name="operation" value="receipt" />
-            <input type="hidden" name="subject" value={payment.folio} />
-            <input type="hidden" name="kind" value={kind} />
-            <button>Descargar comprobante</button>
-          </form>
-        {/if}
-        {#if payment.status === "in_review"}
-          {@render action(kind + "_approve", "Aprobar pago", payment.folio, false, true,
-            "¿Acreditar " + money(payment.amount) + " para " + payment.people + (payment.people === 1 ? " persona? " : " personas? ") +
-            (payment.group ? "Se emitirán códigos para " + (payment.ownerName ?? "la delegación") + ". Cópialos al terminar. El ensayo no envía correos." : "La asignación seguirá siendo independiente del pago."))}
-          <p>Si registras una corrección, el pago seguirá en revisión. El ensayo no enviará un correo.</p>
-          {@render action(kind + "_correction", "Registrar corrección", payment.folio, true)}
-        {:else if payment.status === "approved"}
-          {@render action(kind + "_refund", "Registrar reembolso", payment.folio, true, false,
-            "¿Registrar la devolución de " + money(payment.amount) + "? Confirma que ya se realizó fuera del sistema." + (payment.group ? " Se invalidarán los códigos de este pago." : ""))}
-        {/if}
-      {/if}
     {:else if section === "configuracion"}
       {@const config = snapshot as Config}
       {@const setting = configRows(config).find(row => row.id === detail)}
@@ -382,7 +359,7 @@
         <form method="POST" use:enhance={submit} data-review="¿Guardar estos cambios en pesos mexicanos?">
           <input type="hidden" name="operation" value="tariffs" />
           <p>Escribe las tarifas en pesos mexicanos. Por ejemplo, 250.50. Se revisarán juntas antes de guardar.</p>
-          {#each Object.entries({ individual: config.delegations.individual_amount, pair: config.delegations.pair_amount, faculty: config.faculty.unit_amount }) as [key, amount]}
+          {#each Object.entries({ individual: config.delegations.individual_amount, pair: config.delegations.pair_amount, faculty: config.faculty.unit_amount }) as [key, amount] (key)}
             <label>{detailLabel[key]} (MXN)
               <input name={key + "_mxn"} inputmode="decimal" value={amount === null ? "" : (amount / 100).toFixed(2)} required />
             </label>
@@ -445,7 +422,7 @@
       {@const event = (snapshot as Audit[]).find(row => String(row.id) === detail)}
       {#if event?.detail && Object.keys(event.detail).length}
         <dl>
-          {#each Object.entries(event.detail) as [key, value]}
+          {#each Object.entries(event.detail) as [key, value] (key)}
             {#if detailLabel[key]}
               <dt>{detailLabel[key]}</dt>
               <dd>{typeof value === "boolean" ? (value ? "Sí" : "No") :

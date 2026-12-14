@@ -34,6 +34,12 @@ Mantén `dev` y CI con datos sintéticos. Para un staging alojado, usa credencia
 
 Si Windows rechaza los enlaces simbólicos del adaptador de Vercel, consulta `build:panel` en el check `verify` del commit revisado. Registra por separado las comprobaciones locales y las de CI.
 
+## Consultar códigos colectivos en staging
+
+Aplica la migración de Finanzas antes de habilitar esta versión en el ensayo. Cada aprobación nueva guarda la huella de validación y una copia cifrada por integrante en la misma transacción. La ficha consulta los códigos de ese pago y registra el acceso sin sus valores. Si aparece «Original no disponible», el código es anterior al cambio. Conserva su estado y no se vuelve a emitir.
+
+La migración genera una clave en Supabase Vault. Para rotarla, renombra el secreto activo mediante Vault y crea uno nuevo de alta entropía con el nombre `staging_finance_active` en una misma transacción. Conserva los secretos anteriores con sus UUID y verifica que se pueda leer un pago anterior y otro posterior a la rotación. Prueba la recuperación de Vault junto con la base en un entorno aislado. Una clave ausente debe impedir la operación afectada. No copies originales en registros ni exportaciones. El envío automático al faculty sigue pendiente.
+
 ## Operar la sincronización en staging
 
 1. Comprueba el nombre `smmun-staging` y la referencia `thospiqlsgtsxzkbpkux`. Revisa las migraciones aplicadas y despliega `catalog-read` después de incorporar `catalog.panel_snapshot()`. Usa el pooler de sesión o una conexión directa con TLS y un login dedicado por función. El login del sincronizador debe heredar solo `catalog_sync`. El lector debe poder asumir `catalog_viewer`. Ambos requieren `NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS`.
@@ -56,7 +62,7 @@ La disponibilidad sigue en PostgreSQL. La ejecución manual de esta fase usa el 
 
 ## Revisar registros y asignaciones
 
-En staging, Finanzas consulta los expedientes y revisa los pagos, códigos, reservas y asignaciones en las secciones correspondientes del panel. Para las operaciones y la descarga de comprobantes se requiere el permiso vigente de operador de staging. La descarga genera un enlace temporal al bucket privado. El alta manual acepta comprobantes de hasta **4 MB** para dejar margen al resto del formulario en Vercel.
+En staging, Finanzas consulta los expedientes y revisa los pagos, códigos, reservas y asignaciones en las secciones correspondientes del panel. Para las operaciones y la descarga de comprobantes se requiere el permiso vigente de operador de staging. La vista previa y la descarga pasan por el servidor del panel, que comprueba el folio y el acceso al bucket privado en cada solicitud. El alta manual acepta comprobantes de hasta **4 MB** para dejar margen al resto del formulario en Vercel.
 
 ## Apertura y recuperación
 

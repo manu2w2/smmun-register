@@ -13,6 +13,7 @@
     type Role,
     type Section,
   } from "./model";
+  import Finance from "./Finance.svelte";
   import Detail from "./Detail.svelte";
   import Listing from "./Listing.svelte";
   let { section, role }: { section: Section; role: Role } = $props();
@@ -26,10 +27,11 @@
     const params = page.url.searchParams;
     scenarioPayment = params.get("pago") || "";
     release = params.get("liberada") || "";
-    detail = params.get("folio") || "";
+    detail = section === "finanzas" ? "" : params.get("folio") || "";
   }
   onMount(syncDetail);
   afterNavigate(syncDetail);
+  const record = $derived(table.rows.find(row => row.id === detail)?.record);
   const denied = $derived(section === "usuarios" && financial(role));
   let exportRows = $state(0);
   const matrix = [
@@ -64,7 +66,13 @@
   </Listing>
 {/snippet}
 
-{#if denied}<section class="card">
+{#if section === "finanzas"}
+  <Finance {table} demo canFinance={financial(role)} hasReceipt={() => true} onRecord={(id) => detail = id} />
+  {#if record}
+    <Detail section={record.section} id={record.folio} {role} columns={tableFor(record.section).columns}
+      rows={0} close={() => detail = ""} />
+  {/if}
+{:else if denied}<section class="card">
     <h2>Acceso restringido</h2>
     <p>
       La administración de usuarios corresponde a Tecnología y Secretaría
@@ -87,7 +95,7 @@
       </header>
       <details>
         <summary>Ocupación e historial de ejecuciones</summary
-        >{#each committees as c}{@const o = occupancy(c)}
+        >{#each committees as c (c)}{@const o = occupancy(c)}
           <p>
             <strong>{c}</strong> · {o.free} libres · {o.reserved} reservadas · {o.occupied}
             ocupadas · {o.percent} % · {o.people} personas con plaza
@@ -121,11 +129,11 @@
         <table>
           <thead
             ><tr
-              ><th>Acción</th>{#each roles as r}<th>{r}</th>{/each}</tr
+              ><th>Acción</th>{#each roles as r (r)}<th>{r}</th>{/each}</tr
             ></thead
           ><tbody
-            >{#each matrix as m}<tr
-                ><td>{m[0]}</td>{#each roles as r}<td
+            >{#each matrix as m (m[0])}<tr
+                ><td>{m[0]}</td>{#each roles as r (r)}<td
                     >{(financial(r) ? m[2] : m[1]) ? "Sí" : "No"}</td
                   >{/each}</tr
               >{/each}</tbody

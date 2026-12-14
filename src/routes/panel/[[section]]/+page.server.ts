@@ -1,5 +1,4 @@
-import { PANEL_SUPABASE_URL } from "$app/env/private";
-import { error, fail, redirect } from "@sveltejs/kit";
+import { error, fail } from "@sveltejs/kit";
 import { officialGroupPayload, manualPayload, stagingFunction } from "../../../lib/server/staging-panel";
 import { manualReceiptMaxBytes, manualReceiptSizeError } from "../../../lib/panel/manual-receipt";
 import { sections } from "../../../lib/panel/navigation";
@@ -131,16 +130,10 @@ export const actions: Actions = {
       if (result.error) return fail(400, { message: "No fue posible ejecutar el lote." });
       return { message: `Lote guardado. ${result.data.placed} propuestas de ${result.data.examined} registros revisados.` };
     }
-    if (operation === "receipt") {
-      const { data: path, error: pathError } = await supabase.rpc("staging_panel_receipt_path", {
-        kind: form.get("kind"), folio: subject,
-      });
-      if (pathError || typeof path !== "string") return fail(404, { message: "El comprobante no está disponible." });
-      const result = await supabase.storage.from("delegation-receipts").createSignedUrl(path, 60, { download: true });
-      if (result.error) return fail(404, { message: "El comprobante no está disponible." });
-      const download = new URL(result.data.signedUrl);
-      if (download.origin !== PANEL_SUPABASE_URL) return fail(502, { message: "No se pudo abrir el comprobante." });
-      redirect(303, download, { external: [PANEL_SUPABASE_URL] });
+    if (operation === "faculty_codes") {
+      const { data, error: unavailable } = await supabase.rpc("staging_finance_codes", { payment_id: subject });
+      if (unavailable || !Array.isArray(data)) return fail(400, { message: "No se pudieron consultar los códigos." });
+      return { codes: data };
     }
     if (operation === "correct_name") {
       const index = form.get("person");
@@ -167,7 +160,7 @@ export const actions: Actions = {
         tariffs[key] = amount;
       }
     }
-    const { data, error: dbError } = await supabase.rpc("staging_panel_action", {
+    const { error: dbError } = await supabase.rpc("staging_panel_action", {
       operation, subject,
       input: {
         ...input,
@@ -176,7 +169,6 @@ export const actions: Actions = {
       },
     });
     if (dbError) return fail(400, { message: "La operación no pudo completarse. Revisa el estado y los datos del registro." });
-    return { message: auditLabel(operation) + " · Guardado" + (subject ? " · " + subject : ""),
-      codes: data?.codes as { name: string; code: string }[] | undefined };
+    return { message: auditLabel(operation) + " · Guardado" + (subject ? " · " + subject : "") };
   },
 };
