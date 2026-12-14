@@ -75,7 +75,7 @@
     class:good={["Aprobado", "Confirmada", "Libre", "Activa"].includes(value)}>{value}</span>
 {/snippet}
 
-<section class="card listing" aria-label={title}>
+<section class="card listing" class:assignment-list={section === "asignaciones"} aria-label={title}>
   <header>
     <small aria-live="polite">
       {rows.length}

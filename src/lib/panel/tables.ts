@@ -90,7 +90,7 @@ export function tableFor(section: Section): Table {
         };
       }),
       section === "asignaciones"
-        ? { estado: "Asignación", cola: "Cola", modalidad: "Modalidad" }
+        ? { modalidad: "Modalidad", cola: "Cola", estado: "Asignación" }
         : section === "registros"
           ? {
               estado: "Estado",

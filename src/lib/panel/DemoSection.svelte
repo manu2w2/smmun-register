@@ -14,17 +14,16 @@
   import Overview from "./Overview.svelte";
   import Board from "./Board.svelte";
 
-  let { section, role, title, description }: {
+  let { section, role, title }: {
     section: Section;
     role: Role;
     title: string;
-    description: string;
   } = $props();
 </script>
 
 {#if section === "resumen"}
   <Overview {summary} />
 {:else}
-  {#if section !== "finanzas"}<div class="pageheading"><h1>{title}</h1>{#if description}<p>{description}</p>{/if}</div>{/if}
+  {#if section !== "finanzas"}<div class="pageheading"><h1>{title}</h1></div>{/if}
   {#key section + role}<Board {section} {role} />{/key}
 {/if}
