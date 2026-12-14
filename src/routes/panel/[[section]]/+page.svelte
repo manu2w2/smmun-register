@@ -103,15 +103,10 @@
           <button onclick={() => location.reload()}>Volver a intentar</button>
         {/await}
       {:else if data.live || data.liveError}
-        {#if data.section !== "resumen" || data.liveError}
+        {#if (data.section !== "resumen" && data.section !== "finanzas") || data.liveError}
           <div class="pageheading"><h1>{data.title}</h1>{#if descriptions[data.section]}<p>{descriptions[data.section]}</p>{/if}</div>
         {/if}
         {#if form?.message}<p class="notice" role="status">{form.message}</p>{/if}
-        {#if form?.codes?.length}
-          <h2>Códigos para este pago</h2>
-          <p>Cópialos ahora para el ensayo. Se muestran una vez.</p>
-          <ul>{#each form.codes as item}<li>{item.name} · <code>{item.code}</code></li>{/each}</ul>
-        {/if}
         {#if form?.credentials}
           <p>Cuenta y contraseña temporal. Se muestran una vez.</p>
           <p><code>{form.credentials.email}</code> · <code>{form.credentials.password}</code></p>

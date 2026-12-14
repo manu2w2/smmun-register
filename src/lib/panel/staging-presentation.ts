@@ -51,6 +51,7 @@ export const paymentStatus: Record<string, string> = { approved: "Aprobado", in_
 const auditActions: Record<string, string> = {
   correct_name: "Corrección de nombre", manual_faculty: "Alta de delegación oficial",
   delegation_open: "Recepción de delegaciones", faculty_open: "Recepción de faculty", tariffs: "Cambio de tarifas",
+  faculty_codes: "Consulta de códigos colectivos",
   faculty_approve: "Aprobación de pago colectivo", participant_approve: "Aprobación de pago",
   faculty_correction: "Corrección de comprobante colectivo", participant_correction: "Corrección de comprobante",
   faculty_refund: "Reembolso colectivo", participant_refund: "Reembolso", faculty_cancel: "Cancelación de DO",
@@ -209,11 +210,11 @@ export function tableCsv(columns: string[], rows: Row[]) {
     }).join(",")).join("\r\n");
 }
 
-export function exportTable(section: Section, columns: string[], rows: Row[]) {
+export function exportTable(section: Section, columns: string[], rows: Row[], demo = false) {
   const url = URL.createObjectURL(new Blob(["\ufeff" + tableCsv(columns, rows)], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = "smmun-staging-" + section + ".csv";
+  link.download = (demo ? "smmun-demo-" : "smmun-staging-") + section + ".csv";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }

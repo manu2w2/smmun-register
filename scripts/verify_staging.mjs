@@ -78,8 +78,14 @@ const collective = finance.faculty.filter(row => row.group === group.folio);
 assert.equal(collective.length, 2);
 const codes = [];
 for (const row of collective) {
-  codes.push(...(await action("faculty_approve", row.folio)).codes.map(item => item.code));
-  assert.deepEqual((await action("faculty_approve", row.folio)).codes, []);
+  const issued = (await action("faculty_approve", row.folio)).codes;
+  codes.push(...issued.map(item => item.code));
+  assert.equal((await action("faculty_approve", row.folio)).codes.length, 0);
+  await rpc("staging_finance_codes", { payment_id: row.folio }, false);
+  const saved = await rpc("staging_finance_codes", { payment_id: row.folio });
+  assert.equal(saved.length, issued.length);
+  assert.ok(issued.every(item => saved.some(entry => entry.name === item.name &&
+    entry.code === item.code && entry.status === "Disponible")), "Consulta de códigos por pago");
 }
 assert.equal(codes.length, 5);
 
@@ -113,6 +119,10 @@ const individual = await register(1, [], 1);
 const pair = await register(2, [], 2);
 const collectiveIndividual = await register(1, [codes[0]], 4);
 const collectivePair = await register(2, codes.slice(1, 3), 5);
+for (const row of collective) {
+  const saved = await rpc("staging_finance_codes", { payment_id: row.folio });
+  assert.ok(saved.every(item => item.status === (codes.slice(0, 3).includes(item.code) ? "Utilizado" : "Disponible")));
+}
 const invalid = await submit(delegations, collectivePair.payload, { receipt: false, expected: 422 });
 assert.equal(invalid.error, "invalid_codes");
 await action("reserve", individual.folio, { representation: individual.preferences[0].ids[0] });

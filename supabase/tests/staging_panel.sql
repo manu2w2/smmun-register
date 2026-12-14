@@ -129,8 +129,39 @@ begin
     select id into strict request_id from faculty.requests where manual_actor=staff and people=1
         and expected_amount=10000 and payment_status='in_review';
     if exists(select from delegation.official_codes where faculty_request_id=request_id) then raise exception 'Emisión prematura'; end if;
+    -- A missing active key must roll back both issuance and the payment.
+    begin
+        update vault.secrets set name='test_archived_finance_key' where name='staging_finance_active';
+        perform public.staging_panel_action('faculty_approve', request_id::text);
+        raise exception 'Aprobación sin clave';
+    exception when no_data_found then null; end;
+    if exists(select from delegation.official_codes where faculty_request_id=request_id)
+        or not exists(select from faculty.requests where id=request_id and payment_status='in_review')
+        then raise exception 'Aprobación parcial'; end if;
+    set local role authenticated;
     result := public.staging_panel_action('faculty_approve', request_id::text);
     if jsonb_array_length(result->'codes')<>1 then raise exception 'Códigos incorrectos'; end if;
+    if (public.staging_panel_action('faculty_approve',request_id::text)->'codes') <> '[]'::jsonb
+        or public.staging_finance_codes(request_id)->0->>'code' is distinct from result->'codes'->0->>'code'
+        or public.staging_finance_codes(request_id)->0->>'status' is distinct from 'Disponible'
+        then raise exception 'Consulta o reintento incorrecto'; end if;
+    reset role;
+    if not exists(select from delegation.panel_audit where actor=staff and operation='faculty_codes'
+        and subject=request_id::text and detail='{}') then raise exception 'Falta auditoría'; end if;
+    begin
+        perform set_config('request.jwt.claim.sub',gen_random_uuid()::text,true);
+        perform public.staging_finance_codes(request_id);
+        raise exception 'Consulta sin permiso';
+    exception when insufficient_privilege then null; end;
+    -- Simulate an older payment without a recoverable value.
+    update delegation.official_codes set sealed_code=null, sealing_key=null where faculty_request_id=request_id;
+    if public.staging_finance_codes(request_id)->0->>'code' is not null or not exists(
+        select from delegation.official_codes where faculty_request_id=request_id and not revoked
+        and digest=encode(sha256(convert_to(result->'codes'->0->>'code','UTF8')),'hex'))
+        then raise exception 'Se alteró el código histórico'; end if;
+    perform public.staging_panel_action('faculty_refund',request_id::text,'{"reason":"Ensayo"}');
+    if public.staging_finance_codes(request_id)->0->>'status' is distinct from 'Revocado'
+        then raise exception 'No se reflejó la revocación'; end if;
 end;
 $test$;
 
