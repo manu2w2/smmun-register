@@ -160,7 +160,7 @@ export function stagingTable(section: Section, data: unknown): Table {
           };
         }),
         section === "registros" ? { estado: "Estado", modalidad: "Modalidad", grupo: "Pertenencia", actividad: "Inscripción" }
-          : section === "asignaciones" ? { estado: "Asignación", cola: "Cola", modalidad: "Modalidad" }
+          : section === "asignaciones" ? { modalidad: "Modalidad", cola: "Cola", estado: "Asignación" }
             : { modalidad: "Modalidad", grupo: "Pertenencia" });
     }
     case "delegaciones":

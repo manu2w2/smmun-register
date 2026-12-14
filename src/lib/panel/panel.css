@@ -626,6 +626,39 @@
 .console .listing .textbtn {
   min-height: 36px;
 }
+@container application (width > 980px) {
+  .console .assignment-list {
+    --folio-width: 19%;
+    --owner-width: 25%;
+    --modality-width: 18%;
+    --payment-width: 17%;
+  }
+  .console .assignment-list .filters {
+    display: grid;
+    grid-template-columns: var(--folio-width) var(--owner-width) var(--modality-width) var(--payment-width) minmax(0, 1fr);
+    gap: 4px 0;
+    padding-inline: 0;
+  }
+  .console .assignment-list .filters label {
+    max-width: none;
+    margin-inline: 14px;
+  }
+  .console .assignment-list .filters label:first-child {
+    grid-column: span 2;
+  }
+  .console .assignment-list .reset-filters {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin-inline-start: 14px;
+  }
+  .console .assignment-list table {
+    table-layout: fixed;
+  }
+  .console .assignment-list th:nth-child(1) { width: var(--folio-width); }
+  .console .assignment-list th:nth-child(2) { width: var(--owner-width); }
+  .console .assignment-list th:nth-child(3) { width: var(--modality-width); }
+  .console .assignment-list th:nth-child(4) { width: var(--payment-width); }
+}
 @container application (max-width: 1080px) {
   .console {
     grid-template-columns: 205px minmax(0, 1fr);

@@ -29,7 +29,7 @@
     <label>Cargo<input name="position" required maxlength="254" /></label>
     <h3>Integrantes y pago</h3>
     <label>Un nombre completo por línea
-      <textarea name="roster" rows="4" required placeholder="Puedes registrar desde una persona." bind:value={roster}></textarea>
+      <textarea name="roster" rows="4" required placeholder="No hay mínimo." bind:value={roster}></textarea>
     </label>
     <div class="line" aria-live="polite">
       <span>{count} × {money(settings.unit_amount)}</span>

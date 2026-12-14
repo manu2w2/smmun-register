@@ -33,17 +33,6 @@
     usuarios: "M12 4a4 4 0 1 0 .1 0 M4 21v-2a8 8 0 0 1 16 0v2",
     auditoria: "M4 5h16v15H4z M8 9h8 M8 13h6",
   };
-  const descriptions: Record<string, string> = {
-
-    delegaciones: "Instituciones, pagos colectivos y avance de inscripción.",
-    finanzas: "Comprobantes, correcciones y pagos de la edición.",
-
-
-    catalogo: "Representaciones y disponibilidad por comité.",
-    configuracion: "Recepción, tarifas y documentos de Our Spark.",
-    usuarios: "Personal autorizado y permisos por rol.",
-    auditoria: "Trazabilidad de las operaciones del comité organizador.",
-  };
 </script>
 
 <svelte:head><title>{data.title} · Panel SMMUN 2027</title></svelte:head>
@@ -97,14 +86,14 @@
         {#await import("../../../lib/panel/DemoSection.svelte")}
           <p class="panel-loading" role="status">Cargando {data.title}…</p>
         {:then { default: DemoSection }}
-          <DemoSection section={data.section} {role} title={data.title} description={descriptions[data.section]} />
+          <DemoSection section={data.section} {role} title={data.title} />
         {:catch}
           <p role="alert">No se pudo cargar esta sección.</p>
           <button onclick={() => location.reload()}>Volver a intentar</button>
         {/await}
       {:else if data.live || data.liveError}
         {#if (data.section !== "resumen" && data.section !== "finanzas") || data.liveError}
-          <div class="pageheading"><h1>{data.title}</h1>{#if descriptions[data.section]}<p>{descriptions[data.section]}</p>{/if}</div>
+          <div class="pageheading"><h1>{data.title}</h1></div>
         {/if}
         {#if form?.message}<p class="notice" role="status">{form.message}</p>{/if}
         {#if form?.credentials}
@@ -123,7 +112,6 @@
       {:else}
         <div class="pageheading"><h1>{data.title}</h1>
           {#if data.section === "resumen"}
-            <p>Consulta las representaciones y su disponibilidad para la edición.</p>
             <a href={panelLink("catalogo")}>Abrir catálogo</a>
           {:else}<p>Esta sección está pendiente de habilitación.</p>{/if}
         </div>
