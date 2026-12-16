@@ -50,7 +50,7 @@
   <Listing
     {section}
     title={{
-      registros: "Expedientes", delegaciones: "Grupos institucionales", finanzas: "Revisión de pagos",
+      registros: "Expedientes", delegaciones: "Grupos institucionales", finanzas: "Revisión de pagos", emergencias: "Emergencias",
       asignaciones: "Bandeja de asignaciones", espera: "Orden de inscripción", catalogo: "Representaciones",
       configuracion: "Controles de la edición", usuarios: "Equipo organizador", auditoria: "Historial de cambios", resumen: "",
     }[section]}

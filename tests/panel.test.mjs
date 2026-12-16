@@ -14,6 +14,20 @@ import {
 } from "../src/lib/panel/model.ts";
 import { withActivityOwners, pesosToCents, stagingTable, tableCsv, withPaymentOwners } from "../src/lib/panel/staging-presentation.ts";
 import { sections } from "../src/lib/panel/navigation.ts";
+import { committeeFilterValue, emergencyCell, filterEmergencyRows } from "../src/lib/panel/emergency-report.ts";
+import { emergencyWorkbook } from "../src/lib/server/emergency-workbook.ts";
+import { demoEmergencyRows } from "../src/lib/server/emergency-report-demo.ts";
+
+test("Emergencias combina filtros y mantiene identificables los registros sin comité", async () => {
+  const [alma, leo, ines] = demoEmergencyRows;
+  const rows = [alma, leo, ines, { ...ines, committee: "CSNU" }];
+  assert.deepEqual(filterEmergencyRows(rows, committeeFilterValue("CSNU"), "Instituto Norte"), [alma, leo]);
+  assert.deepEqual(filterEmergencyRows(rows, committeeFilterValue(null), ""), [ines]);
+  assert.deepEqual(filterEmergencyRows(rows, committeeFilterValue(null), "Instituto Norte"), []);
+  assert.equal(emergencyCell(ines, "committee"), "Sin comité asignado");
+  const workbook = await emergencyWorkbook([ines]);
+  assert.equal(workbook.readUInt32LE(0), 0x04034b50);
+});
 
 test("El menú mantiene los destinos de operación, consulta y administración", () => {
   const destinations = new Map(sections.map(([id, , category]) => [id, category]));

@@ -41,7 +41,7 @@ export type OverviewData = { people: number; payments: number; proposals: number
 export type OverviewSnapshot = Omit<OverviewData, "events"> & { events: Audit[] };
 
 export const titleFor = {
-  registros: "Expedientes", delegaciones: "Grupos institucionales", finanzas: "Revisión de pagos",
+  registros: "Expedientes", delegaciones: "Grupos institucionales", finanzas: "Revisión de pagos", emergencias: "Emergencias",
   asignaciones: "Bandeja de asignaciones", espera: "Orden de inscripción", catalogo: "Representaciones",
   configuracion: "Controles de la edición", usuarios: "Equipo organizador", auditoria: "Historial de cambios", resumen: "",
 };

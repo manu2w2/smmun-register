@@ -5,6 +5,7 @@
   import { sections, roles, type Role } from "../../../lib/panel/navigation";
   import { panelLink } from "../../../lib/panel/links";
   import Catalog from "../../../lib/panel/Catalog.svelte";
+  import EmergencyReport from "../../../lib/panel/EmergencyReport.svelte";
   import BrandLogo from "../../../lib/brand/BrandLogo.svelte";
 
   import "../../../lib/panel/panel.css";
@@ -26,6 +27,7 @@
     registros: "M5 4h14v16H5z M8 9h8 M8 13h8",
     delegaciones: "M3 9l9-6 9 6 M4 10h16 M6 10v9 M12 10v9 M18 10v9 M3 20h18",
     finanzas: "M3 6h18v13H3z M3 10h18 M6 15h4",
+    emergencias: "M3 5h18v14H3z M9 12h6 M12 9v6",
     asignaciones: "M4 5h6v5H4z M14 14h6v5h-6z M7 10v6h7",
     espera: "M12 3a9 9 0 1 0 .1 0 M12 7v5l3 2",
     catalogo: "M3 5l9-2 9 2v14l-9 2-9-2z M12 3v18",
@@ -54,6 +56,7 @@
         {#if sections[i - 1]?.[2] !== group}<p class="navgroup">{group}</p>{/if}
         <a
           href={panelLink(slug)}
+          data-sveltekit-preload-data={slug === "emergencias" ? "false" : undefined}
           aria-current={data.section === slug ? "page" : undefined}
           onclick={() => (menu = false)}
           ><svg aria-hidden="true" viewBox="0 0 24 24"
@@ -67,7 +70,7 @@
     <div class="top">
       <div class="edition">
         <span class="kicker">Our Spark · 2027</span>
-        {#if data.demo || data.live || data.liveError}
+        {#if data.demo || data.live || data.liveError || data.emergencyReport?.staging}
           <small class="edition-status">{data.demo ? "Datos ficticios" : "Edición de prueba"}</small>
         {/if}
       </div>
@@ -82,7 +85,9 @@
       {/if}
     </div>
     <main id="contenido" tabindex="-1">
-      {#if import.meta.env.DEV && data.demo}
+      {#if data.emergencyReport}
+        <EmergencyReport rows={data.emergencyReport.rows} />
+      {:else if import.meta.env.DEV && data.demo}
         {#await import("../../../lib/panel/DemoSection.svelte")}
           <p class="panel-loading" role="status">Cargando {data.title}…</p>
         {:then { default: DemoSection }}

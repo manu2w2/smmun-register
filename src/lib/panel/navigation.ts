@@ -3,6 +3,7 @@ export const sections = [
   ["registros", "Registros", "Operación"],
   ["delegaciones", "Delegaciones oficiales", "Operación"],
   ["finanzas", "Finanzas", "Operación"],
+  ["emergencias", "Emergencias", "Operación"],
   ["asignaciones", "Asignaciones", "Operación"],
   ["espera", "Lista de espera", "Operación"],
   ["catalogo", "Catálogo", "Consulta"],
