@@ -4,6 +4,7 @@ import { manualReceiptMaxBytes, manualReceiptSizeError } from "../../../lib/pane
 import { sections } from "../../../lib/panel/navigation";
 import { auditLabel, pesosToCents, withPaymentOwners, withActivityOwners, type OverviewSnapshot, type Config, type Group, type PaymentLists, type Registration } from "../../../lib/panel/staging-presentation";
 import { checkStaff, isStagingPanel, requireStaff } from "../../../lib/server/panel-auth";
+import { readEmergencyReport } from "../../../lib/server/emergency-report";
 import type { Actions, PageServerLoad } from "./$types";
 
 const liveSections = new Set(["resumen", "registros", "delegaciones", "finanzas", "asignaciones", "espera", "configuracion", "auditoria", "usuarios", "catalogo"]);
@@ -11,9 +12,10 @@ const liveSections = new Set(["resumen", "registros", "delegaciones", "finanzas"
 export const load: PageServerLoad = async (event) => {
   const demo = import.meta.env.DEV && !import.meta.env.PANEL_HOSTED;
   if (!demo && !import.meta.env.PANEL_HOSTED) error(404, "Panel no disponible.");
-  const role = demo ? null : await requireStaff(event);
   const section = sections.find(([id]) => id === (event.params.section ?? "resumen"));
   if (!section || event.params.section === "resumen") error(404, "Sección desconocida");
+  const emergencyReport = section[0] === "emergencias" ? await readEmergencyReport(event) : null;
+  const role = emergencyReport ? emergencyReport.role : demo ? null : await requireStaff(event);
   let live: unknown = null;
   let liveError = false;
   let assignments: unknown = null;
@@ -57,7 +59,8 @@ export const load: PageServerLoad = async (event) => {
       } else if (manualStatus?.data) manualSettings = (manualStatus.data as Config).faculty;
     }
   }
-  return { section: section[0], title: section[1], role, demo, live, liveError, assignments, overview, manualSettings, people, requestId: crypto.randomUUID() };
+  return { section: section[0], title: section[1], role, demo, live, liveError, assignments, overview, manualSettings, people,
+    emergencyReport, requestId: crypto.randomUUID() };
 };
 
 export const actions: Actions = {

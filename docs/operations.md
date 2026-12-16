@@ -62,6 +62,8 @@ La disponibilidad sigue en PostgreSQL. La ejecución manual de esta fase usa el 
 
 ## Revisar registros y asignaciones
 
+El reporte **Emergencias** requiere la migración `panel_emergency_report`. En el proyecto oficial, configura `PANEL_DELEGATION_EDITION` con el mismo identificador que `DELEGATION_EDITION` en la función de registro. El panel del ensayo usa `staging-2027` y la demo local usa datos ficticios. Todas las cuentas internas activas del panel pueden consultar el reporte y descargar un Excel con los filtros aplicados.
+
 En staging, Finanzas consulta los expedientes y revisa los pagos, códigos, reservas y asignaciones en las secciones correspondientes del panel. Para las operaciones y la descarga de comprobantes se requiere el permiso vigente de operador de staging. La vista previa y la descarga pasan por el servidor del panel, que comprueba el folio y el acceso al bucket privado en cada solicitud. El alta manual acepta comprobantes de hasta **4 MB** para dejar margen al resto del formulario en Vercel.
 
 ## Apertura y recuperación
