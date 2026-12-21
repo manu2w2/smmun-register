@@ -5,6 +5,7 @@
   import { sections, roles, type Role } from "../../../lib/panel/navigation";
   import { panelLink } from "../../../lib/panel/links";
   import Catalog from "../../../lib/panel/Catalog.svelte";
+  import ResendCodes from "../../../lib/panel/ResendCodes.svelte";
   import EmergencyReport from "../../../lib/panel/EmergencyReport.svelte";
   import BrandLogo from "../../../lib/brand/BrandLogo.svelte";
 
@@ -56,6 +57,7 @@
         {#if sections[i - 1]?.[2] !== group}<p class="navgroup">{group}</p>{/if}
         <a
           href={panelLink(slug)}
+          data-sveltekit-reload={data.demo ? "false" : "true"}
           data-sveltekit-preload-data={slug === "emergencias" ? "false" : undefined}
           aria-current={data.section === slug ? "page" : undefined}
           onclick={() => (menu = false)}
@@ -111,9 +113,12 @@
             <button type="button" onclick={() => invalidateAll()}>Reintentar consulta</button>
           </section>
         {:else}<StagingOperations section={data.section} snapshot={data.live} assignments={data.assignments}
-          overview={data.overview} manualSettings={data.manualSettings} people={data.people} requestId={data.requestId} />{/if}
+          manualSettings={data.manualSettings} people={data.people} requestId={data.requestId} />{/if}
       {:else if data.section === "catalogo"}
         <Catalog sharedSession />
+      {:else if data.section === "finanzas" && data.role === "Finanzas"}
+        <div class="pageheading"><h1>{data.title}</h1></div>
+        <section class="card"><ResendCodes /></section>
       {:else}
         <div class="pageheading"><h1>{data.title}</h1>
           {#if data.section === "resumen"}

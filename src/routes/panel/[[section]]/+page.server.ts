@@ -19,7 +19,6 @@ export const load: PageServerLoad = async (event) => {
   let live: unknown = null;
   let liveError = false;
   let assignments: unknown = null;
-  let overview: unknown = null;
   let manualSettings: unknown = null;
   const people = event.url.searchParams.get("personas") === "2" ? 2 : 1;
   if (!demo && role === "Finanzas" && isStagingPanel() && liveSections.has(section[0])) {
@@ -29,21 +28,21 @@ export const load: PageServerLoad = async (event) => {
       live = users?.ok ? await users.json() : null;
       liveError = !users?.ok;
     } else {
-      const needsCatalog = ["registros", "espera", "asignaciones", "finanzas"].includes(section[0]);
+      const needsCatalog = ["registros", "espera", "finanzas"].includes(section[0]);
       const needsNames = section[0] === "finanzas" || section[0] === "resumen";
-      const [result, registrations, groups, status, summary, manualStatus] = await Promise.all([
+      const [result, registrations, groups, status, manualStatus] = await Promise.all([
+        section[0] === "asignaciones" ? supabase.rpc("staging_assignment_desk") :
         supabase.rpc("staging_panel_snapshot", { view_name: section[0] === "resumen" ? "resumen_presentacion" : section[0] }),
         needsNames ? supabase.rpc("staging_panel_snapshot", { view_name: "registros" }) : null,
         needsNames ? supabase.rpc("staging_panel_snapshot", { view_name: "delegaciones" }) : null,
         needsCatalog ? Promise.resolve(supabase.rpc("staging_panel_assignment_status")).catch(() => null) : null,
-        section[0] === "asignaciones" ? supabase.rpc("staging_panel_snapshot", { view_name: "resumen_presentacion" }) : null,
         section[0] === "delegaciones" ? supabase.rpc("staging_panel_snapshot", { view_name: "configuracion" }) :
         section[0] === "registros" ? Promise.all([1, 2].map(async count => {
           const response = await stagingFunction(supabase, "delegation-registration/manual-status?people=" + count).catch(() => null);
           return response?.ok ? response.json() : null;
         })) : null,
       ]);
-      live = result.data;
+      live = section[0] === "asignaciones" ? result.data?.rows : result.data;
       if (live && needsNames) {
         const records = (registrations?.data ?? []) as Registration[];
         const institutions = (groups?.data ?? []) as Group[];
@@ -51,28 +50,62 @@ export const load: PageServerLoad = async (event) => {
           ? withPaymentOwners(live as PaymentLists, records, institutions)
           : withActivityOwners(live as OverviewSnapshot, records, institutions);
       }
-      assignments = status?.error ? null : status?.data ?? null;
-      overview = summary?.data ?? null;
-      liveError = Boolean(result.error || (section[0] === "asignaciones" && (!assignments || summary?.error)));
+      assignments = section[0] === "asignaciones" ? result.data : status?.error ? null : status?.data ?? null;
+      liveError = Boolean(result.error || (section[0] === "asignaciones" && !Array.isArray(live)));
       if (Array.isArray(manualStatus)) {
         if (manualStatus.some(Boolean)) manualSettings = manualStatus;
       } else if (manualStatus?.data) manualSettings = (manualStatus.data as Config).faculty;
     }
   }
-  return { section: section[0], title: section[1], role, demo, live, liveError, assignments, overview, manualSettings, people,
+  return { section: section[0], title: section[1], role, demo, live, liveError, assignments, manualSettings, people,
     emergencyReport, requestId: crypto.randomUUID() };
 };
 
 export const actions: Actions = {
   default: async (event) => {
-    if (!import.meta.env.PANEL_HOSTED || !isStagingPanel()) error(404);
+    if (!import.meta.env.PANEL_HOSTED) error(404);
     const role = await requireStaff(event);
     if (role !== "Finanzas") error(403);
     const form = await event.request.formData();
     const operation = form.get("operation");
+    if ((operation === "faculty_resend" || operation === "faculty_overview" || operation === "faculty_copy")
+        && event.params.section === "finanzas") {
+      const { supabase } = await checkStaff(event);
+      const payment = isStagingPanel() && form.has("payment");
+      const reference = form.get(payment ? "payment" : "folio");
+      const requestId = form.get("requestId");
+      const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+      if (typeof reference !== "string" || !uuid.test(reference.trim())) {
+        return fail(400, { message: "Comprueba el folio del grupo." });
+      }
+      const target = { reference: reference.trim(), by_payment: payment };
+      if (operation === "faculty_overview") {
+        const { data, error: unavailable } = await supabase.rpc("faculty_mail_overview", target);
+        if (unavailable || !data) return fail(400, { message: "No se pudo consultar el grupo. Revisa el folio." });
+        return { overview: data };
+      }
+      if (operation === "faculty_copy") {
+        const handle = form.get("handle");
+        if (typeof handle !== "string" || !uuid.test(handle)) error(400);
+        const { data, error: unavailable } = await supabase.rpc("faculty_copy_code", { ...target, handle });
+        if (unavailable || !data) return fail(400, { message: "Código no disponible. Actualiza el grupo." });
+        return { code: data };
+      }
+      const count = Number(form.get("count"));
+      if (!Number.isSafeInteger(count) || count < 1 || typeof requestId !== "string" || !uuid.test(requestId)) error(400);
+      const result = await supabase.rpc("resend_faculty_codes", {
+        ...target, request_id: requestId, expected_count: count,
+      });
+      if (result.data === "changed") return fail(409, { message: "Cambió la cantidad de códigos. Vuelve a confirmar el reenvío." });
+      if (result.data === "queued") return { message: "Reenvío en cola para el contacto del grupo." };
+      if (result.data === "duplicate") return fail(409, { message: "Ya hay un envío pendiente o reciente para este grupo." });
+      if (result.data === "empty") return fail(400, { message: "El grupo no tiene códigos disponibles." });
+      return fail(400, { message: "Reenvío no disponible. Comprueba el folio y la configuración de correo." });
+    }
+    if (!isStagingPanel()) error(404);
     const subject = form.get("subject") ?? "";
     if (typeof operation !== "string" || typeof subject !== "string") error(400);
-    const input = Object.fromEntries(["reason", "representation"].flatMap((field) => {
+    const input = Object.fromEntries(["reason", "representation", "expected", "wasConfirmed"].flatMap((field) => {
       const value = form.get(field);
       return typeof value === "string" && value.trim() ? [[field, value.trim()]] : [];
     }));
@@ -171,6 +204,8 @@ export const actions: Actions = {
         ...tariffs,
       },
     });
+    if (dbError?.message === "stale_assignment") return fail(409, { message: "Otra persona cambió la asignación. Revisa la ficha actualizada antes de continuar." });
+    if (dbError && operation === "reserve") return fail(409, { message: "No se pudo reservar. Comprueba la disponibilidad, el pago y el motivo." });
     if (dbError) return fail(400, { message: "La operación no pudo completarse. Revisa el estado y los datos del registro." });
     return { message: auditLabel(operation) + " · Guardado" + (subject ? " · " + subject : "") };
   },

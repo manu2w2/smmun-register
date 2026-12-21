@@ -21,7 +21,7 @@
     section: Section;
     title: string;
     table: Table;
-    onSelect: (id: string) => void;
+    onSelect: (id: string, visible: Row[]) => void;
     onExport: (rows: Row[]) => void;
     tools?: Snippet;
   } = $props();
@@ -54,7 +54,6 @@
     const url = new URL(page.url.href);
     for (const key of Object.keys(table.filters)) url.searchParams.delete(key);
     if (url.href !== page.url.href) await goto(url, { replace: true, reset: false });
-    // Al limpiar la cola, Asignaciones vuelve a montar la lista después del bloque de lote.
     document.getElementById("listing-search")?.focus();
   }
   const filtered = $derived(query !== "" || Object.values(filters).some(Boolean));
@@ -135,7 +134,7 @@
                   {#if i === 0 || (identity && i === 1)}
                     {@const compactFolio = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(value)}
                     <button id={i === 0 ? "open-" + row.id : undefined} class="textbtn" class:cell-button={identity} aria-haspopup="dialog" type="button" title={compactFolio ? value : undefined}
-                      aria-label={compactFolio ? value : undefined} onclick={() => { selectedId = row.id; onSelect(row.id); }}>
+                      aria-label={compactFolio ? value : undefined} onclick={() => { selectedId = row.id; onSelect(row.id, rows); }}>
                       {compactFolio ? value.slice(0, 13) + "…" : value}
                     </button>
                     {#if compact && i === 0}<small class="mobile-context">{row.cells[section === "auditoria" ? 3 : 1]}</small>{/if}

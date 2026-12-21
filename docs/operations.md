@@ -1,5 +1,7 @@
 # Operación de SMMUN Register
 
+Para altas, asignaciones, pagos y reenvío por Finanzas consulta [Correos transaccionales](mail.md). El ensayo compartido conserva el modo de limpieza.
+
 ## Alcance por entorno
 
 | Entorno | Panel y registro | Base y comprobantes |
@@ -38,7 +40,7 @@ Si Windows rechaza los enlaces simbólicos del adaptador de Vercel, consulta `bu
 
 Aplica la migración de Finanzas antes de habilitar esta versión en el ensayo. Cada aprobación nueva guarda la huella de validación y una copia cifrada por integrante en la misma transacción. La ficha consulta los códigos de ese pago y registra el acceso sin sus valores. Si aparece «Original no disponible», el código es anterior al cambio. Conserva su estado y no se vuelve a emitir.
 
-La migración genera una clave en Supabase Vault. Para rotarla, renombra el secreto activo mediante Vault y crea uno nuevo de alta entropía con el nombre `staging_finance_active` en una misma transacción. Conserva los secretos anteriores con sus UUID y verifica que se pueda leer un pago anterior y otro posterior a la rotación. Prueba la recuperación de Vault junto con la base en un entorno aislado. Una clave ausente debe impedir la operación afectada. No copies originales en registros ni exportaciones. El envío automático al faculty sigue pendiente.
+La migración genera una clave en Supabase Vault. Para rotarla, renombra el secreto activo mediante Vault y crea uno nuevo de alta entropía con el nombre `staging_finance_active` en una misma transacción. Conserva los secretos anteriores con sus UUID y verifica que se pueda leer un pago anterior y otro posterior a la rotación. Prueba la recuperación de Vault junto con la base en un entorno aislado. Una clave ausente debe impedir la operación afectada. No copies originales en registros ni exportaciones. La entrega al faculty se valida en un entorno aislado siguiendo la [guía de correo](mail.md).
 
 ## Operar la sincronización en staging
 

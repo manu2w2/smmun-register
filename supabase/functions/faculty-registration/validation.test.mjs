@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { validateFaculty } from "./validation.ts";
-import { facultyMessage, sendReceipt } from "../delegation-receipts/mail.ts";
+import { message, sendReceipt } from "../delegation-receipts/mail.ts";
 
 const common = { edition: "test", unitAmount: 100, privacy: true, privacyVersion: "v1" };
 const contact = { firstName: "Ana", lastName: "Prueba", email: "ana@example.invalid",
@@ -19,18 +19,20 @@ test("requiere cuatro integrantes en el alta y uno en la ampliación", () => {
 });
 
 test("los acuses comparten folio y usan una clave de correo por operación", async () => {
-  const initial = facultyMessage({ id: "alta", folio, recipient: contact.email, people: 4, kind: "initial" });
-  const expansion = facultyMessage({ id: "ampliacion", folio, recipient: contact.email, people: 1, kind: "expansion" });
+  const initial = message({ kind: "faculty", id: "alta", folio, recipient: contact.email, people: 4, operation: "initial" });
+  const expansion = message({ kind: "faculty", id: "ampliacion", folio, recipient: contact.email, people: 1, operation: "expansion" });
   assert.match(initial.text, new RegExp(folio));
   assert.match(expansion.text, new RegExp(folio));
   assert.notEqual(initial.key, expansion.key);
   const keys = [];
   const send = async (_, options) => {
     keys.push(options.headers["Idempotency-Key"]);
-    return new Response(null, { status: keys.length === 1 ? 503 : 200 });
+    return Response.json({ id: "ok" }, { status: keys.length === 1 ? 503 : 200 });
   };
-  assert.equal(await sendReceipt(expansion, "test@example.invalid", "test", send), false);
-  assert.equal(await sendReceipt(expansion, "test@example.invalid", "test", send), true);
+  const config = { sender: "test@example.invalid", apiKey: "test", mode: "test", list: contact.email };
+  const job = { kind: "faculty", id: "ampliacion", folio, recipient: contact.email, people: 1, operation: "expansion" };
+  assert.equal((await sendReceipt(job, config, send)).state, "pending");
+  assert.equal((await sendReceipt(job, config, send)).state, "accepted");
   assert.deepEqual(keys, [expansion.key, expansion.key]);
 });
 

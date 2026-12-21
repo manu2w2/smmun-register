@@ -1,3 +1,4 @@
+import { catalog, canBatch } from "../src/lib/panel/assignments.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -153,4 +154,27 @@ test("Actividad resuelve el folio de inscripción y el de la institución para p
   assert.deepEqual(activity.map(({ owner, folio }) => [owner, folio]), [
     ["Responsable", "pareja"], ["Escuela", "grupo"], ["Escuela", "grupo"], ["Configuración de la edición", undefined],
   ]);
+});
+
+test("Asignaciones calcula cupo por persona, respeta la reserva propia y distingue revisión manual", () => {
+  const rows = Array.from({ length: 22 }, (_, i) => ({
+    folio: String(i), people: ["A", "B"], representation: String(i), confirmed: i !== 0,
+  }));
+  const options = Array.from({ length: 25 }, (_, i) => ({
+    id: String(i), available: i !== 24, committee: "OMS", pair: i !== 23,
+  }));
+  const { availability, groups } = catalog({ rows, options });
+  assert.equal(groups.get("oms").people, 44);
+  const pair = { folio: "X", people: ["A", "B"], preferences: [{}], status: "approved", checked: true };
+  assert.equal(availability(pair, "0"), "Reservada");
+  assert.equal(availability(pair, "1"), "Ocupada");
+  assert.equal(availability(pair, "22"), "Sin cupo");
+  assert.equal(availability(pair, "23"), "Solo individual");
+  assert.equal(availability(pair, "24"), "No disponible");
+  assert.equal(availability(rows[0], "0"), "Reserva actual");
+  assert.equal(availability(rows[0], "22"), "Libre");
+  assert.equal(availability({ ...pair, people: ["A"] }, "22"), "Libre");
+  assert.equal(canBatch(pair), true);
+  assert.equal(canBatch({ ...pair, cancelled: true }), false);
+  assert.equal(stagingTable("asignaciones", [pair]).rows[0].tags.cola, "Revisión manual");
 });

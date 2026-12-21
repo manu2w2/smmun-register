@@ -25,7 +25,7 @@ export type Config = {
 export type AssignmentStatus = {
   pending: number;
   options: { id: string; name: string; committee: string }[];
-  runs: { id: number; ran_at: string; examined: number; placed: number }[];
+  runs: { id: number; ran_at: string; examined: number; placed: number; ranks?: number[]; missed?: string[] }[];
 };
 export type Catalog = {
   representations: { id: string; edition: string; representation_name: string; representation_type: string;
@@ -52,6 +52,8 @@ const auditActions: Record<string, string> = {
   correct_name: "Corrección de nombre", manual_faculty: "Alta de delegación oficial",
   delegation_open: "Recepción de delegaciones", faculty_open: "Recepción de faculty", tariffs: "Cambio de tarifas",
   faculty_codes: "Consulta de códigos colectivos",
+  faculty_copy: "Consulta individual de código",
+  faculty_resend: "Reenvío de códigos del grupo",
   faculty_approve: "Aprobación de pago colectivo", participant_approve: "Aprobación de pago",
   faculty_correction: "Corrección de comprobante colectivo", participant_correction: "Corrección de comprobante",
   faculty_refund: "Reembolso colectivo", participant_refund: "Reembolso", faculty_cancel: "Cancelación de DO",
@@ -149,6 +151,8 @@ export function stagingTable(section: Section, data: unknown): Table {
           const category = modality(row.people.length);
           const status = section === "registros" ? (row.cancelled ? "Cancelado" : "Recibido") : assignmentLabel(row);
           const queue = row.cancelled ? "Cancelada" : row.representation ? "Asignada"
+            : section === "asignaciones" && row.status === "approved" && row.checked ? "Revisión manual"
+            : section === "asignaciones" && row.status !== "approved" ? "En espera"
             : !row.preferences.length ? "Revisión manual" : row.status === "approved" && !row.checked ? "Elegible"
               : row.checked || row.waitlisted ? "En espera" : "Fuera de lote";
           return {

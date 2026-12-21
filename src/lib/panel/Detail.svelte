@@ -284,7 +284,7 @@
         reg.id +
         " quedaría confirmada en " +
         (proposed || reg.seat) +
-        ". La representación pasaría a ocupada y se prepararía un correo únicamente al responsable.";
+        ". La representación pasaría a ocupada y se prepararía un correo por cada dirección distinta de los participantes.";
     } else if (action === "Reasignar representación" && reg) {
       if (!approved || !destinations.some((s) => s.id === selected)) {
         error =
@@ -405,7 +405,7 @@
         {:else if action === "Exportar"}<label
             >Formato<select required bind:value={field}
               ><option value="">Seleccionar</option
-              >{#each ["CSV", "Excel", "Google Sheets"] as f}<option>{f}</option
+              >{#each ["CSV", "Excel", "Google Sheets"] as f (f)}<option>{f}</option
                 >{/each}</select
             ></label
           >
@@ -413,7 +413,7 @@
           <label
             >Vacante compatible<select required bind:value={selected}
               ><option value="">Seleccionar</option
-              >{#each destinations as s}<option>{s.id}</option>{/each}</select
+              >{#each destinations as s (s.id)}<option>{s.id}</option>{/each}</select
             ></label
           >
           {#if action === "Preparar aviso de vacante"}<label
@@ -436,7 +436,7 @@
         {:else if action === "Cambiar rol"}<label
             >Nuevo rol<select required bind:value={field}
               ><option value="">Seleccionar</option
-              >{#each roles.filter((x) => x !== member?.role) as r}<option
+              >{#each roles.filter((x) => x !== member?.role) as r (r)}<option
                   >{r}</option
                 >{/each}</select
             ></label
@@ -470,7 +470,7 @@
         {:else if action.startsWith("Sustituir") || action === "Baja de integrante"}<label
             >Integrante<select required bind:value={selected}
               ><option value="">Seleccionar</option
-              >{#each isGroup ? roster.slice(5) : reg?.members || [] as n}<option
+              >{#each isGroup ? roster.slice(5) : reg?.members || [] as n, i (i)}<option
                   >{n}</option
                 >{/each}</select
             ></label
@@ -535,7 +535,7 @@
       <details>
       <summary>Preferencias originales ({reg.preferences.length})</summary>
       {#if reg.preferences.length}<ol>
-          {#each reg.preferences as pref}<li>{pref}</li>{/each}
+          {#each reg.preferences as pref (pref)}<li>{pref}</li>{/each}
         </ol>{:else}<p>Sin preferencias. Requiere asignación manual.</p>{/if}
       </details>
       {#if section === "espera"}<p>
@@ -552,7 +552,7 @@
           Recibido el {reg.date.replace("T", " ")}. Datos médicos y de
           emergencia restringidos.
         </p>
-        {#each events.filter((e) => e.owner === id) as e}<p>
+        {#each events.filter((e) => e.owner === id) as e (e.id)}<p>
             {e.date} · {e.action}
           </p>{/each}
       </details>
@@ -573,7 +573,7 @@
           Revisión de solo lectura para {role}.
         </p>{/if}
     {:else if isGroup}<h3>{groupName(id)}</h3>
-      {#if id === group}{#each payments.filter((p) => p.owner === id && p.id === scenarioPayment && p.state === "En revisión") as p}<p
+      {#if id === group}{#each payments.filter((p) => p.owner === id && p.id === scenarioPayment && p.state === "En revisión") as p (p.id)}<p
             class="notice"
           >
             Escenario de {p.id} · la ampliación añadiría {p.people} integrantes pagados
@@ -585,7 +585,7 @@
           · {roster.length - officialMembers.length} códigos disponibles
         </p>
         <h3>Pago inicial y ampliaciones</h3>
-        {#each payments.filter((p) => p.owner === id) as p}<p>
+        {#each payments.filter((p) => p.owner === id) as p (p.id)}<p>
             <a data-sveltekit-reload="false" href={panelLink("finanzas", { folio: p.id })} onclick={close}
               >{p.id} · {p.type}</a
             >
@@ -593,7 +593,7 @@
           </p>{/each}
         <details>
           <summary>Integrantes y uso de códigos</summary
-          >{#each roster as name}<div class="line">
+          >{#each roster as name, i (i)}<div class="line">
               {name}<small
                 >{officialMembers.includes(name)
                   ? "Usado · inscrito"
@@ -635,7 +635,7 @@
           : "Pendiente de configurar"}
       </p>{/if}
     {#if actions.length}<footer>
-        {#each actions.filter((a) => a !== "Editar registro" && !a.startsWith("Cancelar") && !a.startsWith("Baja")) as a}
+        {#each actions.filter((a) => a !== "Editar registro" && !a.startsWith("Cancelar") && !a.startsWith("Baja")) as a (a)}
           <button onclick={() => start(a)}>{a}</button>
         {/each}
       </footer>{/if}
@@ -643,7 +643,7 @@
       <details>
         <summary>Bajas y cancelaciones</summary>
         <footer>
-          {#each actions.filter((a) => a.startsWith("Cancelar") || a.startsWith("Baja")) as a}
+          {#each actions.filter((a) => a.startsWith("Cancelar") || a.startsWith("Baja")) as a (a)}
             <button onclick={() => start(a)}>{a}</button>
           {/each}
         </footer>
