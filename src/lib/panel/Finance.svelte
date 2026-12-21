@@ -4,13 +4,17 @@
   import { page } from "$app/state";
   import { exportTable } from "./staging-presentation";
   import type { Row, Table } from "./tables";
-  import { review, loadCodes, receiptUrl } from "./finance";
+  import { review, receiptUrl } from "./finance";
+  import { panelLink } from "./links";
+  import { demoStates } from "./demo-payments.svelte";
+  import ResendCodes from "./ResendCodes.svelte";
 
-  let { table, demo, canFinance, onRecord, hasReceipt }: {
+  let { table, demo, canFinance, onRecord, hasReceipt, hasPlacement }: {
     table: Table;
     demo: boolean;
     canFinance: boolean;
     onRecord: (id: string) => void;
+    hasPlacement: (id: string) => boolean;
     hasReceipt: (id: string) => boolean;
   } = $props();
 
@@ -33,10 +37,10 @@
   let failure = $state("");
   let result = $state("");
   let retry = $state(0);
-  let retryCodes = $state(0);
+  const demoMail = $state<Record<string, number>>({});
   let scrollY = 0;
   let remaining = $state<string[]>([]);
-  let demoStates = $state<Record<string, string>>({});
+
   let search: HTMLInputElement;
   let heading = $state<HTMLHeadingElement>();
   let form = $state<HTMLFormElement>();
@@ -78,7 +82,7 @@
     remaining = [];
     action = null;
     reason = failure = result = "";
-    retry = retryCodes = 0;
+    retry = 0;
     expanded = false;
   }
 
@@ -136,6 +140,7 @@
     try {
       await review(target, operation, reason.trim(), demo);
       if (demo && operation !== "correction") demoStates[target.id] = operation === "approve" ? approved : refunded;
+      if (demo && operation === "approve") demoMail[target.id] = Date.now();
       if (selected === target.id) {
         result = results[operation];
         action = null;
@@ -298,28 +303,15 @@
         {/if}
 
         {#if canFinance && collective && (payment.tags.estado === approved || payment.tags.estado === refunded)}
-          <div class="pad codes">
-            <h3>Códigos de este pago</h3>
-            {#key selected + payment.tags.estado + retryCodes}
-              {#await loadCodes(payment, demo)}
-                <p role="status">Consultando códigos…</p>
-              {:then codes}
-                {#each codes as item (item)}
-                  <div class="spread">
-                    <strong>{item.name}</strong><small>{item.status}</small>
-                    <code>{item.code ?? "Original no disponible"}</code>
-                  </div>
-                {:else}
-                  <p>Sin códigos asociados a este pago.</p>
-                {/each}
-              {:catch}
-                <p role="alert">No se pudieron consultar los códigos.</p>
-                <button onclick={() => retryCodes++}>Reintentar</button>
-              {/await}
-            {/key}
-          </div>
+          {#key payment.id + payment.tags.estado}
+            <ResendCodes payment={payment.id} {demo} {demoMail}
+              groupRows={rows.filter(row => row.record?.folio === payment.record?.folio && row.tags.estado !== pending)} />
+          {/key}
         {/if}
 
+        {#if !collective && payment.record && payment.tags.estado === approved && !action}
+          <a data-sveltekit-reload="false" href={panelLink("asignaciones", { folio: payment.record.folio })}>Abrir en Asignaciones →</a>
+        {/if}
         {#if result || !canFinance || payment.tags.estado === refunded}
           <div class="foot">
             <button onclick={() => close()}>Volver a la bandeja</button>
@@ -356,7 +348,11 @@
                 Aprobar pago
               </button>
             {:else if payment.tags.estado === approved}
-              <button onclick={() => begin("refund")}>Registrar reembolso</button>
+              {#if !collective && payment.record && hasPlacement(payment.record.folio)}
+                <small>Hay una plaza reservada o confirmada. Revisa la asignación antes de reembolsar.</small>
+              {:else}
+                <button onclick={() => begin("refund")}>Registrar reembolso</button>
+              {/if}
             {/if}
           </div>
         {/if}
@@ -382,7 +378,6 @@
   }
   .finance h1 { font-size: 29px; font-weight: 800; letter-spacing: -.03em; }
   .finance h2 { font-size: 21px; font-weight: 750; letter-spacing: -.02em; }
-  .finance h3 { font-size: 16px; }
   .finance button:disabled { cursor: default; opacity:.65; }
   .finance small { color: var(--sub); font-size: 13px; font-weight: 500; }
   .spread,.tools,.searchbar,.tabs,.foot { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
@@ -445,8 +440,6 @@
   iframe { width:100%; height:clamp(250px,45vh,550px); border:0; margin-top:8px; }
   .expanded iframe { height:75vh; }
   .success { background:#f0faf6; font-weight:700; }
-  .codes .spread { padding:9px 0; gap:4px; border-bottom:1px solid var(--line); }
-  code { flex-basis:100%; user-select:all; }
   .foot { padding:10px 16px; justify-content:flex-end; }
   form .foot { padding:10px 0 0; }
   .empty { text-align:center; color:var(--sub); padding:32px 16px; }

@@ -126,7 +126,7 @@ for (const row of collective) {
 const invalid = await submit(delegations, collectivePair.payload, { receipt: false, expected: 422 });
 assert.equal(invalid.error, "invalid_codes");
 await action("reserve", individual.folio, { representation: individual.preferences[0].ids[0] });
-await action("confirm", individual.folio);
+await action("confirm", individual.folio, { expected: individual.preferences[0].ids[0] });
 
 const receiptPath = await rpc("staging_panel_receipt_path", { kind: "participant", folio: individual.folio });
 assert.ok(receiptPath);

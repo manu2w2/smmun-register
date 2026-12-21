@@ -17,15 +17,15 @@
   } from "./staging-presentation";
   import type { Section } from "./navigation";
 
-  let { section, snapshot, assignments, overview, manualSettings, people, requestId }: {
-    section: Section; snapshot: unknown; assignments: unknown; overview: unknown;
+  let { section, snapshot, assignments, manualSettings, people, requestId }: {
+    section: Section; snapshot: unknown; assignments: unknown;
     manualSettings: unknown; people: number; requestId: string;
   } = $props();
   const table = $derived(stagingTable(section, snapshot));
-  const filteredAssignments = $derived(section === "asignaciones" &&
-    Object.keys(table.filters).some(key => page.url.searchParams.get(key)));
+  import AssignmentDesk from "./AssignmentDesk.svelte";
+  import type { Desk } from "./assignments";
   const assignmentStatus = $derived(assignments as AssignmentStatus | null);
-  const summary = $derived((section === "resumen" ? snapshot : overview) as OverviewSnapshot | null);
+  const summary = $derived((section === "resumen" ? snapshot : null) as OverviewSnapshot | null);
   const optionsById = $derived(new Map(assignmentStatus?.options.map(option => [option.id, option])));
   const missingRepresentation = "Representación fuera del catálogo";
   function optionLabel(id: string) {
@@ -42,7 +42,6 @@
   let refreshing = $state(false);
   let dirty = $state(false);
   let participant = $state(0);
-  let destination = $state("");
   const detailLabel: Record<string, string> = {
     reason: "Motivo", previous_representation: "Representación anterior", representation: "Representación",
     open: "Recepción abierta", participant: "Participante", individual: "Individual",
@@ -55,7 +54,7 @@
 
   afterNavigate(() => {
     const params = page.url.searchParams;
-    if (section === "finanzas") { close(); return; }
+    if (section === "finanzas" || section === "asignaciones") { close(); return; }
     open(section === "registros" && params.has("alta") ? "manual" : params.get("folio") ?? "");
   });
 
@@ -76,7 +75,6 @@
     recovery = "";
     dirty = false;
     participant = 0;
-    destination = "";
     message = "";
     detail = id;
   }
@@ -153,7 +151,7 @@
     <input type="hidden" name="operation" value={operation} />
     <input type="hidden" name="subject" value={subject} />
     {#if reason}<label>Motivo <input name="reason" required maxlength="500" /></label>{/if}
-    <button class:primary disabled={busy || (operation === "confirm" && !!destination)}>{label}</button>
+    <button class:primary disabled={busy}>{label}</button>
   </form>
 {/snippet}
 
@@ -218,20 +216,14 @@
   }} />
 {:else if section === "finanzas" && paymentLists}
   {@const receipts = new Set([...paymentLists.faculty, ...paymentLists.participants].filter(p => p.receipt).map(p => p.folio))}
-  <Finance {table} demo={false} canFinance hasReceipt={id => receipts.has(id)} onRecord={open} />
+  <Finance {table} demo={false} canFinance hasReceipt={id => receipts.has(id)}
+    hasPlacement={id => paymentLists?.participants.some(p => p.folio === id && !!p.registration?.representation) ?? false} onRecord={open} />
 {:else if section === "configuracion"}
   <SettingsMenu config={snapshot as Config} {table} onSelect={open} />
+{:else if section === "asignaciones"}
+  <AssignmentDesk data={assignments as Desk} />
 {:else}
-  {#if filteredAssignments}{@render listing()}{/if}
-  {#if section === "asignaciones" && assignmentStatus}
-    <section class="card">
-      <header>
-        <div><h2>Próximo lote</h2><p>{assignmentStatus.pending} de 10 inscripciones nuevas elegibles</p></div>
-        <button type="button" class:primary={!filteredAssignments} onclick={() => open("batch")}>Asignar registros pendientes</button>
-      </header>
-      <RunHistory assignments={assignmentStatus} committees={summary?.committees} />
-    </section>
-  {:else if catalog}
+  {#if catalog}
     <section class="card">
       <header>
         <div>
@@ -251,14 +243,14 @@
       <RunHistory {catalog} />
     </section>
   {/if}
-  {#if !filteredAssignments}{@render listing()}{/if}
+  {@render listing()}
 {/if}
 
-{#if selected || (detail === "official" && section === "delegaciones") || detail === "account" || detail === "batch" || (detail === "manual" && manualSettings)}
+{#if selected || (detail === "official" && section === "delegaciones") || detail === "account" || (detail === "manual" && manualSettings)}
   <dialog bind:this={dialog} use:showDialog onclose={close} oncancel={requestClose}
     oninput={() => dirty = true} aria-labelledby="staging-detail">
     <div class="dialog-head">
-      <h2 id="staging-detail">{title ?? ({ official: "Crear delegación oficial", manual: "Alta manual", batch: "Asignar registros pendientes", account: "Crear cuenta" }[detail] ?? "")}</h2>
+      <h2 id="staging-detail">{title ?? ({ official: "Crear delegación oficial", manual: "Alta manual", account: "Crear cuenta" }[detail] ?? "")}</h2>
       <button type="button" class="iconbtn" disabled={busy} onclick={requestClose} aria-label="Cerrar detalle">×</button>
     </div>
     {#if message}<p class="notice" role="alert">{message}</p>{/if}
@@ -332,9 +324,6 @@
       <OfficialGroupForm settings={manualSettings as Config["faculty"] | null} {submit} {busy} {requestId} />
     {:else if detail === "manual"}
       {#key people}<StagingManualEntry settings={manualSettings} count={people} {requestId} {submit} />{/key}
-    {:else if detail === "batch"}
-      <p>Se revisarán las inscripciones elegibles y se reservarán las representaciones de las propuestas.</p>
-      {@render action("batch", "Ejecutar lote", "", false, true, "¿Procesar los registros elegibles? Las propuestas reservarán plazas pendientes de aprobación.")}
     {:else if detail === "account"}
       <form method="POST" use:enhance={submit}>
         <input type="hidden" name="operation" value="user" />
@@ -431,7 +420,7 @@
           {/each}
         </dl>
       {/if}
-    {:else if section === "registros" || section === "espera" || section === "asignaciones"}
+    {:else if section === "registros" || section === "espera"}
       {@const row = (snapshot as Registration[]).find(row => row.folio === detail)}
       {#if row}
         {@render registrationInfo(row)}
@@ -443,30 +432,6 @@
             {@render action("cancel", "Cancelar registro", row.folio, true, false,
               "¿Cancelar la inscripción de " + row.people.join(" y ") + "? Se liberará cualquier plaza y se invalidarán los códigos asociados.")}
           </details>
-        {:else if !row.cancelled && section === "asignaciones" && row.status === "approved"}
-          {@const needsReason = row.confirmed || (destination && !row.preferences.some(pref => pref.ids.includes(destination)))}
-          <form method="POST" class="staging-action" use:enhance={submit}
-            data-review={"¿Guardar " + optionLabel(destination) + "? " +
-              (row.representation ? "Se liberará " + optionLabel(row.representation) + ". " : "") +
-              (row.confirmed ? "La asignación seguirá confirmada." : "Quedará pendiente de aprobación.")}>
-            <input type="hidden" name="operation" value="reserve" />
-            <input type="hidden" name="subject" value={row.folio} />
-            <label>Representación
-              <select name="representation" required bind:value={destination}>
-                <option value="">Selecciona una representación</option>
-                {#each (assignmentStatus?.options ?? []).filter(option => option.id !== row.representation) as option (option.id)}
-                  <option value={option.id}>{option.committee} · {option.name}</option>
-                {/each}
-              </select>
-            </label>
-            <label>Motivo de excepción o reasignación {needsReason ? "(obligatorio)" : "(opcional)"} <input name="reason" required={!!needsReason} maxlength="500" /></label>
-            <button disabled={busy}>{row.representation ? "Reasignar" : "Reservar"}</button>
-          </form>
-          {#if row.representation && !row.confirmed}
-            {#if destination}<p role="status">Guarda la nueva reserva o vuelve a la opción inicial para confirmar la actual.</p>{/if}
-            {@render action("confirm", "Confirmar asignación", row.folio, false, true,
-              "¿Confirmar la reserva actual de " + optionLabel(row.representation) + " para " + row.people.join(" y ") + "?")}
-          {/if}
         {/if}
       {/if}
     {/if}
