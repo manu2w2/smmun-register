@@ -45,7 +45,13 @@ export function catalog(data: Desk) {
     const seat = seats.get(id);
     return seat ? seat.committee + " · " + seat.name : "Fuera del catálogo";
   }
-  return { seats, groups, availability, label };
+  function choices(row: Registration) {
+    const free = data.options.filter(o => availability(row, o.id) === "Libre");
+    if (!row.representation || row.confirmed) return free;
+    const order = new Map(row.preferences.flatMap(p => p.ids).map((id, i) => [id, i]));
+    return free.sort((a, b) => (order.get(a.id) ?? order.size) - (order.get(b.id) ?? order.size));
+  }
+  return { seats, groups, availability, label, choices };
 }
 
 export const mailStates: Record<string, string> = {
