@@ -42,7 +42,7 @@
   let destination = $state("");
   let reason = $state("");
   const row = $derived(data.rows.find(r => r.folio === selected));
-  const available = $derived(row ? data.options.filter(o => inventory.availability(row!, o.id) === "Libre") : []);
+  const available = $derived(row ? inventory.choices(row) : []);
   const choices = $derived(available.filter(o => (!committee || o.committee === committee)
     && inventory.label(o.id).toLowerCase().includes(query.trim().toLowerCase())));
   const next = $derived(queue.find(id => data.rows.some(r => r.folio === id && !r.cancelled &&

@@ -156,6 +156,22 @@ test("Actividad resuelve el folio de inscripción y el de la institución para p
   ]);
 });
 
+test("Al cambiar una reserva pendiente se muestran primero las preferencias libres en el orden solicitado", () => {
+  const options = ["A", "B", "C", "D", "E", "F", "G", "H", "I"].map(id => ({
+    id, available: id !== "F", pair: id !== "G", committee: id < "D" ? "OMS" : "CDPD",
+  }));
+  const row = {
+    folio: "1", people: ["Ana", "Leo"], representation: "B", confirmed: false,
+    preferences: [{ committee: "CDPD", ids: ["I", "F", "D"] }, { committee: "OMS", ids: ["B", "C"] }],
+  };
+  const rows = [row, { ...row, folio: "2", representation: "E" }];
+  const ids = record => catalog({ options, rows: [record, rows[1]] }).choices(record).map(o => o.id);
+  assert.deepEqual(ids(row), ["I", "D", "C", "A", "H"]);
+  assert.deepEqual(ids({ ...row, preferences: [{ ids: ["B", "E", "F", "G"] }] }), ["A", "C", "D", "H", "I"]);
+  assert.deepEqual(ids({ ...row, confirmed: true }), ["A", "C", "D", "H", "I"]);
+  assert.deepEqual(ids({ ...row, representation: null }), ["A", "B", "C", "D", "H", "I"]);
+});
+
 test("Asignaciones calcula cupo por persona, respeta la reserva propia y distingue revisión manual", () => {
   const rows = Array.from({ length: 22 }, (_, i) => ({
     folio: String(i), people: ["A", "B"], representation: String(i), confirmed: i !== 0,
