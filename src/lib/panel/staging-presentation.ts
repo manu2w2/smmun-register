@@ -186,8 +186,8 @@ export function stagingTable(section: Section, data: unknown): Table {
         (data as Catalog).representations.map(row => ({ id: row.id,
           cells: [row.representation_name, row.committee, row.representation_type, row.allows_co_delegation ? "Sí" : "No",
             (row.assignment_capacity ?? 1) > 1 ? `${(row.confirmed_count ?? 0) + (row.reserved_count ?? 0)}/${row.assignment_capacity} asignadas o reservadas` : "1", row.state],
-          tags: { edicion: row.edition, comite: row.committee, estado: row.state } })),
-        { edicion: "Edición", comite: "Comité", estado: "Estado" });
+          tags: { comite: row.committee, estado: row.state } })),
+        { comite: "Comité", estado: "Estado" });
     case "configuracion":
       return table(["Configuración", "Ámbito", "Valor"],
         configRows(data as Config).map(row => ({ id: row.id, cells: [row.title, row.section, row.value], tags: {} })));
@@ -216,11 +216,11 @@ export function tableCsv(columns: string[], rows: Row[]) {
     }).join(",")).join("\r\n");
 }
 
-export function exportTable(section: Section, columns: string[], rows: Row[], demo = false) {
+export function exportTable(section: Section, columns: string[], rows: Row[]) {
   const url = URL.createObjectURL(new Blob(["\ufeff" + tableCsv(columns, rows)], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = (demo ? "smmun-demo-" : "smmun-staging-") + section + ".csv";
+  link.download = "smmun-" + section + ".csv";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }

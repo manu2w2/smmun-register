@@ -4,8 +4,6 @@
   import type { PageProps } from "./$types";
   import { sections, roles, type Role } from "../../../lib/panel/navigation";
   import { panelLink } from "../../../lib/panel/links";
-  import Catalog from "../../../lib/panel/Catalog.svelte";
-  import ResendCodes from "../../../lib/panel/ResendCodes.svelte";
   import EmergencyReport from "../../../lib/panel/EmergencyReport.svelte";
   import BrandLogo from "../../../lib/brand/BrandLogo.svelte";
 
@@ -72,12 +70,9 @@
     <div class="top">
       <div class="edition">
         <span class="kicker">Our Spark · 2027</span>
-        {#if data.demo || data.live || data.liveError || data.emergencyReport?.staging}
-          <small class="edition-status">{data.demo ? "Datos ficticios" : "Edición de prueba"}</small>
-        {/if}
       </div>
       {#if data.demo}<label
-        >Rol de prueba <select value={role} onchange={changeRole}
+        >Rol local <select value={role} onchange={changeRole}
           >{#each roles as r (r)}<option>{r}</option>{/each}</select
         ></label>{:else}
         <div class="tools">
@@ -98,7 +93,15 @@
           <p role="alert">No se pudo cargar esta sección.</p>
           <button onclick={() => location.reload()}>Volver a intentar</button>
         {/await}
-      {:else if data.live || data.liveError}
+      {:else if data.section === "usuarios" && !data.permissions.administration}
+        <div class="pageheading"><h1>Usuarios y permisos</h1></div>
+        <section class="card">
+          <h2>Tu acceso · {data.role}</h2>
+          <p>Puedes gestionar registros, asignaciones y tarifas, consultar comprobantes y revisar la auditoría.</p>
+          <p>También puedes revisar pagos, solicitar correcciones y registrar devoluciones.</p>
+          <p>Solicita los cambios de cuenta o de acceso a Tecnología o Secretaría General.</p>
+        </section>
+      {:else}
         {#if (data.section !== "resumen" && data.section !== "finanzas") || data.liveError}
           <div class="pageheading"><h1>{data.title}</h1></div>
         {/if}
@@ -112,19 +115,8 @@
             <p role="alert">No se pudo cargar esta parte del panel.</p>
             <button type="button" onclick={() => invalidateAll()}>Reintentar consulta</button>
           </section>
-        {:else}<StagingOperations section={data.section} snapshot={data.live} assignments={data.assignments}
+        {:else}<StagingOperations permissions={data.permissions} section={data.section} snapshot={data.live} assignments={data.assignments}
           manualSettings={data.manualSettings} people={data.people} requestId={data.requestId} />{/if}
-      {:else if data.section === "catalogo"}
-        <Catalog sharedSession />
-      {:else if data.section === "finanzas" && data.role === "Finanzas"}
-        <div class="pageheading"><h1>{data.title}</h1></div>
-        <section class="card"><ResendCodes /></section>
-      {:else}
-        <div class="pageheading"><h1>{data.title}</h1>
-          {#if data.section === "resumen"}
-            <a href={panelLink("catalogo")}>Abrir catálogo</a>
-          {:else}<p>Esta sección está pendiente de habilitación.</p>{/if}
-        </div>
       {/if}
     </main>
   </div>

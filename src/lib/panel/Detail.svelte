@@ -368,7 +368,7 @@
         {id === "Exportar"
           ? "Revisa el formato y las columnas permitidas para la selección actual."
           : id === "Alta manual"
-            ? "Crear un expediente ficticio desde el comité organizador."
+            ? "Crear un expediente desde el comité organizador."
             : "Procesar pendientes elegibles sin esperar el lote de diez."}
       </p>
       <button onclick={() => start(id)}>Continuar</button>
@@ -566,7 +566,7 @@
         <dd>{money(pay.amount / pay.people)} × {pay.people} personas</dd>
       </dl>
       <details>
-        <summary>Consultar comprobante ficticio</summary>
+        <summary>Consultar comprobante</summary>
         <p>Recibo de muestra · {pay.id} · {money(pay.amount)} MXN</p>
       </details>
       {#if !canFinance}<p class="notice">

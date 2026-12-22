@@ -38,7 +38,7 @@
 </script>
 
 <div>
-  <p>Usa datos ficticios para el alta manual.</p>
+  <p>Verifica los datos del participante antes de guardar el alta.</p>
   <form method="POST" enctype="multipart/form-data" use:enhance={submit}
     data-review={"¿Registrar la solicitud de " + count + (count === 1 ? " persona" : " personas") + (status.hasCapacity ? "? La asignación quedará pendiente." : " en lista de espera?")}>
     <h3>1. Modalidad</h3>
@@ -86,7 +86,7 @@
       <select name="responsible" bind:value={responsible}>{#each Array(count) as _, i}<option value={i}>Participante {i + 1}</option>{/each}</select>
     </label>
     <div hidden={official || !status.hasCapacity}>
-      <label>Comprobante ficticio
+      <label>Comprobante de pago
         <input type="file" name="receipt" required disabled={official || !status.hasCapacity} accept="application/pdf,image/jpeg,image/png,image/webp"
           aria-describedby="manual-receipt-limit" onchange={(event) => checkReceiptSize(event.currentTarget)} />
       </label>
@@ -122,7 +122,7 @@
     <h3>4. Revisión y consentimientos</h3>
     <label><input type="checkbox" name="rules" required /> Aceptación del reglamento registrada</label>
     <label><input type="checkbox" name="privacy" required /> Aceptación del aviso registrada</label>
-    <label><input type="checkbox" name="accuracy" required /> Datos de prueba revisados</label>
+    <label><input type="checkbox" name="accuracy" required /> Confirmo que revisé los datos</label>
     <label><input type="checkbox" name="medicalConsent" required /> {status.medicalConsent}</label>
     <label><input type="checkbox" name="guardian" /> {status.guardianConsent}</label>
     <button class="spark-button--primary">Guardar registro manual</button>

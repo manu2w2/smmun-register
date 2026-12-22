@@ -1,12 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fields } from "../../../supabase/functions/delegation-registration/validation.ts";
+import { PANEL_SUPABASE_URL } from "$app/env/private";
+import { panelEdition } from "./panel-auth";
 
-const stagingUrl = "https://thospiqlsgtsxzkbpkux.supabase.co/functions/v1/";
-
-export async function stagingFunction(supabase: SupabaseClient, path: string, init?: RequestInit) {
+export async function panelFunction(supabase: SupabaseClient, path: string, init?: RequestInit) {
   const { data } = await supabase.auth.getSession();
   if (!data.session) return null;
-  return fetch(stagingUrl + path, {
+  return fetch(new URL("/functions/v1/" + path, PANEL_SUPABASE_URL), {
     ...init, headers: { ...init?.headers, authorization: "Bearer " + data.session.access_token },
     cache: "no-store", redirect: "error", signal: AbortSignal.timeout(20_000),
   });
@@ -33,7 +33,7 @@ export function manualPayload(form: FormData) {
 
 export function officialGroupPayload(form: FormData) {
   return {
-    kind: "initial", edition: "staging-2027",
+    kind: "initial", edition: panelEdition(),
     unitAmount: Number(form.get("unitAmount")), privacyVersion: form.get("privacyVersion"), privacy: form.has("privacy"),
     contact: Object.fromEntries(["institution", "position", "firstName", "lastName", "email", "phone"]
       .map(key => [key, form.get(key)])),

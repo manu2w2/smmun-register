@@ -35,7 +35,7 @@
 </script>
 
 <p>
-  Alta interna con datos ficticios. La recepción pública puede estar cerrada.
+  Alta interna. La recepción pública puede estar cerrada.
 </p>
 <label
   >Modalidad<select
@@ -69,8 +69,8 @@
           >{/each}</select
       ></label
     >
-    <label>Correo ficticio<input type="email" required /></label><label
-      >Teléfono ficticio<input type="tel" required /></label
+    <label>Correo electrónico<input type="email" required /></label><label
+      >Teléfono<input type="tel" required /></label
     >
     <div hidden={!official}><label
         >Código de muestra de DO-0001<select name={"codigo" + i} disabled={!official} required
@@ -84,7 +84,7 @@
 <div hidden={official}><label
     >Comprobante de muestra<select disabled={official} required
       ><option value="">Seleccionar</option><option
-        >Comprobante ficticio.pdf</option
+        >Comprobante.pdf</option
       ></select
     ></label
   ></div>

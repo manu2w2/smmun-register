@@ -34,7 +34,7 @@
   const matrix = [
     ["Consultar y modificar registros", true, true],
     ["Consultar comprobantes", true, true],
-    ["Aprobar pagos y gestionar espera", false, true],
+    ["Aprobar pagos y gestionar devoluciones", false, true],
     ["Ejecutar lotes, reasignar y aprobar asignaciones", true, true],
     ["Configurar tarifas", true, true],
     ["Abrir y cerrar recepción", true, false],
@@ -64,7 +64,7 @@
 {/snippet}
 
 {#if section === "finanzas"}
-  <Finance {table} demo canFinance={role === "Finanzas"} hasReceipt={() => true}
+  <Finance {table} demo canFinance={financial(role)} hasReceipt={() => true}
     hasPlacement={id => demoDesk().rows.some(row => row.folio === id && !!row.representation)} onRecord={(id) => detail = id} />
   {#if record}
     <Detail section={record.section} id={record.folio} {role} columns={tableFor(record.section).columns}
@@ -85,8 +85,7 @@
         <div>
           <h2>Sincronización del catálogo</h2>
           <p>
-            Edición Our Spark 2027 · datos de muestra · sin ejecuciones en esta
-            vista.
+            Edición Our Spark 2027 · sin ejecuciones registradas.
           </p>
         </div>
         <a href={resolve("catalogo/")}>Abrir consulta autenticada ↗</a>

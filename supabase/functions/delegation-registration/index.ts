@@ -19,17 +19,16 @@ Deno.serve(async request => {
     const manual = operation === "manual-status" || operation === "manual-submit";
     let operatorId: string | null = null;
     if (manual) {
-      const staging = "https://thospiqlsgtsxzkbpkux.supabase.co";
-      if (edition !== "staging-2027" || env("SUPABASE_URL") !== staging) return response({ error: "not_found" }, 404);
+      const origin = Deno.env.get("SUPABASE_URL");
+      if (!origin) return response({ error: "unavailable" }, 503);
       const bearer = request.headers.get("authorization") ?? "";
       if (!/^Bearer \S+$/.test(bearer)) return response({ error: "unauthorized" }, 401);
-      const verified = await fetch(staging + "/auth/v1/user", {
+      const verified = await fetch(origin + "/auth/v1/user", {
         headers: { apikey: env("SUPABASE_ANON_KEY"), authorization: bearer }, signal: AbortSignal.timeout(8000),
       });
       if (!verified.ok) return response({ error: "unauthorized" }, 401);
       const user = await verified.json();
-      if (!isUuid(user.id) || user.is_anonymous || user.app_metadata?.panel_role !== "finance" ||
-          user.app_metadata?.staging_operator !== true) return response({ error: "unauthorized" }, 403);
+      if (!isUuid(user.id) || user.is_anonymous || !["technology", "secretary_general", "finance", "consultants"].includes(user.app_metadata?.panel_role)) return response({ error: "unauthorized" }, 403);
       operatorId = user.id;
     }
     if (request.method === "GET" && operation === "manual-status") {

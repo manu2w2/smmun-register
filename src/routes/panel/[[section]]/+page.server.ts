@@ -1,9 +1,10 @@
 import { error, fail } from "@sveltejs/kit";
-import { officialGroupPayload, manualPayload, stagingFunction } from "../../../lib/server/staging-panel";
+import { officialGroupPayload, manualPayload, panelFunction } from "../../../lib/server/staging-panel";
 import { manualReceiptMaxBytes, manualReceiptSizeError } from "../../../lib/panel/manual-receipt";
+import { canOperate, panelPermissions } from "../../../lib/panel/permissions";
 import { sections } from "../../../lib/panel/navigation";
 import { auditLabel, pesosToCents, withPaymentOwners, withActivityOwners, type OverviewSnapshot, type Config, type Group, type PaymentLists, type Registration } from "../../../lib/panel/staging-presentation";
-import { checkStaff, isStagingPanel, requireStaff } from "../../../lib/server/panel-auth";
+import { checkStaff, requireStaff } from "../../../lib/server/panel-auth";
 import { readEmergencyReport } from "../../../lib/server/emergency-report";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -21,10 +22,13 @@ export const load: PageServerLoad = async (event) => {
   let assignments: unknown = null;
   let manualSettings: unknown = null;
   const people = event.url.searchParams.get("personas") === "2" ? 2 : 1;
-  if (!demo && role === "Finanzas" && isStagingPanel() && liveSections.has(section[0])) {
+  const permissions = panelPermissions(role ?? null);
+  if (!demo && role && liveSections.has(section[0])) {
     const { supabase } = await checkStaff(event);
-    if (section[0] === "usuarios") {
-      const users = await stagingFunction(supabase, "staging-panel-users").catch(() => null);
+    if (section[0] === "usuarios" && !permissions.administration) {
+      live = [];
+    } else if (section[0] === "usuarios") {
+      const users = await panelFunction(supabase, "staging-panel-users").catch(() => null);
       live = users?.ok ? await users.json() : null;
       liveError = !users?.ok;
     } else {
@@ -38,7 +42,7 @@ export const load: PageServerLoad = async (event) => {
         needsCatalog ? Promise.resolve(supabase.rpc("staging_panel_assignment_status")).catch(() => null) : null,
         section[0] === "delegaciones" ? supabase.rpc("staging_panel_snapshot", { view_name: "configuracion" }) :
         section[0] === "registros" ? Promise.all([1, 2].map(async count => {
-          const response = await stagingFunction(supabase, "delegation-registration/manual-status?people=" + count).catch(() => null);
+          const response = await panelFunction(supabase, "delegation-registration/manual-status?people=" + count).catch(() => null);
           return response?.ok ? response.json() : null;
         })) : null,
       ]);
@@ -51,13 +55,14 @@ export const load: PageServerLoad = async (event) => {
           : withActivityOwners(live as OverviewSnapshot, records, institutions);
       }
       assignments = section[0] === "asignaciones" ? result.data : status?.error ? null : status?.data ?? null;
-      liveError = Boolean(result.error || (section[0] === "asignaciones" && !Array.isArray(live)));
+      liveError = Boolean(result.error || live == null || registrations?.error || groups?.error ||
+        (section[0] === "asignaciones" && !Array.isArray(live)));
       if (Array.isArray(manualStatus)) {
         if (manualStatus.some(Boolean)) manualSettings = manualStatus;
       } else if (manualStatus?.data) manualSettings = (manualStatus.data as Config).faculty;
     }
   }
-  return { section: section[0], title: section[1], role, demo, live, liveError, assignments, manualSettings, people,
+  return { permissions, section: section[0], title: section[1], role, demo, live, liveError, assignments, manualSettings, people,
     emergencyReport, requestId: crypto.randomUUID() };
 };
 
@@ -65,13 +70,13 @@ export const actions: Actions = {
   default: async (event) => {
     if (!import.meta.env.PANEL_HOSTED) error(404);
     const role = await requireStaff(event);
-    if (role !== "Finanzas") error(403);
     const form = await event.request.formData();
     const operation = form.get("operation");
+    if (typeof operation !== "string" || !canOperate(role, operation)) error(403);
     if ((operation === "faculty_resend" || operation === "faculty_overview" || operation === "faculty_copy")
         && event.params.section === "finanzas") {
       const { supabase } = await checkStaff(event);
-      const payment = isStagingPanel() && form.has("payment");
+      const payment = form.has("payment");
       const reference = form.get(payment ? "payment" : "folio");
       const requestId = form.get("requestId");
       const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
@@ -102,9 +107,8 @@ export const actions: Actions = {
       if (result.data === "empty") return fail(400, { message: "El grupo no tiene códigos disponibles." });
       return fail(400, { message: "Reenvío no disponible. Comprueba el folio y la configuración de correo." });
     }
-    if (!isStagingPanel()) error(404);
     const subject = form.get("subject") ?? "";
-    if (typeof operation !== "string" || typeof subject !== "string") error(400);
+    if (typeof subject !== "string") error(400);
     const input = Object.fromEntries(["reason", "representation", "expected", "wasConfirmed"].flatMap((field) => {
       const value = form.get(field);
       return typeof value === "string" && value.trim() ? [[field, value.trim()]] : [];
@@ -122,7 +126,7 @@ export const actions: Actions = {
         if (receipt.size > manualReceiptMaxBytes) return fail(400, { message: manualReceiptSizeError });
         payload.set("receipt", receipt);
       }
-      const result = await stagingFunction(supabase, official ? "faculty-registration/manual-submit" : "delegation-registration/manual-submit", {
+      const result = await panelFunction(supabase, official ? "faculty-registration/manual-submit" : "delegation-registration/manual-submit", {
         method: "POST", body: payload, headers: { "Idempotency-Key": requestId },
       }).catch(() => null);
       if (!result?.ok) {
@@ -146,19 +150,19 @@ export const actions: Actions = {
     }
     if (operation === "user") {
       const action = form.get("action");
-      const result = await stagingFunction(supabase, "staging-panel-users", {
+      const result = await panelFunction(supabase, "staging-panel-users", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ action, alias: form.get("alias"), role: form.get("role"), id: subject }),
       }).catch(() => null);
-      if (!result?.ok) return fail(400, { message: "No se pudo guardar la cuenta de staging." });
+      if (!result?.ok) return fail(400, { message: "No se pudo guardar la cuenta." });
       const data = await result.json();
       if (action === "recovery") {
         if (typeof data.token !== "string" || !/^[a-f0-9]{56,64}$/i.test(data.token)) {
           return fail(502, { message: "No se pudo generar el enlace privado." });
         }
-        return { recovery: "https://smmun-register-git-stage-velocity-buck.vercel.app/activar/#token=" + data.token };
+        return { recovery: event.url.origin + "/activar/#token=" + data.token };
       }
-      if (action === "delete") return { message: "Cuenta de prueba eliminada." };
+      if (action === "delete") return { message: "Cuenta eliminada." };
       return { message: "Cuenta guardada.", credentials: data.password ? { email: String(data.email), password: String(data.password) } : undefined };
     }
     if (operation === "batch") {
