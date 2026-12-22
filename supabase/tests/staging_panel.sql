@@ -68,7 +68,7 @@ begin
       where edition='staging-2027' and jsonb_array_length(payload->'participants')=2;
     select representation into strict seat from delegation.placements where submission=original.internal_number;
     perform set_config('request.jwt.claim.sub',staff::text,true);
-    insert into auth.users(id,raw_app_meta_data,is_anonymous) values(staff,'{"panel_role":"finance"}',false);
+    insert into auth.users(id,raw_app_meta_data,is_anonymous) values(staff,'{"panel_role":"unknown"}',false);
     begin
         perform public.staging_correct_name(original.folio,1,'','Ana','Prueba');
         raise exception 'Operador sin permiso';
@@ -165,4 +165,53 @@ begin
 end;
 $test$;
 
+rollback;
+
+-- A separate edition and accounts without legacy flags.
+begin;
+insert into delegation.editions values ('our-spark-2027',false,'2027-05-14',10000,20000,
+    'Pago','finance@example.test','https://example.test','v1','https://example.test','v1','v1','Aviso','Consentimiento');
+insert into faculty.editions values ('our-spark-2027',false,10000,'Pago','https://example.test','v1');
+do $roles$
+declare
+    actor uuid := gen_random_uuid();
+    profile text;
+    person uuid;
+    administrative boolean;
+begin
+    insert into auth.users(id,raw_app_meta_data,is_anonymous) values(actor,'{}',false);
+    perform set_config('request.jwt.claim.sub',actor::text,true);
+    insert into delegation.submissions(edition,idempotency_key,fingerprint,payload,waitlisted,payment_status,receipt_path)
+    values('our-spark-2027',gen_random_uuid(),'qa','{"participants":[{}],"preferences":[]}',false,'in_review','qa.pdf')
+    returning folio into person;
+    foreach profile in array array['technology','secretary_general','finance','consultants'] loop
+        administrative := profile in ('technology','secretary_general');
+        update auth.users set raw_app_meta_data=jsonb_build_object('panel_role',profile) where id=actor;
+        assert public.staging_panel_snapshot('resumen')->>'registros'='1';
+        assert public.staging_panel_receipt_path('participant',person)='qa.pdf';
+        assert delegation.staging_receipt_visible('qa.pdf');
+        assert jsonb_array_length(public.staging_assignment_desk()->'rows')=1;
+        perform public.staging_panel_action('tariffs','','{"individual":10000,"pair":20000,"faculty":10000}');
+        begin
+            perform public.staging_panel_action('delegation_open','','{"open":true}');
+            assert administrative;
+        exception when insufficient_privilege then assert not administrative; end;
+        begin
+            perform public.staging_panel_action('participant_approve',person::text);
+            assert not administrative;
+        exception when insufficient_privilege then assert administrative; end;
+        if administrative then
+            begin
+                perform public.staging_finance_codes(gen_random_uuid());
+                raise exception 'Unprivileged access to finance codes';
+            exception when insufficient_privilege then null; end;
+        end if;
+    end loop;
+    update auth.users set banned_until=now()+interval '1 hour' where id=actor;
+    assert not delegation.staging_receipt_visible('qa.pdf');
+    begin
+        perform public.staging_panel_snapshot('registros');
+        raise exception 'Suspended staff retained access';
+    exception when insufficient_privilege then null; end;
+end $roles$;
 rollback;

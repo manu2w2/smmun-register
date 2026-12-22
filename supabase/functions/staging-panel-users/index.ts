@@ -1,4 +1,4 @@
-const origin = "https://thospiqlsgtsxzkbpkux.supabase.co";
+const administrators = new Set(["technology", "secretary_general"]);
 const roles = new Set(["technology", "secretary_general", "finance", "consultants"]);
 const response = (data: unknown, status = 200) => Response.json(data, {
   status, headers: { "Cache-Control": "no-store" },
@@ -9,12 +9,13 @@ type Staff = {
   email?: string;
   banned_until?: string;
   is_anonymous?: boolean;
-  app_metadata?: { panel_role?: string; staging_operator?: boolean; staging_managed?: boolean };
+  app_metadata?: { panel_role?: string; staging_operator?: boolean; panel_managed?: boolean; staging_managed?: boolean };
 };
 
 Deno.serve(async request => {
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (Deno.env.get("SUPABASE_URL") !== origin || !service) return response({ error: "unavailable" }, 503);
+  const origin = Deno.env.get("SUPABASE_URL");
+  if (!origin || !service) return response({ error: "unavailable" }, 503);
   const authorization = request.headers.get("authorization") ?? "";
   if (!/^Bearer \S+$/.test(authorization)) return response({ error: "unauthorized" }, 401);
   try {
@@ -22,8 +23,7 @@ Deno.serve(async request => {
       headers: { apikey: service, authorization }, signal: AbortSignal.timeout(8000),
     });
     const actor: Staff | null = auth.ok ? await auth.json() : null;
-    if (!actor || actor.is_anonymous || actor.app_metadata?.panel_role !== "finance" ||
-        actor.app_metadata.staging_operator !== true ||
+    if (!actor || actor.is_anonymous || !administrators.has(actor.app_metadata?.panel_role ?? "") ||
         (actor.banned_until && Date.parse(actor.banned_until) > Date.now())) {
       return response({ error: "unauthorized" }, 403);
     }
@@ -36,7 +36,7 @@ Deno.serve(async request => {
       const result = await admin("/users?page=1&per_page=100");
       if (!result.ok) return response({ error: "unavailable" }, 503);
       const { users }: { users: Staff[] } = await result.json();
-      return response(users.filter(user => user.id === actor.id || user.app_metadata?.staging_managed).map(user => ({
+      return response(users.filter(user => user.id === actor.id || user.app_metadata?.panel_managed || user.app_metadata?.staging_managed).map(user => ({
         id: user.id, email: user.email, role: user.app_metadata?.panel_role,
         self: user.id === actor.id, suspended: Boolean(user.banned_until && Date.parse(user.banned_until) > Date.now()),
       })));
@@ -46,14 +46,14 @@ Deno.serve(async request => {
     if (body.length > 4096) return response({ error: "invalid" }, 400);
     const { action, alias, role, id } = JSON.parse(body);
     if (action === "create") {
-      if (typeof alias !== "string" || !/^[a-z][a-z0-9-]{2,31}$/.test(alias) || !roles.has(role)) {
+      if (typeof alias !== "string" || alias.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(alias) || !roles.has(role)) {
         return response({ error: "invalid" }, 400);
       }
-      const email = alias + "@example.com";
+      const email = alias.trim().toLowerCase();
       const password = "Smmun!" + crypto.randomUUID().replaceAll("-", "");
       const result = await admin("/users", "POST", {
         email, password, email_confirm: true,
-        app_metadata: { panel_role: role, staging_operator: role === "finance", staging_managed: true },
+        app_metadata: { panel_role: role, panel_managed: true },
       });
       return result.ok ? response({ email, password }) : response({ error: "create_failed" }, 409);
     }
@@ -63,10 +63,13 @@ Deno.serve(async request => {
     }
     const target = await admin("/users/" + id);
     const user: Staff | null = target.ok ? await target.json() : null;
-    if (user?.app_metadata?.staging_managed !== true || user.id === actor.id || user.id !== id.toLowerCase()) return response({ error: "not_found" }, 404);
+    if (!user || (user.app_metadata?.panel_managed !== true && user.app_metadata?.staging_managed !== true) ||
+        !roles.has(user.app_metadata.panel_role ?? "") || user.id === actor.id || user.id !== id.toLowerCase()) {
+      return response({ error: "not_found" }, 404);
+    }
     const suspended = Boolean(user.banned_until && Date.parse(user.banned_until) > Date.now());
     if (action === "delete") {
-      if (!suspended || user.app_metadata.staging_operator === true) return response({ error: "suspend_first" }, 409);
+      if (!suspended) return response({ error: "suspend_first" }, 409);
       const deleted = await admin("/users/" + user.id, "DELETE");
       return deleted.ok ? response({ deleted: true }) : response({ error: "delete_failed" }, 409);
     }
@@ -84,7 +87,6 @@ Deno.serve(async request => {
     }
     const result = await admin("/users/" + id, "PUT", {
       ban_duration: action === "suspend" ? "876000h" : "none",
-      app_metadata: { ...user.app_metadata, staging_operator: action === "restore" && user.app_metadata.panel_role === "finance" },
     });
     return result.ok ? response({ saved: true }) : response({ error: "unavailable" }, 503);
   } catch {

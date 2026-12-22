@@ -169,7 +169,7 @@
         Ver bandeja completa
       </button>
     {:else}
-      <button class="link" disabled={!visible.length} onclick={() => exportTable("finanzas", table.columns, visible, demo)}>Exportar CSV</button>
+      <button class="link" disabled={!visible.length} onclick={() => exportTable("finanzas", table.columns, visible)}>Exportar CSV</button>
     {/if}
   </div>
   <div class="tabs" role="group" aria-label="Estado del pago">
@@ -283,7 +283,7 @@
             </div>
             {#if demo}
               <div class="paper">
-                <b>✓　Transferencia de prueba</b>
+                <b>✓　Transferencia bancaria</b>
                 <strong>{payment.amount} MXN</strong>
                 <dl>
                   <dt>Ordenante</dt><dd>{owner}</dd>
@@ -321,7 +321,7 @@
           <form bind:this={form} onsubmit={save} class="pad">
             {#if action === "approve"}
               <strong>¿Aprobar el pago de {owner} por {payment.amount} MXN?</strong>
-              <p>{collective ? "Se emitirán los códigos de este pago. El ensayo no envía correos." : "La asignación seguirá siendo independiente del pago."}</p>
+              <p>{collective ? "Se emitirán los códigos correspondientes a este pago." : "La asignación seguirá siendo independiente del pago."}</p>
             {:else}
               <label>{action === "correction" ? "Motivo de corrección" : "Motivo del reembolso"}
                 <textarea bind:value={reason} disabled={busy} required maxlength="500" rows="2"></textarea>

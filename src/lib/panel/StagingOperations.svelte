@@ -17,7 +17,8 @@
   } from "./staging-presentation";
   import type { Section } from "./navigation";
 
-  let { section, snapshot, assignments, manualSettings, people, requestId }: {
+  let { permissions, section, snapshot, assignments, manualSettings, people, requestId }: {
+    permissions: { administration: boolean; finance: boolean };
     section: Section; snapshot: unknown; assignments: unknown;
     manualSettings: unknown; people: number; requestId: string;
   } = $props();
@@ -216,10 +217,10 @@
   }} />
 {:else if section === "finanzas" && paymentLists}
   {@const receipts = new Set([...paymentLists.faculty, ...paymentLists.participants].filter(p => p.receipt).map(p => p.folio))}
-  <Finance {table} demo={false} canFinance hasReceipt={id => receipts.has(id)}
+  <Finance {table} demo={false} canFinance={permissions.finance} hasReceipt={id => receipts.has(id)}
     hasPlacement={id => paymentLists?.participants.some(p => p.folio === id && !!p.registration?.representation) ?? false} onRecord={open} />
 {:else if section === "configuracion"}
-  <SettingsMenu config={snapshot as Config} {table} onSelect={open} />
+  <SettingsMenu canOpen={permissions.administration} config={snapshot as Config} {table} onSelect={open} />
 {:else if section === "asignaciones"}
   <AssignmentDesk data={assignments as Desk} />
 {:else}
@@ -229,7 +230,7 @@
         <div>
           <h2>Sincronización del catálogo</h2>
           <p>Edición Our Spark 2027 · {catalog.schedule?.active ? "Programada cada 20 minutos" :
-            catalog.schedule ? "Programación pausada" : "Pruebas manuales"}</p>
+            catalog.schedule ? "Programación pausada" : "Sincronización manual"}</p>
         </div>
         <button class="textbtn" type="button" onclick={refreshCatalog} disabled={refreshing}>
           {refreshing ? "Actualizando…" : "Volver a consultar"}
@@ -328,7 +329,7 @@
       <form method="POST" use:enhance={submit}>
         <input type="hidden" name="operation" value="user" />
         <input type="hidden" name="action" value="create" />
-        <label>Usuario de prueba <input name="alias" pattern={/^[a-z][a-z0-9\-]{2,31}$/.source} required /></label>
+        <label>Correo electrónico <input name="alias" type="email" maxlength="254" required /></label>
         <label>Rol
           <select name="role">{#each Object.entries(roleNames) as [id, name] (id)}<option value={id}>{name}</option>{/each}</select>
         </label>
@@ -337,7 +338,7 @@
     {:else if section === "configuracion"}
       {@const config = snapshot as Config}
       {@const setting = configRows(config).find(row => row.id === detail)}
-      {#if detail === "faculty" || detail === "delegation"}
+      {#if permissions.administration && (detail === "faculty" || detail === "delegation")}
         {@const openNow = detail === "faculty" ? config.faculty.is_open : config.delegations.is_open}
         <form method="POST" use:enhance={submit} data-review={"¿" + (openNow ? "Cerrar" : "Abrir") + " la recepción pública de " + setting?.title + "?"}>
           <input type="hidden" name="operation" value={detail + "_open"} />
@@ -362,7 +363,7 @@
       {@const group = (snapshot as Group[]).find(row => row.folio === detail)}
       {#if group}
         {@render groupInfo(group)}
-        {#if !group.cancelled_at}
+        {#if permissions.finance && !group.cancelled_at}
           <details><summary>Cancelar delegación oficial</summary>
             <p>Se cancelarán las inscripciones del grupo, se liberarán sus plazas y se invalidarán los códigos.</p>
             {@render action("faculty_cancel", "Cancelar delegación oficial", group.folio, true, false,
@@ -376,7 +377,6 @@
         <h3>Contraseña</h3>
         {#if recovery}
           <p role="status">Enlace privado de un solo uso. Compártelo únicamente con el titular. Se ocultará al cerrar.</p>
-          <p class="subheading">El titular necesita acceso a la vista previa de Vercel. Si Vercel pide iniciar sesión, debe hacerlo y volver a abrir el enlace original.</p>
           <label>Enlace de recuperación<input readonly value={recovery} onfocus={event => event.currentTarget.select()} /></label>
         {:else if account.suspended}
           <p class="subheading">Restaura el acceso para generar un enlace de recuperación.</p>
@@ -397,7 +397,7 @@
           <button disabled={busy}>{account.suspended ? "Restaurar acceso" : "Suspender acceso"}</button>
         </form>
         {#if account.suspended}
-          <form method="POST" use:enhance={submit} data-review="¿Eliminar definitivamente esta cuenta de prueba? No podrás restaurarla.">
+          <form method="POST" use:enhance={submit} data-review="¿Eliminar definitivamente esta cuenta? No podrás restaurarla.">
             <input type="hidden" name="operation" value="user" />
             <input type="hidden" name="action" value="delete" />
             <input type="hidden" name="subject" value={account.id} />
@@ -427,7 +427,7 @@
         {#if section === "espera"}
           <p>El seguimiento solo guarda una nota. La vacante sigue libre y no se enviará un correo.</p>
           {@render action("waitlist_note", "Registrar seguimiento de vacante", row.folio, true)}
-        {:else if !row.cancelled && section === "registros"}
+        {:else if permissions.finance && !row.cancelled && section === "registros"}
           <details><summary>Cancelar registro</summary>
             {@render action("cancel", "Cancelar registro", row.folio, true, false,
               "¿Cancelar la inscripción de " + row.people.join(" y ") + "? Se liberará cualquier plaza y se invalidarán los códigos asociados.")}

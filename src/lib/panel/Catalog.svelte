@@ -365,7 +365,7 @@
           {catalog?.schedules === undefined
             ? "Estado de programación desconocido"
             : !schedule
-              ? "Pruebas manuales"
+              ? "Sincronización manual"
               : schedule.active
                 ? "Programada cada 20 minutos"
                 : "Programación pausada"}

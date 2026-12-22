@@ -172,7 +172,7 @@
   <RunHistory assignments={{pending, options: data.options, runs: data.runs}} committees={groups} />
 </section>
 <Listing section="asignaciones" title="Bandeja de asignaciones" {table} onSelect={open} csv
-  onExport={rows => exportTable("asignaciones", table.columns, rows, !!simulate)} />
+  onExport={rows => exportTable("asignaciones", table.columns, rows)} />
 
 {#if row}
   {#key row.folio}

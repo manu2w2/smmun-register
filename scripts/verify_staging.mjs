@@ -6,19 +6,28 @@ const url = "https://thospiqlsgtsxzkbpkux.supabase.co";
 const origin = "https://manu2w2.github.io";
 const publishable = process.env.STAGING_PUBLISHABLE_KEY;
 assert.ok(publishable?.startsWith("sb_publishable_"));
-const password = await readFile(process.env.STAGING_PANEL_PASSWORD_FILE, "utf8");
-const signIn = await fetch(url + "/auth/v1/token?grant_type=password", {
-  method: "POST",
-  headers: { apikey: publishable, "content-type": "application/json" },
-  body: JSON.stringify({ email: "test123@example.com", password }),
-});
-assert.equal(signIn.status, 200, "La cuenta de staging debe iniciar sesión");
-const { access_token: token } = await signIn.json();
+async function login(email, file, roles) {
+  assert.ok(email && file, "Faltan las credenciales de la cuenta de ensayo");
+  const password = await readFile(file, "utf8");
+  const response = await fetch(url + "/auth/v1/token?grant_type=password", {
+    method: "POST",
+    headers: { apikey: publishable, "content-type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  assert.equal(response.status, 200, "La cuenta de staging debe iniciar sesión");
+  const session = await response.json();
+  assert.ok(roles.includes(session.user.app_metadata.panel_role), "Rol incorrecto para el ensayo");
+  return session.access_token;
+}
+const token = await login(process.env.STAGING_PANEL_EMAIL ?? "test123@example.com",
+  process.env.STAGING_PANEL_PASSWORD_FILE, ["finance", "consultants"]);
+const admin = await login(process.env.STAGING_ADMIN_EMAIL, process.env.STAGING_ADMIN_PASSWORD_FILE,
+  ["technology", "secretary_general"]);
 
-async function rpc(name, body, authorized = true, expected = 200) {
+async function rpc(name, body, authorized = true, expected = 200, session = token) {
   const response = await fetch(url + "/rest/v1/rpc/" + name, {
     method: "POST", headers: { apikey: publishable, "content-type": "application/json",
-      ...(authorized ? { authorization: "Bearer " + token } : {}) }, body: JSON.stringify(body),
+      ...(authorized ? { authorization: "Bearer " + session } : {}) }, body: JSON.stringify(body),
   });
   const data = await response.json();
   if (!authorized) {
@@ -29,10 +38,11 @@ async function rpc(name, body, authorized = true, expected = 200) {
   return data;
 }
 const snapshot = (view_name) => rpc("staging_panel_snapshot", { view_name });
-const action = (operation, subject, input = {}) => rpc("staging_panel_action", { operation, subject, input });
-async function internal(path, init = {}, expected = 200) {
+const action = (operation, subject, input = {}) => rpc("staging_panel_action", { operation, subject, input },
+  true, 200, operation === "delegation_open" ? admin : token);
+async function internal(path, init = {}, expected = 200, session = token) {
   const response = await fetch(url + "/functions/v1/" + path, {
-    ...init, headers: { ...init.headers, authorization: "Bearer " + token },
+    ...init, headers: { ...init.headers, authorization: "Bearer " + session },
   });
   const data = await response.json();
   assert.equal(response.status, expected, path + " " + (data.error ?? ""));
@@ -141,8 +151,10 @@ assert.equal(signReceipt.status, 200, "Finanzas debe poder generar un enlace tem
 const { signedURL } = await signReceipt.json();
 assert.equal((await fetch(url + "/storage/v1" + signedURL)).status, 200);
 
+const free = new Set((await snapshot("catalogo")).representations
+  .filter(row => row.state === "Libre" && row.assignment_capacity === 1).map(row => row.id));
 const commonChoice = pair.preferences.flatMap(choice => choice.ids)
-  .find(id => collectivePair.preferences.some(choice => choice.ids.includes(id)) && id !== individual.preferences[0].ids[0]);
+  .find(id => free.has(id) && collectivePair.preferences.some(choice => choice.ids.includes(id)) && id !== individual.preferences[0].ids[0]);
 assert.ok(commonChoice);
 const reservations = await Promise.allSettled([pair, collectivePair].map(entry =>
   action("reserve", entry.folio, { representation: commonChoice })));
@@ -171,7 +183,7 @@ try {
 } finally {
   await action("delegation_open", "", { open: true });
 }
-assert.equal((await internal("staging-panel-users")).some(user => user.self && user.role === "finance"), true);
+assert.equal((await internal("staging-panel-users", {}, 200, admin)).some(user => user.self), true);
 const batch = await rpc("staging_panel_batch", {});
 assert.ok(batch.examined >= 1);
 assert.ok(batch.placed >= 1);

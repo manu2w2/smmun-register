@@ -2,7 +2,7 @@
   import { configRows, exportTable, type Config } from "./staging-presentation";
   import type { Table } from "./tables";
 
-  let { config, table, onSelect }: { config: Config; table: Table; onSelect: (id: string) => void } = $props();
+  let { config, table, onSelect, canOpen = true }: { canOpen?: boolean; config: Config; table: Table; onSelect: (id: string) => void } = $props();
   const entries = $derived(configRows(config));
   const groups = [
     { key: "Recepción", title: "Recepción de registros", icon: "M4 4h16v16H4zM4 13h5l1 3h4l1-3h5" },
@@ -22,7 +22,7 @@
         <h2>{group.title}</h2>
       </header>
       {#each entries.filter(entry => entry.section === group.key) as entry (entry.id)}
-        {@const locked = entry.id === "starts" || (group.key === "Edición" && !entry.url)}
+        {@const locked = (!canOpen && group.key === "Recepción") || entry.id === "starts" || (group.key === "Edición" && !entry.url)}
         <button type="button" disabled={locked} aria-haspopup={locked ? undefined : "dialog"} onclick={() => onSelect(entry.id)}>
           <span>{entry.id === "official" ? "Oficial por persona" : entry.title}</span>
           {#if group.key === "Recepción"}

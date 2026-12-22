@@ -232,3 +232,17 @@ test("Corte admite ocho inscripciones independientes por representación y no un
   assert.equal(catalog({ options, rows: rows.map(row => ({ ...row, confirmed: true })) }).availability(ninth, "corte"), "Ocupada");
   assert.equal(catalog({ options, rows: rows.map((row, i) => ({ ...row, cancelled: i === 7 })) }).remaining("corte"), 1);
 });
+
+test("Los cuatro roles comparten operación y separan administración y cobros", async () => {
+  const { canOperate } = await import("../src/lib/panel/permissions.ts");
+  for (const role of ["Tecnología", "Secretaría General", "Finanzas", "Consultorías"]) {
+    const finance = ["Finanzas", "Consultorías"].includes(role);
+    for (const op of ["reserve", "batch", "confirm", "manual", "manual_faculty", "tariffs", "waitlist_note", "correct_name"])
+      assert.equal(canOperate(role, op), true);
+    for (const op of ["participant_approve", "faculty_refund", "faculty_codes", "faculty_copy", "cancel", "faculty_cancel"])
+      assert.equal(canOperate(role, op), finance);
+    for (const op of ["user", "delegation_open", "faculty_open"])
+      assert.equal(canOperate(role, op), !finance);
+    assert.equal(canOperate(role, "unknown"), false);
+  }
+});

@@ -1,5 +1,5 @@
 import { error } from "@sveltejs/kit";
-import { checkStaff, isStagingPanel } from "../../../lib/server/panel-auth";
+import { checkStaff } from "../../../lib/server/panel-auth";
 import type { RequestHandler } from "./$types";
 
 export const prerender = false;
@@ -9,9 +9,9 @@ const formats = new Map([
 ]);
 
 export const GET: RequestHandler = async (event) => {
-  if (!import.meta.env.PANEL_HOSTED || !isStagingPanel()) error(404);
+  if (!import.meta.env.PANEL_HOSTED) error(404);
   const { role, supabase } = await checkStaff(event);
-  if (role !== "Finanzas") error(403);
+  if (!role) error(403);
   const params = event.url.searchParams;
   const { data: path, error: unavailable } = await supabase.rpc("staging_panel_receipt_path", {
     kind: params.get("kind"), folio: params.get("folio"),

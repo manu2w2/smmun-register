@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-test("Administración de cuentas de ensayo con Auth simulado", async t => {
-  const actor = { id: crypto.randomUUID(), app_metadata: { panel_role: "finance", staging_operator: true } };
+test("Administración de cuentas del panel con Auth simulado", async t => {
+  const actor = { id: crypto.randomUUID(), app_metadata: { panel_role: "technology" } };
   const user = { id: crypto.randomUUID(), email: "demo@example.com", app_metadata: { staging_managed: true, panel_role: "technology" } };
   const calls = [];
   const token = "a".repeat(64);
@@ -43,7 +43,11 @@ test("Administración de cuentas de ensayo con Auth simulado", async t => {
   assert.equal((await request("recovery")).status, 409);
   assert.equal((await request("delete")).status, 200);
   assert.equal(calls.at(-1)[1], "DELETE");
-  actor.app_metadata.staging_operator = false;
-  assert.equal((await request("delete")).status, 403);
-  assert.equal((await request("recovery")).status, 403);
+  actor.app_metadata.panel_role = "secretary_general";
+  assert.equal((await request("recovery")).status, 409);
+  for (const role of ["finance", "consultants", "unknown"]) {
+    actor.app_metadata.panel_role = role;
+    assert.equal((await request("delete")).status, 403);
+    assert.equal((await request("recovery")).status, 403);
+  }
 });
