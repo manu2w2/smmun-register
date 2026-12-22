@@ -14,8 +14,9 @@ El catálogo inicial se construirá a partir de una hoja de Google Sheets. La ho
 | `committee` | Comité | Comité al que pertenece la opción. |
 | `representation_name` | Nombre de la representación | Etiqueta que verá el participante. |
 | `representation_type` | Tipo de representación | Clasificación, por ejemplo país u organización. |
-| `allows_co_delegation` | Admite codelegación | Booleano importado desde la hoja. |
-| `disponible` | PostgreSQL | Booleano obligatorio con valor inicial `true` para cada fila nueva. |
+| `allows_co_delegation` | Admite codelegación | Booleano efectivo, normalizado según las reglas del comité. |
+| `assignment_capacity` | PostgreSQL | Dos inscripciones independientes por región de MAJOR, ocho por representación de Corte y una por representación en los demás comités. |
+| `disponible` | PostgreSQL | Inicialmente `true`; las confirmaciones lo cierran al agotarse las plazas. |
 
 `catalog.representations` añade `id` (UUID estable) y `edition` (identificador elegido al importar). El valor predeterminado de `disponible` se aplica al insertar. El esquema privado y RLS restringen el acceso desde la API. [Valores por defecto en PostgreSQL](https://www.postgresql.org/docs/17/ddl-default.html)
 
@@ -35,7 +36,7 @@ Consulta el [procedimiento operativo](operations.md#actualizar-el-catálogo) y e
 | Registro | Puede conservar preferencias que referencien el catálogo y motivos de revisión separados del pago. | Campos, personas por registro, preferencias, consentimiento y relación con faculty. |
 | Asignación | Puede referenciar una representación del catálogo y el registro o participación al que corresponde. | Cardinalidad, capacidad, reasignación, estados e historial. |
 
-Si una representación solo admite una asignación activa, la base deberá impedir que dos operaciones concurrentes la ocupen. En ese escenario, confirmar la asignación y actualizar la disponibilidad, si corresponde, debe ocurrir en una misma transacción. Si existen múltiples cupos, harán falta reglas adicionales para contarlos. Ambas posibilidades quedan para el diseño de asignaciones.
+Cada registro tiene como máximo una asignación activa. La misma representación admite hasta `assignment_capacity` registros activos, contando reservas y confirmaciones; una codelegación cuenta como una inscripción de dos personas. MAJOR y Corte admiten únicamente individuales y permiten dos y ocho inscripciones independientes con igual representación, respectivamente. La base valida estas restricciones en las asignaciones manuales y por lote, y mantiene la disponibilidad al confirmar, cancelar o reasignar. Véanse las [reglas del catálogo](catalog-sync.md#modalidades-y-plazas-de-representación).
 
 ## Casos de verificación
 

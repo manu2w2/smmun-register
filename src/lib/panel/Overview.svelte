@@ -55,7 +55,7 @@
       <h2>Ocupación por comité</h2>
       <a href={panelLink("asignaciones")}>Ver asignaciones <span aria-hidden="true">→</span></a>
     </header>
-    <p class="muted">Representaciones reservadas, ocupadas o no disponibles</p>
+    <p class="muted">Plazas reservadas, ocupadas o no disponibles</p>
     {#if summary.committees.length}
       <div class="overview-meters">
         {#each summary.committees as committee (committee.name)}
@@ -63,8 +63,8 @@
           {@const percent = committee.total ? Math.round(used * 100 / committee.total) : 0}
           <div class="meter">
             <div><strong>{committee.name}</strong><span aria-hidden="true">{percent} %</span></div>
-            <progress value={percent} max="100" aria-label={committee.name + ": representaciones no libres"}></progress>
-            <small>{used} de {committee.total} representaciones</small>
+            <progress value={percent} max="100" aria-label={committee.name + ": plazas no libres"}></progress>
+            <small>{used} de {committee.total} plazas</small>
           </div>
         {/each}
       </div>

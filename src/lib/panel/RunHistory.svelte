@@ -14,7 +14,7 @@
       {#each committees as item (item.name)}
         <article>
           <header><strong>{item.name}</strong><span class="pill">{item.free} libres</span></header>
-          <progress aria-label={item.name + " · representaciones no libres"} value={item.total - item.free} max={item.total || 1}></progress>
+          <progress aria-label={item.name + " · plazas no libres"} value={item.total - item.free} max={item.total || 1}></progress>
           <div>{item.reserved} reservadas · {item.occupied} ocupadas</div>
           <small>{item.people} personas con plaza</small>
         </article>

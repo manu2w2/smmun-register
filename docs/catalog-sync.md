@@ -1,5 +1,13 @@
 # Sincronización del catálogo de Google Sheets a Supabase
 
+## Modalidades y plazas de representación
+
+Se conserva una fila y un UUID por representación. `assignment_capacity` indica cuántas inscripciones independientes pueden recibir esa representación: dos por región en MAJOR, ocho por representación en Corte y una en las demás. No equivale al tamaño de una codelegación. MAJOR y Corte admiten solamente registros individuales; la representación sigue visible hasta que se confirman todas sus plazas. Las reservas consumen cupo, aunque la representación siga visible en preferencias. El máximo de 45 personas por comité se conserva.
+
+Para los comités definidos, PostgreSQL aplica las reglas efectivas tanto en importación CSV como en Sheets (sin añadir columnas a la fuente): Corte, Cruz Roja (ICRC/CICR), CDPD y MAJOR solo individuales; COMEST permite parejas únicamente en representaciones de tipo organización; FIDA y CSNU permiten individuales o parejas; UNAOC permite ambas modalidades salvo sus líderes (tipo líder/persona, o nombre que comienza por líder), que son individuales. Los demás comités conservan el valor de `permite_codelegacion` de la fuente. Si una regla entra en conflicto con una codelegación activa, la escritura se bloquea para revisión, sin modificar la inscripción.
+
+En Corte IDH, la hoja oficial contiene únicamente `Representantes de las víctimas` y `Representantes del Estado`: ocho plazas individuales cada una. La migración de plazas compartidas conserva el UUID de la primera plaza numerada (o el UUID canónico si ya existe), mueve las asignaciones de la misma representación, deduplica los UUID de preferencias manteniendo el primer orden, mantiene un mapa privado de los UUID anteriores para el historial y reconcilia los trabajos de correo sin emitir una notificación adicional. Las demás filas de la hoja no cambian. La migración se bloquea si hay parejas incompatibles, más de ocho asignaciones en un lado, plazas deshabilitadas sin confirmación o correos de Corte en envío; estos estados requieren revisión antes del despliegue.
+
 La Edge Function `catalog-sync` lee las celdas directamente y envía a `catalog.import_representations` el mismo tipo de lote que la carga manual por CSV. Ambos recorridos comparten la comparación, la identidad y la escritura transaccional. Consulta la [operación en staging](operations.md#operar-la-sincronización-en-staging) para preparar el destino, activar el horario y verificar su estado.
 
 ## Configuración

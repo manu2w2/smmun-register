@@ -10,6 +10,7 @@
     representation_name: string;
     representation_type: string;
     allows_co_delegation: boolean;
+    assignment_capacity?: number;
     disponible: boolean;
   };
   type Run = {
@@ -445,7 +446,7 @@
               ><tr
                 ><th>Edición</th><th>Comité</th><th>Representación</th><th
                   >Tipo</th
-                ><th>Codelegación</th><th>Disponibilidad</th></tr
+                ><th>Codelegación</th><th>Plazas</th><th>Disponibilidad</th></tr
               ></thead
             >
             <tbody
@@ -454,6 +455,7 @@
                     >{row.representation_name}</td
                   ><td>{row.representation_type}</td><td
                     >{row.allows_co_delegation ? "Sí" : "No"}</td
+                  ><td>{row.assignment_capacity ?? 1}</td
                   ><td
                     ><span class:available={row.disponible} class="badge"
                       >{row.disponible ? "Disponible" : "No disponible"}</span
