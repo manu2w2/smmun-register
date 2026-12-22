@@ -29,7 +29,8 @@ export type AssignmentStatus = {
 };
 export type Catalog = {
   representations: { id: string; edition: string; representation_name: string; representation_type: string;
-    committee: string; allows_co_delegation: boolean; state: string }[];
+    committee: string; allows_co_delegation: boolean; state: string; assignment_capacity?: number;
+    confirmed_count?: number; reserved_count?: number }[];
   runs: { id: string; status: string; started_at: string; mode: string; altas: number | null;
     cambios: number | null; iguales: number | null; ausentes: number | null }[];
   schedule: { active: boolean; overdue: boolean } | null;
@@ -181,9 +182,10 @@ export function stagingTable(section: Section, data: unknown): Table {
       })));
     }
     case "catalogo":
-      return table(["Representación", "Comité", "Tipo", "Codelegación", "Estado"],
+      return table(["Representación", "Comité", "Tipo", "Codelegación", "Plazas", "Estado"],
         (data as Catalog).representations.map(row => ({ id: row.id,
-          cells: [row.representation_name, row.committee, row.representation_type, row.allows_co_delegation ? "Sí" : "No", row.state],
+          cells: [row.representation_name, row.committee, row.representation_type, row.allows_co_delegation ? "Sí" : "No",
+            (row.assignment_capacity ?? 1) > 1 ? `${(row.confirmed_count ?? 0) + (row.reserved_count ?? 0)}/${row.assignment_capacity} asignadas o reservadas` : "1", row.state],
           tags: { edicion: row.edition, comite: row.committee, estado: row.state } })),
         { edicion: "Edición", comite: "Comité", estado: "Estado" });
     case "configuracion":

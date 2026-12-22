@@ -211,7 +211,7 @@
               <select required bind:value={destination}>
                 <option value="">Selecciona una plaza libre</option>
                 {#each choices as o (o.id)}
-                  <option value={o.id}>{inventory.label(o.id)} · {rank(o.id) ? "Preferencia " + rank(o.id) : "Fuera de preferencias"}</option>
+                  <option value={o.id}>{inventory.label(o.id)}{(o.capacity ?? 1) > 1 ? ` (${inventory.remaining(o.id)}/${o.capacity} plazas libres)` : ""} · {rank(o.id) ? "Preferencia " + rank(o.id) : "Fuera de preferencias"}</option>
                 {/each}
               </select>
             </label>

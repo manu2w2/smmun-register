@@ -194,3 +194,41 @@ test("Asignaciones calcula cupo por persona, respeta la reserva propia y disting
   assert.equal(canBatch({ ...pair, cancelled: true }), false);
   assert.equal(stagingTable("asignaciones", [pair]).rows[0].tags.cola, "Revisión manual");
 });
+
+test("MAJOR admite dos inscripciones independientes por región y nunca una codelegación", () => {
+  const options = [{ id: "region", name: "América Latina", committee: "MAJOR", pair: false, available: true, capacity: 2 }];
+  const first = { folio: "1", people: ["Ana"], representation: "region", confirmed: true };
+  const second = { folio: "2", people: ["Leo"], representation: "region", confirmed: false };
+  const third = { folio: "3", people: ["Sol"], representation: null, preferences: [] };
+  const one = catalog({ options, rows: [first] });
+  assert.equal(one.remaining("region"), 1);
+  assert.equal(one.availability(third, "region"), "Libre");
+  assert.equal(one.availability({ ...third, people: ["A", "B"] }, "region"), "Solo individual");
+  assert.deepEqual(one.groups.get("major"), { name: "MAJOR", total: 2, occupied: 1, reserved: 0, free: 1, people: 1 });
+  const full = catalog({ options, rows: [first, second] });
+  assert.equal(full.remaining("region"), 0);
+  assert.equal(full.availability(third, "region"), "Reservada");
+  assert.equal(full.availability(first, "region"), "Asignación actual");
+  assert.equal(full.availability(second, "region"), "Reserva actual");
+  assert.deepEqual(full.groups.get("major"), { name: "MAJOR", total: 2, occupied: 1, reserved: 1, free: 0, people: 2 });
+  assert.equal(catalog({ options, rows: [first, { ...second, confirmed: true }] }).availability(third, "region"), "Ocupada");
+  assert.equal(catalog({ options, rows: [first, { ...second, cancelled: true }] }).availability(third, "region"), "Libre");
+});
+
+test("Corte admite ocho inscripciones independientes por representación y no una novena", () => {
+  const options = [{ id: "corte", name: "Representación de Corte", committee: "Corte IDH", pair: false, available: true, capacity: 8 }];
+  const rows = Array.from({ length: 8 }, (_, i) => ({
+    folio: String(i + 1), people: [String(i)], representation: "corte", confirmed: i < 7,
+  }));
+  const ninth = { folio: "9", people: ["Sol"], representation: null, preferences: [] };
+  const partial = catalog({ options, rows: rows.slice(0, 7) });
+  assert.equal(partial.remaining("corte"), 1);
+  assert.equal(partial.availability(ninth, "corte"), "Libre");
+  assert.equal(partial.availability({ ...ninth, people: ["A", "B"] }, "corte"), "Solo individual");
+  const full = catalog({ options, rows });
+  assert.equal(full.remaining("corte"), 0);
+  assert.equal(full.availability(ninth, "corte"), "Reservada");
+  assert.deepEqual(full.groups.get("corte idh"), { name: "Corte IDH", total: 8, occupied: 7, reserved: 1, free: 0, people: 8 });
+  assert.equal(catalog({ options, rows: rows.map(row => ({ ...row, confirmed: true })) }).availability(ninth, "corte"), "Ocupada");
+  assert.equal(catalog({ options, rows: rows.map((row, i) => ({ ...row, cancelled: i === 7 })) }).remaining("corte"), 1);
+});
