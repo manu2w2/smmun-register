@@ -2,10 +2,7 @@
 
 ## Catálogo de la nueva edición
 
-1. Preparar la hoja de cuatro columnas y acordar qué edición y pestaña son el origen.
-2. Ensayar con una muestra sintética. Revisar errores y diferencias antes de escribir en el entorno de pruebas.
-3. Importar y verificar que cada fila nueva inicia disponible. Reimportar después de marcar una representación como no disponible para verificar que se conserva ese estado.
-4. Revisar conteos y correcciones de identidad con la persona que mantiene el catálogo. El procedimiento se detalla en [Modelo de datos](data-model.md).
+Acuerda con la persona que mantiene el catálogo qué edición y pestaña son el origen. Usa una muestra sintética y sigue el [procedimiento de carga y reimportación](operations.md#actualizar-el-catálogo). Revisa los [casos de verificación del catálogo](data-model.md#casos-de-verificación) antes de la primera carga de una edición.
 
 ## Historial de Firestore y Google Cloud Storage
 

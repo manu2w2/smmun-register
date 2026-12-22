@@ -5,8 +5,11 @@
 - La hoja maestra contiene una fila por representación en un comité. Sus cuatro columnas son **Comité**, **Nombre de la representación**, **Tipo de representación** y **Admite codelegación**.
 - PostgreSQL incorpora **Disponible**, un indicador propio del sistema. Al insertar una representación nueva, su valor inicial es `true`.
 - Una representación puede ser un país, una organización, una persona u otra entidad que se pueda representar en un comité.
-- Registros y asignaciones tendrán tablas separadas. Un registro recoge una solicitud. Una asignación recoge el resultado de la selección de representación. Los campos y la cardinalidad definitivos siguen abiertos.
-- El panel de Finanzas es una opción para facilitar la revisión de registros y asignaciones. Sus permisos, vistas y operaciones están por definir.
+- Registros y asignaciones se conservan en tablas separadas. El registro recibe la solicitud. La asignación vincula una representación mediante una reserva provisional o una confirmación.
+- Una delegación oficial tiene su propio expediente de faculty. Cada alta o ampliación conserva su pago y sus integrantes previstos. Los códigos acreditan el pago colectivo al registrarse individualmente o en codelegación.
+- El folio acredita la recepción. El pago, la reserva y la confirmación de la asignación tienen estados propios.
+
+El [ensayo de staging](operations.md#ensayo-integral-de-staging) implementa revisión de pagos, emisión de códigos y asignaciones con datos sintéticos. Consulta los contratos de [delegaciones](delegation-registration.md) y [faculty](faculty-registration.md) para los datos y validaciones implementados.
 
 ## Reglas históricas que sirven de referencia
 
@@ -26,10 +29,8 @@ Ver detalles y fuentes en [Sistema heredado](legacy-system.md).
 
 | Decisión | Por qué importa |
 | --- | --- |
-| Estructura de registros | Define los campos, las personas por solicitud, la evidencia del pago y, si el flujo continúa, cómo se enlazan integrantes y faculty. |
-| Estructura de asignaciones | Define a quién se asigna, cómo se elige la representación, cuándo se confirma, si se puede reasignar y qué historial se conserva. |
-| Disponibilidad | Falta decidir si `false` oculta la opción al registrar preferencias, impide asignarla, o aplica a ambas acciones. También queda abierta la gestión de cupos y liberaciones. |
-| Reglas de la edición | Se deben fijar catálogo, formatos, prioridades, edades, tarifas, documentos y fechas antes de abrir el registro. |
-| Panel de Finanzas | Hay que acordar qué información necesita Finanzas para revisar solicitudes y asignaciones y quién podrá aprobar pagos, descargar comprobantes o modificar asignaciones. |
+| Configuración de la edición real | Confirmar catálogo, tarifas, fechas, documentos y reglas que regirán la apertura. |
+| Operación de Finanzas en producción | Confirmar responsables y permisos para revisar expedientes, acreditar pagos, descargar comprobantes y gestionar asignaciones. |
+| Privacidad y retención | Confirmar los avisos, la autorización de menores y el acceso y la conservación de los datos del registro real. |
 
-Una preferencia expresa interés por una representación. La reserva de un cupo, el cierre de disponibilidad y la confirmación de la asignación son decisiones distintas que se deben acordar al diseñar el flujo.
+Una preferencia expresa interés por una representación. Las reservas provisionales consumen cupo y mantienen visible la opción para preferencias. PostgreSQL administra la disponibilidad y aplica las restricciones de cupo al asignar.

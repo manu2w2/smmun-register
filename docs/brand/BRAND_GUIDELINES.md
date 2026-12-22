@@ -49,3 +49,6 @@ Antes de entregar: verificar colores, fuentes, logo original, legibilidad, coher
 
 ## Pendientes
 No definidos en PDF: CMYK/Pantone, reglas exactas de logo, paradas de degradado, escala digital, estados UI y animaciones. Faltan archivos de diseño vectoriales separados y fuentes autorizadas. Los PNG y fondos recuperados no sustituyen los archivos maestros para imprenta.
+
+## Recursos del repositorio
+El [manifiesto de recursos](assets.json) identifica los logos, fondos y elementos en `static/brand/`. Los estilos compartidos viven en `src/styles/`. Para incorporar fuentes, consulta las familias [Raleway](https://fonts.google.com/specimen/Raleway) y [Caveat](https://fonts.google.com/specimen/Caveat) en Google Fonts y solicita Binate Display al equipo de diseño con su licencia.

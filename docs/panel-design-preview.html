@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Our Spark · Maqueta de Finanzas</title><style>body{margin:0;background:#f1f3f9}#spark-proposal{max-width:1480px;margin:auto}#spark-proposal .shell{min-height:calc(100dvh - 44px)}</style></head><body>
+<!-- start-preview -->
+<div id="spark-proposal" lang="es">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700;800&display=swap');
+#spark-proposal{--ink:#190f5b;--blue:#00608a;--sea:#67e3ff;--sun:#fdca40;--line:#dde3ee;--soft:#f5f7fb;--sub:#555f78;--ok:#11634c;--row:56px;--list:35fr;--detail:65fr;font:500 14px/1.42 Raleway,"Segoe UI",sans-serif;container-type:inline-size;color-scheme:light;color:var(--ink);text-align:left;font-variant-numeric:lining-nums tabular-nums}
+#spark-proposal *{box-sizing:border-box}
+#spark-proposal :is(button,select,input,textarea){font:inherit;color:inherit;margin:0;max-width:100%;font-variant-numeric:lining-nums tabular-nums}
+#spark-proposal button{display:inline-flex;justify-content:center;align-items:center;gap:7px;border:0;background:transparent;padding:7px 10px;min-height:34px;font-size:13px;font-weight:700;border-radius:7px;cursor:pointer}
+#spark-proposal button:hover:not(:disabled){background:#eaf2f9}
+#spark-proposal button:disabled{opacity:.6;cursor:default}
+#spark-proposal :is(button,input,select,textarea):focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+#spark-proposal :is(input,textarea,select){background:white;border:1px solid #b5c1d4;border-radius:7px;padding:8px 10px;min-width:0;min-height:38px}
+#spark-proposal :is(input,textarea){width:100%}
+#spark-proposal input::placeholder{color:#606b82}
+#spark-proposal :is(h1,h2,h3,p,dl,dt,dd){margin:0;color:inherit;line-height:1.3}
+#spark-proposal h1{font-weight:800;font-size:29px;letter-spacing:-.8px}
+#spark-proposal h2{font-weight:750;font-size:21px;letter-spacing:-.45px}
+#spark-proposal h3{font-size:16px;font-weight:700}
+#spark-proposal small,#spark-proposal .muted{color:var(--sub);font-size:13px}
+#spark-proposal strong{font-weight:700}
+#spark-proposal .money{font-family:"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:.1px}
+#spark-proposal .shell{background:white;display:grid;grid-template-columns:clamp(170px,17cqw,222px) minmax(0,1fr);min-height:650px;border:1px solid var(--line);overflow:clip;border-radius:12px}
+#spark-proposal .side{display:flex;flex-direction:column;background:#151039;color:white;padding:23px 12px 16px;gap:4px}
+#spark-proposal .logo{display:flex;align-items:center;gap:10px;padding:0 4px 20px;border-bottom:1px solid #ffffff26;margin-bottom:10px}
+#spark-proposal .logo img{width:clamp(39px,4cqw,56px);height:auto}
+#spark-proposal .logo strong{display:block;font-size:21px;font-weight:800;letter-spacing:-.5px}
+#spark-proposal .logo span,#spark-proposal .group{display:block;font-size:11px;letter-spacing:1.4px;font-weight:700;color:#bdc2dc}
+#spark-proposal .logo span{letter-spacing:.65px}
+#spark-proposal .group{padding:16px 11px 5px;text-transform:uppercase}
+#spark-proposal .side button{justify-content:flex-start;color:#e6e7f8;font-size:14px;gap:10px;min-height:42px;padding:10px 11px;font-weight:500}
+#spark-proposal .side button:hover:not(:disabled){background:#292352}
+#spark-proposal .side button:focus-visible{outline-color:var(--sea)}
+#spark-proposal .side button[aria-current]{background:#33297a;box-shadow:inset 3px 0 var(--sea);color:white;font-weight:700}
+#spark-proposal .side .num{margin-left:auto;background:#ffffff20;color:white;font-size:12px;padding:1px 6px;border-radius:5px}
+#spark-proposal .side .account{margin-top:auto;border-top:1px solid #ffffff30;padding:16px 4px 0;display:flex;align-items:center;gap:9px;font-size:13px}
+#spark-proposal .account b{background:#342d62;border-radius:50%;display:grid;place-items:center;width:34px;height:34px;color:var(--sea)}
+#spark-proposal .account small{display:block;color:#bfc3dd;font-size:12px}
+#spark-proposal .flex{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#spark-proposal .between{justify-content:space-between}
+#spark-proposal .stage{min-width:0;padding:0 clamp(16px,2.2cqw,32px) 20px}
+#spark-proposal .topline{color:var(--sub);font-size:13px;min-height:48px;border-bottom:1px solid var(--line);padding:8px 0}
+#spark-proposal .test{display:inline-flex;align-items:center;gap:7px;color:var(--blue);font-weight:650}
+#spark-proposal .test:before,#spark-proposal .tag:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor}
+#spark-proposal .heading{padding:15px 0 10px}
+#spark-proposal .outline{border:1px solid #bdc9dc;color:var(--blue);background:white}
+#spark-proposal .go{background:var(--sun);color:var(--ink);padding:10px 16px;box-shadow:inset 0 0 0 1px #9a710030}
+#spark-proposal .go:hover:not(:disabled){background:#f1b822}
+#spark-proposal .link{color:var(--blue);padding:4px 2px}
+#spark-proposal .tabs{display:flex;gap:clamp(8px,2cqw,24px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+#spark-proposal .tabs button{border-radius:0;padding:8px 2px 10px;font-size:14px;color:var(--sub);border-bottom:3px solid transparent}
+#spark-proposal .tabs button[aria-pressed=true]{color:var(--blue);border-bottom-color:var(--blue);background:transparent}
+#spark-proposal .count{background:#eef1f6;padding:1px 7px;font-size:12px;min-width:20px;color:var(--sub);border-radius:10px}
+#spark-proposal [aria-pressed=true] .count{color:#00557e;background:#def1f9}
+#spark-proposal .filters{display:flex;gap:10px;align-items:center;padding:13px 0;flex-wrap:wrap}
+#spark-proposal .search{display:flex;align-items:center;gap:7px;border:1px solid #b5c1d4;border-radius:7px;padding-left:12px;color:var(--sub);flex:1;min-width:min(220px,100%)}
+#spark-proposal .search input{border:0;color:var(--ink);padding-left:4px}
+#spark-proposal .split{display:grid;grid-template-columns:minmax(0,var(--list)) minmax(0,var(--detail));gap:16px;align-items:start}
+#spark-proposal .queue button.item{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:start}
+#spark-proposal .queue .amt{white-space:nowrap}
+#spark-proposal .box{min-width:0;overflow:clip;border:1px solid var(--line);border-radius:10px;background:white}
+#spark-proposal .strip{background:var(--soft);font-size:12px;font-weight:700;color:var(--sub);padding:10px 14px}
+#spark-proposal .item{width:100%;background:white;border-radius:0;min-height:var(--row);text-align:left;justify-content:space-between;padding:8px 13px;border-top:1px solid var(--line);font-size:14px;gap:8px}
+#spark-proposal .item[aria-current]{background:#eaf6fc;box-shadow:inset 3px 0 var(--blue)}
+#spark-proposal .item small{display:block;font-weight:500;margin-top:2px;font-size:12px}
+#spark-proposal .item .amt{text-align:right}
+#spark-proposal .item .ok,#spark-proposal .ok{color:var(--ok)}
+#spark-proposal .item .wait{color:#885405}
+#spark-proposal .tag{font-size:12px;display:inline-flex;gap:6px;align-items:center;padding:4px 9px;border-radius:6px;font-weight:700;background:#fff4d6;color:#7b4c00;white-space:nowrap}
+#spark-proposal .tag.ok{color:var(--ok);background:#e4f6ed}
+#spark-proposal .tag.neutral{background:#eff1f6;color:#515e74}
+#spark-proposal .detail{border-color:#c4d0e0;box-shadow:0 4px 14px #190f5b0a}
+#spark-proposal .pad{padding:16px 18px}
+#spark-proposal .fine{color:var(--sub);text-transform:uppercase;letter-spacing:1.2px;font-weight:700;font-size:11px}
+#spark-proposal .detailtop{margin-bottom:9px;gap:5px}
+#spark-proposal .detailtop button{min-height:30px;padding:4px 7px}
+#spark-proposal .facts{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px}
+#spark-proposal .facts strong{font-size:20px;display:block}
+#spark-proposal .proof{background:#eef2f8;border-block:1px solid var(--line);padding:9px 15px 16px}
+#spark-proposal .proof .flex{font-size:13px}
+#spark-proposal .paper{margin:8px auto 0;background:white;max-width:440px;padding:15px 20px;border-radius:4px;box-shadow:0 2px 6px #19264d16;color:#273554;text-align:center;font-size:14px}
+#spark-proposal .paper strong{font-size:25px;display:block;margin:5px 0 10px}
+#spark-proposal .paper b{color:var(--ok);display:flex;justify-content:center;align-items:center;gap:7px}
+#spark-proposal .paper dl{display:grid;grid-template-columns:auto auto;gap:7px 14px;text-align:left;border-top:1px dashed #c7cfdf;padding-top:12px}
+#spark-proposal dt{color:var(--sub)}
+#spark-proposal dd{text-align:right;font-weight:650;overflow-wrap:anywhere}
+#spark-proposal .enlarged .paper{max-width:540px;padding:32px;font-size:17px}
+#spark-proposal .enlarged .paper strong{font-size:32px}
+#spark-proposal .foot{padding:13px 16px;display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+#spark-proposal .data{width:100%;border-collapse:collapse;text-align:left;font:inherit}
+#spark-proposal .data th{font-weight:650;background:var(--soft);color:var(--sub);font-size:13px}
+#spark-proposal .data :is(th,td){border:0;padding:9px 14px;vertical-align:middle}
+#spark-proposal .data td{height:var(--row);border-top:1px solid var(--line);font-size:14px}
+#spark-proposal .data tr:hover td{background:#f3f9fc}
+#spark-proposal .data .end{text-align:right}
+#spark-proposal .rowname{font-weight:700}
+#spark-proposal .spacing{display:grid;gap:15px;align-content:start}
+#spark-proposal .result{padding:25px 18px;background:#f0faf6;color:var(--ok);border-top:1px solid var(--line)}
+#spark-proposal .result p{margin:8px 0}
+#spark-proposal .blank{padding:32px 16px;text-align:center;color:var(--sub)}
+#spark-proposal .pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#spark-proposal .triples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#spark-proposal .metric{align-items:stretch;flex-direction:column;border:1px solid var(--line);text-align:left;padding:18px;font-size:14px;gap:12px}
+#spark-proposal .metric b{font-size:30px;font-weight:750}
+#spark-proposal .steps button{padding:10px 3px}
+#spark-proposal .steps button[aria-current]{color:var(--blue);border-bottom:3px solid var(--blue);border-radius:0}
+#spark-proposal label.field{display:grid;gap:5px;font-weight:650;font-size:13px}
+#spark-proposal label.field input{font-size:15px;font-weight:500}
+#spark-proposal .pick{display:flex;justify-content:space-between;align-items:center;padding:11px;border:1px solid var(--line);border-radius:7px;gap:6px;text-align:left;flex-wrap:wrap}
+#spark-proposal .pick[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--blue);background:#edf8fc}
+#spark-proposal .demo{background:var(--soft);color:var(--sub);font-size:12px;padding:4px 12px}
+#spark-proposal .demo button{font-size:12px;color:var(--blue)}
+#spark-proposal .shell [hidden]{display:none}
+#spark-proposal .shell :is(span,div,button,td){overflow-wrap:anywhere}
+#spark-proposal .shell svg{flex:none}
+@container (min-width:1180px){#spark-proposal .item,#spark-proposal .data td{font-size:16px}#spark-proposal .item small{font-size:13px}#spark-proposal .paper{padding:21px 26px}#spark-proposal .paper dl{gap:11px 18px}}
+@container (max-width:920px){#spark-proposal .shell{grid-template-columns:1fr;min-height:0}#spark-proposal .side{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px;padding:9px 12px}#spark-proposal .logo{margin:0 auto 0 0;border:0;padding:0;gap:6px}#spark-proposal .logo img{width:34px}#spark-proposal .logo strong{font-size:17px}#spark-proposal .side :is(.account,.group,.num,.logo span){display:none}#spark-proposal .side button{font-size:13px;gap:6px;padding:7px;min-height:38px}#spark-proposal .side button[aria-current]{box-shadow:inset 0 -2px var(--sea)}}
+@container (max-width:740px){#spark-proposal .split{grid-template-columns:1fr}#spark-proposal .split>.queue{display:none}#spark-proposal .data :is(th,td){padding:8px}#spark-proposal .data .concept{display:none}#spark-proposal .heading{padding:12px 0}#spark-proposal .triples{grid-template-columns:1fr}#spark-proposal .metric{flex-direction:row;align-items:center;justify-content:space-between;padding:10px 14px}#spark-proposal .side{justify-content:space-between}#spark-proposal .side .logo{width:100%;justify-content:center}#spark-proposal .stage{padding:0 10px 12px}#spark-proposal .side button svg{display:none}}
+@container (max-width:540px){#spark-proposal .pairs{grid-template-columns:1fr}#spark-proposal .side{padding:8px 4px;gap:1px}#spark-proposal .side button{font-size:12px;padding:6px 3px}#spark-proposal h1{font-size:24px}#spark-proposal .tabs button{font-size:12px;gap:4px}#spark-proposal .tabs{gap:7px}#spark-proposal .filters select,#spark-proposal .search{width:100%;flex-basis:100%}#spark-proposal .data thead{display:none}#spark-proposal .data,#spark-proposal .data tbody{display:block}#spark-proposal .data tr{display:grid;grid-template-columns:1fr auto;align-items:center;padding:7px;border-bottom:1px solid var(--line)}#spark-proposal .data td{height:auto;border:0;padding:3px 5px}#spark-proposal .data td:last-child{text-align:right}#spark-proposal .pad{padding:13px}#spark-proposal .foot{padding:10px;gap:6px}#spark-proposal .side .logo{display:none}#spark-proposal .enlarged .paper{padding:15px;font-size:14px}#spark-proposal .paper{padding:12px}#spark-proposal .proof{padding:8px}#spark-proposal .topline{font-size:12px}}
+@container (min-width:1180px){
+ #spark-proposal .stage:has(#payments .split) .topline{min-height:38px;padding-block:5px}
+ #spark-proposal .stage:has(#payments .split) .heading{padding-block:8px 4px}
+ #spark-proposal .stage:has(#payments .split) .filters{padding-block:9px}
+ #spark-proposal #payments .split .detail>.pad:first-child{padding:10px 16px}
+ #spark-proposal #payments .split .detailtop{margin-bottom:4px}
+ #spark-proposal #payments .split .facts{margin-top:4px;align-items:center}
+ #spark-proposal #payments .split .facts>div:first-child{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+ #spark-proposal #payments .split .facts br{display:none}
+ #spark-proposal #payments .split .facts>div:last-child{text-align:right}
+ #spark-proposal #payments .split .paper{padding:12px 22px}
+ #spark-proposal #payments .split .paper dl{row-gap:6px;padding-top:8px}
+ #spark-proposal #payments .split .proof{padding-block:8px 12px}
+ #spark-proposal #payments .split .foot{padding-block:9px}
+}
+@media(pointer:coarse){#spark-proposal .shell button,#spark-proposal .shell :is(input,select){min-height:44px}#spark-proposal .shell :is(input,select){font-size:16px}}
+</style>
+<div class="shell" aria-label="Panel SMMUN">
+  <nav class="side" aria-label="Secciones de la maqueta">
+    <div class="logo"><img src="../static/brand/logos/primary.png" alt=""><div><strong>SMMUN</strong><span>OUR SPARK · 2027</span></div></div>
+    <span class="group">Operación</span>
+    <button data-page="Resumen"><i data-lucide="layout-dashboard" aria-hidden="true"></i>Resumen</button>
+    <button data-page="Registros"><i data-lucide="users" aria-hidden="true"></i>Registros</button>
+    <button data-page="Finanzas" aria-current="page"><i data-lucide="wallet" aria-hidden="true"></i>Finanzas <span class="num" id="pay-total"></span></button>
+    <button data-page="Asignaciones"><i data-lucide="git-fork" aria-hidden="true"></i>Asignaciones</button>
+    <div class="account"><b>CO</b><div>Finanzas<small>Comité organizador</small></div></div>
+  </nav>
+  <div class="stage">
+    <div class="topline flex between"><span>Our Spark <strong>2027</strong></span><span class="test">Edición de prueba</span></div>
+    <div id="spark-content"></div>
+  </div>
+</div>
+<div class="demo flex between"><span>Maqueta · Datos ficticios · Sin envíos</span><button data-act="reset">Reiniciar maqueta</button></div>
+</div>
+<script>
+(()=>{
+const root=document.getElementById('spark-proposal'), find=q=>root.querySelector(q), main=find('#spark-content')
+const names=['Ana Pérez Solís','Diego Mora León','Lucía Fernanda Vega de la Cruz','Inés Ríos Gil','Mateo Ortiz Luna','Camila Soto Ruiz','Emilio Lara Rey','Renata Sáenz Vidal','Luis Pardo Sol','Julia Rivera Paz','Hugo Díaz Martín','Sofía Silva Rosas']
+const payments=names.map((name,id)=>({name,id,folio:'P-27-'+(1042-id),type:id%3===1?'Codelegación':'Individual',amount:id%3===1?'$200.00':'$100.00'}))
+const init=()=>({page:'Finanzas',id:0,filter:0,type:'',q:'',big:false,approved:[9,10,11],mode:'',next:null,tab:0,pick:'',other:false,step:0,done:0,pair:true,person:0,fields:{},why:''})
+let s=init()
+const icon=n=>'<i aria-hidden="true" data-lucide="'+n+'"></i>'
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const btn=(a,t,c='outline',args='')=>'<button type="button" class="'+c+'" data-act="'+a+'" '+args+'>'+t+'</button>'
+const heading=(name,actions='')=>'<div class="heading flex between"><h1>'+name+'</h1>'+actions+'</div>'
+const tag=(t,c='')=>'<span class="tag '+c+'">'+t+'</span>'
+const good=id=>s.approved.includes(id)
+const pending=()=>payments.filter(p=>!good(p.id))
+const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+const visible=()=>payments.filter(p=>(s.filter===2||Number(good(p.id))===s.filter)&&(!s.type||p.type===s.type)&&norm(p.name+' '+p.folio).includes(norm(s.q.trim())))
+const currency=p=>'<span class="money">'+p.amount+'</span>'
+const status=p=>good(p.id)?tag('Aprobado','ok'):tag('En revisión')
+const tabs=(labels,current,action)=>'<div class="tabs">'+labels.map((l,i)=>btn(action+':'+i,l,'','aria-pressed="'+(i===current)+'"')).join('')+'</div>'
+const counted=(t,n)=>t+' <span class="count">'+n+'</span>'
+const stateOf=(p)=>good(p.id)?'Aprobado':'En revisión'
+const queue=rows=>'<div class="queue box"><div class="strip flex between"><span>Responsable</span><span>Esperado · MXN</span></div>'+rows.map(p=>btn('open:'+p.id,'<span>'+p.name+'<small>'+p.type+'</small></span><span class="amt">'+currency(p)+'<small class="'+(good(p.id)?'ok':'wait')+'">'+stateOf(p)+'</small></span>','item',p.id===s.id&&!s.mode.startsWith('saved')?'aria-current="true"':'')).join('')+'</div>'
+const rowsTable=rows=>rows.length?'<div class="box"><table class="data"><thead><tr><th>Responsable</th><th class="concept">Concepto</th><th class="end">Esperado · MXN</th><th>Estado</th><th>Pago</th></tr></thead><tbody>'+rows.map(p=>'<tr><td class="rowname">'+p.name+'</td><td class="concept">'+p.type+'</td><td class="end">'+currency(p)+'</td><td>'+status(p)+'</td><td>'+btn('open:'+p.id,(good(p.id)?'Consultar':'Revisar')+icon('chevron-right'),'link','aria-label="Abrir pago de '+p.name+'"')+'</td></tr>').join('')+'</tbody></table></div>':'<div class="blank">Sin coincidencias. '+btn('clear','Limpiar filtros','link')+'</div>'
+function detail(p){
+ const head='<div class="pad"><div class="flex between detailtop"><span class="fine">Pago · '+p.folio+'</span><div class="flex">'+btn('big',icon(s.big?'minimize-2':'maximize-2')+(s.big?'Reducir ficha':'Ampliar ficha'),'link')+btn('close','×','outline','aria-label="Cerrar ficha"')+'</div></div><div class="flex between"><h2>'+p.name+'</h2>'+status(p)+'</div><div class="facts"><div><small>'+p.type+' · '+(p.type==='Individual'?'1 persona':'2 personas')+'</small><br>'+btn('record','Ver expediente '+icon('arrow-up-right'),'link')+'</div><div><small>Importe esperado</small><strong class="money">'+p.amount+' MXN</strong></div></div></div>'
+ const proof='<div class="proof"><div class="flex between"><strong>Comprobante</strong><small>Vista previa · PDF</small></div><div class="paper"><b>'+icon('circle-check')+' Transferencia de prueba</b><strong class="money">'+p.amount+' MXN</strong><dl><dt>Ordenante</dt><dd>'+p.name+'</dd><dt>Destino</dt><dd>SMMUN 2027</dd><dt>Fecha</dt><dd>12 dic 2026</dd><dt>Referencia</dt><dd class="money">DEMO-'+(8043-p.id)+'</dd></dl></div></div>'
+ let body=proof, actions=good(p.id)?btn('close','Volver a la bandeja'):btn('correct','Registrar corrección')+btn('approve',icon('check')+'Aprobar pago','go')
+ if(s.mode==='record'){
+   body='<div class="proof spacing"><h3>Expediente de inscripción</h3><p>'+p.name+' · '+p.type+'</p><p>Instituto del Sur · Inscripción activa</p><p>Asignación pendiente</p></div>'
+   actions=btn('back','Volver al pago','go')
+ }else if(s.mode==='approve'){
+   body+='<div class="pad"><strong>¿Confirmar el pago de '+p.name+' por '+p.amount+' MXN?</strong></div>'
+   actions=btn('back','Cancelar')+btn('save','Confirmar aprobación','go')
+ }else if(s.mode==='correct'){
+   body+='<div class="pad spacing"><label class="field">Motivo de corrección<textarea id="why" rows="2" placeholder="Ejemplo ficticio">'+esc(s.why)+'</textarea></label><small>El pago seguirá en revisión.</small></div>'
+   actions=btn('back','Cancelar')+btn('save','Guardar corrección','go',s.why.trim()?'':'disabled')
+ }else if(s.mode.startsWith('saved')){
+   body='<div class="result" role="status"><h3>'+(s.mode==='saved-ok'?'Pago aprobado':'Corrección registrada')+'</h3><p>'+(s.mode==='saved-ok'?'La asignación sigue pendiente.':'El pago sigue en revisión.')+'</p></div>'
+   actions=btn('close','Volver a la bandeja')+(s.next!==null?btn('next','Siguiente pago '+icon('arrow-right'),'go'):'')
+ }
+ return '<section aria-label="Detalle del pago" class="detail box '+(s.big?'enlarged':'')+'">'+head+body+'<div class="foot">'+actions+'</div></section>'
+}
+function list(){
+ const rows=visible(),p=payments[s.id]
+ return p?'<div class="'+(s.big?'':'split')+'">'+(s.big?'':queue(rows))+detail(p)+'</div>':rowsTable(rows)
+}
+function finance(){
+ return heading('Finanzas',s.id!==null?btn('close',icon('list')+'Ver bandeja completa','link'):'')+
+ tabs([counted('En revisión',pending().length),counted('Aprobados',s.approved.length),counted('Todos',names.length)],s.filter,'filter')+
+ '<div class="filters"><label class="search">'+icon('search')+'<input type="search" id="term" aria-label="Buscar por nombre o folio" placeholder="Buscar por nombre o folio…" value="'+esc(s.q)+'"></label><select id="kind" aria-label="Concepto"><option value="">Todos los conceptos</option>'+['Individual','Codelegación'].map(t=>'<option '+(s.type===t?'selected':'')+'>'+t+'</option>').join('')+'</select></div><div id="payments">'+list()+'</div>'
+}
+function summary(){
+ const metrics=[['Pagos en revisión',pending().length,'review'],['Registros elegibles',1,'eligible'],['Propuestas por aprobar',0,'proposals']]
+ return heading('Resumen')+'<div class="spacing"><h3>Pendientes operativos</h3><div class="triples">'+metrics.map(([t,n,a])=>btn(a,t+'<span class="flex between"><b>'+n+'</b>'+icon('arrow-right')+'</span>','metric')).join('')+'</div><div class="pairs"><div class="box pad spacing"><h3>Recepción</h3><div class="flex between">Delegaciones '+tag('Abierta','ok')+'</div><div class="flex between">Faculty '+tag('Abierta','ok')+'</div></div><div class="box pad spacing"><h3>Próximo lote</h3><p>1 de 10 registros elegibles</p>'+btn('eligible','Ver registros elegibles','outline')+'</div></div><h3>Actividad reciente</h3>'+s.approved.map(id=>btn('open:'+id,'<span>'+names[id]+'<small>Pago aprobado</small></span>'+currency(payments[id]),'item')).join('')+'</div>'
+}
+const options=[['Francia','CSNU','Libre'],['Japón','CSNU','Reservada'],['México','CSNU','Solo individual'],['Argentina','FIDA','Libre'],['España','FIDA','Libre'],['Perú','COMEST','Libre'],['Italia','COMEST','Ocupada']]
+function choices(q=''){
+ return options.filter(([n,c],i)=>s.other?norm(n+' '+c).includes(norm(q)):i<4).map(([n,c,a])=>btn('choose:'+n,'<span>'+(s.pick===n?'✓ ':'')+n+' · '+c+'</span>'+tag(a,a==='Libre'?'ok':'neutral'),'pick','aria-pressed="'+(s.pick===n)+'" '+(a==='Libre'?'':'disabled'))).join('')||'<small>Sin coincidencias</small>'
+}
+function assign(){
+ const intro=heading('Asignaciones')+tabs(['Elegibles','Propuestas','Confirmadas','Sin plaza'],s.tab,'tab')
+ if(s.tab===1||s.tab===2)return intro+'<div class="blank">Esta muestra no tiene '+(s.tab===1?'propuestas por aprobar.':'asignaciones confirmadas.')+'</div>'
+ if(s.tab===3)return intro+'<div class="pad spacing"><h3>Registros activos sin representación</h3>'+[10,...pending().map(p=>p.id)].map(id=>btn(id===10?'eligible':'open:'+id,'<span>'+names[id]+'<small>'+stateOf(payments[id])+'</small></span>'+(id===10?'Ver elegible':'Ver pago')+' →','item')).join('')+'</div>'
+ return intro+'<div class="heading flex between"><span>Próximo lote · 1 de 10 elegibles</span>'+tag('Pago aprobado','ok')+'</div><div class="split"><div class="queue box"><div class="strip">Responsable</div><div class="item" aria-current="true">Hugo Díaz Martín<small>Codelegación · 2 personas</small></div></div><div class="box detail pad spacing"><h2>Hugo Díaz Martín</h2><small>Codelegación · 2 personas</small><div class="flex between"><h3>'+(s.other?'Otras representaciones':'Preferencias en orden')+'</h3>'+btn('other',s.other?'Ver preferencias':'Buscar otra representación','link')+'</div>'+(s.other?'<input id="country" type="search" aria-label="Buscar representación" placeholder="Comité o representación…">':'')+'<div id="choices" class="spacing">'+choices()+'</div>'+(s.pick?'<p role="status">Selección · '+s.pick+'</p>'+(options.findIndex(o=>o[0]===s.pick)>=4?'<label class="field">Motivo de excepción (obligatorio)<input placeholder="Ejemplo ficticio"></label>':''):'')+'<small>La disponibilidad y el cupo se verifican al reservar.</small></div></div>'
+}
+const steps=['Modalidad','Participantes','Preferencias y pago','Revisión']
+const fields=['Nombres','Apellidos','Fecha de nacimiento','Nivel educativo','Correo electrónico','Teléfono']
+const sample=[['Ana','Pérez Solís','2005-03-12','Universidad','ana@example.invalid','0000000000'],['Diego','Mora León','2004-08-10','Universidad','diego@example.invalid','0000000000']]
+const value=(i,j)=>s.fields[i+'-'+j]??sample[i][j]
+function intake(){
+ const editable=fields.map((l,j)=>'<label class="field">'+l+'<input required data-field="'+s.person+'-'+j+'" type="'+(['text','text','date','text','email','tel'][j])+'" autocomplete="off" value="'+esc(value(s.person,j))+'"></label>').join('')
+ const body=[
+ '<h3>¿Cuántas personas se inscriben?</h3><div class="pairs">'+['Individual','Codelegación'].map((l,i)=>btn('pair:'+i,l+'<small>'+(i?'2 personas':'1 persona')+'</small>','pick','aria-pressed="'+(s.pair===!!i)+'"')).join('')+'</div>',
+ (s.pair?tabs(['Participante 1','Participante 2'],s.person,'person'):'')+'<h3>Información personal</h3><div class="pairs">'+editable+'</div><small>Vista parcial del paso de participantes. Usa solo datos ficticios.</small>',
+ '<h3>Preferencias de ejemplo</h3><div class="pick">1. CSNU <strong>Francia · Japón</strong></div><div class="pick">2. FIDA <strong>Argentina · España</strong></div><div class="pick">Comprobante de prueba <strong>ejemplo.pdf</strong></div>',
+ '<h3>Revisa la inscripción</h3><div class="pick">'+(s.pair?'Codelegación':'Individual')+btn('step:0','Cambiar','link')+'</div>'+sample.slice(0,s.pair?2:1).map((_,i)=>'<div class="pick">'+esc(value(i,0)+' '+value(i,1))+btn('edit:'+i,'Corregir','link')+'</div>').join('')+'<p>Fin de la muestra. La inscripción no se enviará.</p>'
+ ][s.step]
+ return heading('Alta manual')+'<div class="spacing"><div class="steps flex between">'+steps.map((l,i)=>btn('step:'+i,(i<s.step?'✓ ':i+1+'. ')+l,'',i>s.done?'disabled':i===s.step?'aria-current="step"':'')).join('')+'</div><div class="box pad spacing"><span class="fine">Paso '+(s.step+1)+' de 4</span><h2>'+steps[s.step]+'</h2>'+body+'<div class="flex between">'+btn('step:'+Math.max(0,s.step-1),'Anterior','outline',s.step===0?'disabled':'')+(s.step===3?btn('finish','Terminar ejemplo','go'):btn('continue','Continuar '+icon('arrow-right'),'go'))+'</div></div></div>'
+}
+function save(){
+ const {why,fields,...safe}=s
+ window.openai?.setWidgetState?.({modelContent:{vista:s.page},privateContent:{...safe,q:''}})?.catch(()=>{})
+}
+function icons(){globalThis.lucide?.createIcons({attrs:{width:16,height:16}})}
+function paint(){
+ root.querySelectorAll('[data-page]').forEach(el=>el.dataset.page===s.page?el.setAttribute('aria-current','page'):el.removeAttribute('aria-current'))
+ find('#pay-total').textContent=pending().length
+ main.innerHTML=({Finanzas:finance,Resumen:summary,Asignaciones:assign,Registros:intake})[s.page]()
+ icons()
+}
+function restore(st){
+ const v=st?.privateContent
+ if(v&&['Finanzas','Resumen','Asignaciones','Registros'].includes(v.page)&&Array.isArray(v.approved)&&v.approved.every(i=>payments[i])&&(v.id===null||payments[v.id])&&steps[v.step])s={...init(),...v,fields:{},why:'',q:''}
+ paint()
+}
+function open(id){s.id=id;s.mode='';s.big=false;s.why='';s.next=null}
+root.addEventListener('input',e=>{
+ const el=e.target
+ if(el.id==='term'){s.q=el.value;open(null);find('#payments').innerHTML=list();icons()}
+ if(el.id==='country'){find('#choices').innerHTML=choices(el.value)}
+ if(el.dataset.field){s.fields[el.dataset.field]=el.value;s.done=Math.min(s.done,1);root.querySelectorAll('.steps button').forEach((b,i)=>b.disabled=i>s.done)}
+ if(el.id==='why'){s.why=el.value;find('[data-act="save"]').disabled=!s.why.trim()}
+})
+root.addEventListener('change',e=>{if(e.target.id==='kind'){s.type=e.target.value;open(null);paint();find('#kind').focus();save()}})
+root.addEventListener('keydown',e=>{if(e.key==='Escape'&&s.page==='Finanzas'&&s.id!==null){e.preventDefault();find('[data-act="close"]').click()}})
+root.addEventListener('click',e=>{
+ const el=e.target.closest('button')
+ if(!el)return
+ if(el.dataset.page){s.page=el.dataset.page;paint();save();return}
+ const [a,v]=el.dataset.act.split(':'), n=Number(v), before=s.id
+ let focus=el.dataset.act
+ if(a==='reset')s=init()
+ if(a==='open'){if(s.page!=='Finanzas'){s.filter=good(n)?1:0;s.type='';s.q=''}s.page='Finanzas';open(n);focus='big'}
+ if(a==='close'){if(s.mode==='record'){s.mode=s.prior||'';focus='record'}else{open(null);focus='open:'+before}}
+ if(a==='filter'||a==='clear'||a==='review'){s.filter=n||0;s.q='';s.type='';s.page='Finanzas';open(null)}
+ if(a==='big')s.big=!s.big
+ if(a==='record'){s.prior=s.mode;s.mode='record';focus='back'}
+ if(a==='back'){s.mode=s.mode==='record'?s.prior||'':'';focus='record'}
+ if(a==='approve'||a==='correct'){s.mode=a;focus=a==='approve'?'save':'back'}
+ if(a==='save'){
+   const ids=visible().map(p=>p.id)
+   s.next=ids[ids.indexOf(s.id)+1]??null
+   if(s.mode==='approve'){if(!good(s.id))s.approved.push(s.id);s.mode='saved-ok'}else s.mode='saved-note'
+   s.why='';focus=s.next===null?'close':'next'
+ }
+ if(a==='next'){open(s.next);focus='big'}
+ if(a==='tab'||a==='eligible'||a==='proposals'){s.page='Asignaciones';s.tab=a==='proposals'?1:n||0}
+ if(a==='other'){s.other=!s.other;s.pick=''}
+ if(a==='choose')s.pick=v
+ if(a==='pair'&&s.pair!==!!n){s.pair=!!n;s.person=0;s.done=0}
+ if(a==='person')s.person=n
+ if(a==='edit'){s.person=n;s.step=1}
+ if(a==='step'&&n<=s.done)s.step=n
+ if(a==='continue'){
+   if(s.step===1){
+     for(let i=0;i<(s.pair?2:1);i++){
+       for(let j=0;j<fields.length;j++){
+         const input=find('[data-field="'+s.person+'-'+j+'"]').cloneNode()
+         input.value=value(i,j)
+         if(!input.validity.valid){s.person=i;paint();find('[data-field="'+i+'-'+j+'"]').reportValidity();return}
+       }
+     }
+   }
+   s.step++;s.done=Math.max(s.step,s.done);focus='step:'+s.step
+ }
+ if(a==='finish'){s.page='Resumen';s.step=0;s.done=0;s.fields={};s.person=0}
+ paint();save()
+ const target=a==='correct'?find('#why'):a==='other'&&s.other?find('#country'):find('[data-act="'+focus+'"]')||find('#term')
+ target?.focus({preventScroll:true})
+})
+restore(window.openai?.widgetState)
+window.addEventListener('openai:set_globals',e=>{if(e.detail?.globals?.widgetState)restore(e.detail.globals.widgetState)})
+if(globalThis.Tweak){
+ const prefs={rows:56,ratio:35}
+ const tweak=new Tweak({container:find('.shell'),onChange:()=>{root.style.setProperty('--row',prefs.rows+'px');root.style.setProperty('--list',prefs.ratio+'fr');root.style.setProperty('--detail',(100-prefs.ratio)+'fr')}})
+ tweak.addSlider(prefs,'rows',{label:'Altura de fila',min:48,max:68,step:2,unit:'px'})
+ tweak.addSlider(prefs,'ratio',{label:'Ancho de bandeja',min:35,max:48,unit:'%'})
+}
+})()
+</script>
+<!-- end-preview -->
+</body></html>

@@ -45,7 +45,14 @@
     scenarioPayment?: string;
     close: () => void;
   } = $props();
-  let dialog: HTMLDialogElement, heading: HTMLHeadingElement;
+  let dialog: HTMLDialogElement, heading: HTMLHeadingElement, discard: HTMLDialogElement;
+  let changed = $state(false);
+
+  function requestClose(event: Event) {
+    event.preventDefault();
+    if (changed && !result) discard.showModal();
+    else close();
+  }
   onMount(() => {
     const opener = document.activeElement as HTMLElement;
     dialog.showModal();
@@ -137,6 +144,7 @@
     return [];
   });
   async function start(value: string) {
+    changed = false;
     action = value;
     selected = "";
     reason = "";
@@ -149,6 +157,7 @@
       partner = reg.members[1] || "";
     }
     await tick();
+    dialog.scrollTop = 0;
     heading.focus();
   }
   function link(
@@ -275,7 +284,7 @@
         reg.id +
         " quedaría confirmada en " +
         (proposed || reg.seat) +
-        ". La representación pasaría a ocupada y se prepararía un correo únicamente al responsable.";
+        ". La representación pasaría a ocupada y se prepararía un correo por cada dirección distinta de los participantes.";
     } else if (action === "Reasignar representación" && reg) {
       if (!approved || !destinations.some((s) => s.id === selected)) {
         error =
@@ -336,16 +345,16 @@
   }
 </script>
 
-<dialog bind:this={dialog} oncancel={close} aria-labelledby="detail-title">
+<dialog bind:this={dialog} oncancel={requestClose} aria-labelledby="detail-title">
   <div class="dialog-head">
     <span class="kicker">OUR SPARK · VISTA PREVIA</span><button
       class="iconbtn"
       aria-label="Cerrar detalle"
-      onclick={close}>×</button
+      onclick={requestClose}>×</button
     >
   </div>
   <h2 id="detail-title" bind:this={heading} tabindex="-1">
-    {result ? "Vista previa del resultado" : action || id}
+    {result ? "Vista previa del resultado" : action && !special ? action + " · " + id : id}
   </h2>
   {#if result}<p class="notice">{id} · {result}</p>
     {#if action === "Reasignar representación" && !reg?.confirmed}<button
@@ -359,16 +368,44 @@
         {id === "Exportar"
           ? "Revisa el formato y las columnas permitidas para la selección actual."
           : id === "Alta manual"
-            ? "Crear un expediente ficticio desde el comité organizador."
+            ? "Crear un expediente desde el comité organizador."
             : "Procesar pendientes elegibles sin esperar el lote de diez."}
       </p>
       <button onclick={() => start(id)}>Continuar</button>
-    {:else}<form onsubmit={submit}>
+    {:else}<form onsubmit={submit} oninput={() => (changed = true)}>
+        {#if action === "Aprobar pago" && pay}
+          <p class="notice">
+            {pay.owner} · {pay.type} · {money(pay.amount)} MXN
+            {#if pay.owner === group}
+              <br />Se generarían {pay.people} códigos. La asignación seguiría pendiente.
+            {:else}
+              <br />La inscripción pasaría a revisión de asignación.
+            {/if}
+          </p>
+        {:else if action === "Cancelar DO"}
+          <p class="notice">
+            Se cancelarían {registrations.filter((r) => r.official).map((r) => r.id).join(", ")},
+            se liberarían sus plazas y se invalidarían {roster.length} códigos.
+            Se conservaría el historial de pagos.
+          </p>
+        {:else if action === "Cancelar registro" && reg}
+          <p class="notice">
+            Se cancelaría la inscripción de {reg.members.join(" y ")}.
+            {#if reg.seat}Se liberaría {reg.seat}.{/if}
+            {#if reg.official}Se invalidarían sus códigos oficiales.{/if}
+          </p>
+        {:else if action === "Baja de integrante"}
+          <p class="notice">La otra persona conservaría la representación como individual, sin devolución parcial.</p>
+        {:else if action === "Confirmar asignación" && reg}
+          <p class="notice">Se confirmaría {proposed || reg.seat} para {reg.members.join(" y ")}. La plaza pasaría a ocupada.</p>
+        {:else if action === "Reasignar representación" && reg?.seat}
+          <p class="notice">Se liberaría la plaza actual de {reg.seat} al reasignar.</p>
+        {/if}
         {#if action === "Alta manual"}<ManualEntry />
         {:else if action === "Exportar"}<label
             >Formato<select required bind:value={field}
               ><option value="">Seleccionar</option
-              >{#each ["CSV", "Excel", "Google Sheets"] as f}<option>{f}</option
+              >{#each ["CSV", "Excel", "Google Sheets"] as f (f)}<option>{f}</option
                 >{/each}</select
             ></label
           >
@@ -376,7 +413,7 @@
           <label
             >Vacante compatible<select required bind:value={selected}
               ><option value="">Seleccionar</option
-              >{#each destinations as s}<option>{s.id}</option>{/each}</select
+              >{#each destinations as s (s.id)}<option>{s.id}</option>{/each}</select
             ></label
           >
           {#if action === "Preparar aviso de vacante"}<label
@@ -399,7 +436,7 @@
         {:else if action === "Cambiar rol"}<label
             >Nuevo rol<select required bind:value={field}
               ><option value="">Seleccionar</option
-              >{#each roles.filter((x) => x !== member?.role) as r}<option
+              >{#each roles.filter((x) => x !== member?.role) as r (r)}<option
                   >{r}</option
                 >{/each}</select
             ></label
@@ -421,7 +458,9 @@
                 oninput={(e) => (field = e.currentTarget.value)}
               /></label
             >{/if}
-        {:else if action === "Editar registro"}<label
+        {:else if action === "Editar registro"}
+          <p>Se conservarán el pago, las preferencias y la asignación.</p>
+          <label
             >Responsable<input required bind:value={field} /></label
           >{#if reg?.members.length === 2}<label
               >Segundo integrante<input required bind:value={partner} /></label
@@ -431,7 +470,7 @@
         {:else if action.startsWith("Sustituir") || action === "Baja de integrante"}<label
             >Integrante<select required bind:value={selected}
               ><option value="">Seleccionar</option
-              >{#each isGroup ? roster.slice(5) : reg?.members || [] as n}<option
+              >{#each isGroup ? roster.slice(5) : reg?.members || [] as n, i (i)}<option
                   >{n}</option
                 >{/each}</select
             ></label
@@ -456,7 +495,7 @@
         <footer>
           <button class="primary">Ver resultado</button><button
             type="button"
-            onclick={close}>Cerrar</button
+            onclick={requestClose}>Cerrar</button
           >
         </footer>
       </form>{/if}
@@ -466,6 +505,9 @@
           Escenario de {scenarioPayment} · pago aprobado en vista previa.
         </p>{/if}
       <h3>{reg.members.join(" y ")}</h3>
+      {#if actions.includes("Editar registro")}
+        <button class="primary" onclick={() => start("Editar registro")}>Editar registro</button>
+      {/if}
       <p>
         {reg.school} · {modality(reg)} · {reg.official
           ? group
@@ -486,13 +528,16 @@
         <dd>{assignment(reg)} {reg.seat || ""}</dd>
       </dl>
       {#if originalPayment}<a
+          data-sveltekit-reload="false"
           href={panelLink("finanzas", { folio: originalPayment.id })}
           onclick={close}>Consultar {originalPayment.id} →</a
         >{/if}
-      <h3>Preferencias originales</h3>
+      <details>
+      <summary>Preferencias originales ({reg.preferences.length})</summary>
       {#if reg.preferences.length}<ol>
-          {#each reg.preferences as pref}<li>{pref}</li>{/each}
+          {#each reg.preferences as pref (pref)}<li>{pref}</li>{/each}
         </ol>{:else}<p>Sin preferencias. Requiere asignación manual.</p>{/if}
+      </details>
       {#if section === "espera"}<p>
           {destinations.length} vacantes compatibles · Recepción {reg.date.replace(
             "T",
@@ -507,7 +552,7 @@
           Recibido el {reg.date.replace("T", " ")}. Datos médicos y de
           emergencia restringidos.
         </p>
-        {#each events.filter((e) => e.owner === id) as e}<p>
+        {#each events.filter((e) => e.owner === id) as e (e.id)}<p>
             {e.date} · {e.action}
           </p>{/each}
       </details>
@@ -521,14 +566,14 @@
         <dd>{money(pay.amount / pay.people)} × {pay.people} personas</dd>
       </dl>
       <details>
-        <summary>Consultar comprobante ficticio</summary>
+        <summary>Consultar comprobante</summary>
         <p>Recibo de muestra · {pay.id} · {money(pay.amount)} MXN</p>
       </details>
       {#if !canFinance}<p class="notice">
           Revisión de solo lectura para {role}.
         </p>{/if}
     {:else if isGroup}<h3>{groupName(id)}</h3>
-      {#if id === group}{#each payments.filter((p) => p.owner === id && p.id === scenarioPayment && p.state === "En revisión") as p}<p
+      {#if id === group}{#each payments.filter((p) => p.owner === id && p.id === scenarioPayment && p.state === "En revisión") as p (p.id)}<p
             class="notice"
           >
             Escenario de {p.id} · la ampliación añadiría {p.people} integrantes pagados
@@ -540,15 +585,15 @@
           · {roster.length - officialMembers.length} códigos disponibles
         </p>
         <h3>Pago inicial y ampliaciones</h3>
-        {#each payments.filter((p) => p.owner === id) as p}<p>
-            <a href={panelLink("finanzas", { folio: p.id })} onclick={close}
+        {#each payments.filter((p) => p.owner === id) as p (p.id)}<p>
+            <a data-sveltekit-reload="false" href={panelLink("finanzas", { folio: p.id })} onclick={close}
               >{p.id} · {p.type}</a
             >
             · {p.state} · {p.people} personas
           </p>{/each}
         <details>
           <summary>Integrantes y uso de códigos</summary
-          >{#each roster as name}<div class="line">
+          >{#each roster as name, i (i)}<div class="line">
               {name}<small
                 >{officialMembers.includes(name)
                   ? "Usado · inscrito"
@@ -590,7 +635,28 @@
           : "Pendiente de configurar"}
       </p>{/if}
     {#if actions.length}<footer>
-        {#each actions as a}<button onclick={() => start(a)}>{a}</button>{/each}
+        {#each actions.filter((a) => a !== "Editar registro" && !a.startsWith("Cancelar") && !a.startsWith("Baja")) as a (a)}
+          <button onclick={() => start(a)}>{a}</button>
+        {/each}
       </footer>{/if}
+    {#if actions.includes("Cancelar registro") || actions.includes("Cancelar DO")}
+      <details>
+        <summary>Bajas y cancelaciones</summary>
+        <footer>
+          {#each actions.filter((a) => a.startsWith("Cancelar") || a.startsWith("Baja")) as a (a)}
+            <button onclick={() => start(a)}>{a}</button>
+          {/each}
+        </footer>
+      </details>
+    {/if}
   {/if}
+</dialog>
+
+<dialog bind:this={discard} aria-labelledby="discard-title">
+  <h2 id="discard-title">¿Descartar los cambios?</h2>
+  <p>Si sales ahora perderás los datos que escribiste en {id}.</p>
+  <footer>
+    <button class="primary" onclick={() => discard.close()}>Seguir editando</button>
+    <button onclick={() => { discard.close(); close(); }}>Descartar y salir</button>
+  </footer>
 </dialog>

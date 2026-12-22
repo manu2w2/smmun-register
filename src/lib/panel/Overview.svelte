@@ -1,96 +1,100 @@
 <script lang="ts">
-  import {
-    registrations,
-    payments,
-    occupancy,
-    committees,
-    periods,
-    eligible,
-    events,
-  } from "./model";
+  import type { OverviewData } from "./staging-presentation";
   import { panelLink } from "./links";
-  const metrics = [
-    {
-      name: "Personas inscritas",
-      value: registrations
-        .filter((r) => r.status !== "Cancelado")
-        .reduce((n, r) => n + r.members.length, 0),
-      link: panelLink("registros", { actividad: "Activa" }),
-      caption: "Inscripciones activas",
-    },
-    {
-      name: "Pagos en revisión",
-      value: payments.filter((p) => p.state === "En revisión").length,
-      link: panelLink("finanzas", { estado: "En revisión" }),
-      caption: "Revisar comprobantes",
-    },
-    {
-      name: "Propuestas por aprobar",
-      value: registrations.filter((r) => r.seat && !r.confirmed).length,
-      link: panelLink("asignaciones", { estado: "Pendiente de aprobación" }),
-      caption: "Revisar asignaciones",
-    },
-    {
-      name: "En lista de espera",
-      value: registrations.filter((r) => r.waiting).length,
-      link: panelLink("espera"),
-      caption: "Consultar solicitudes",
-    },
-  ];
+
+  let { summary, unassigned = false }: { summary: OverviewData; unassigned?: boolean } = $props();
+  const number = new Intl.NumberFormat("es-MX");
+  const metrics = $derived([
+    { name: "Pagos en revisión", value: summary.payments, link: panelLink("finanzas", { estado: "En revisión" }) },
+    { name: "Propuestas por aprobar", value: summary.proposals, link: panelLink("asignaciones", { estado: "Pendiente de aprobación" }) },
+    { name: unassigned ? "Registros sin plaza" : "En lista de espera", value: summary.waiting,
+      link: panelLink("espera"), showEligible: unassigned },
+  ]);
 </script>
 
-<section class="hero">
-  <div>
-    <span class="kicker">SMMUN 2027</span>
-    <h1>Resumen operativo</h1>
-    <p>Registro y asignaciones del comité organizador.</p>
-  </div>
-</section>
-<div class="metrics">
-  {#each metrics as m}<a class="metric" href={m.link}
-      ><span>{m.name}</span><strong>{m.value}</strong><small
-        >{m.caption} ↗</small
-      ></a
-    >{/each}
+<div class="overview-heading">
+  <h1>Resumen de la edición</h1>
 </div>
+
 <div class="overview-grid">
-  <section class="card">
+  <section class="card overview-total">
+    <h2>Personas en registros activos</h2>
+    <strong class="count">{number.format(summary.people)}</strong>
+    <a href={panelLink("registros", { actividad: "Activa" })}>Ver expedientes activos <span aria-hidden="true">→</span></a>
+  </section>
+
+  <section class="card overview-reception">
+    <header><h2>Recepción</h2></header>
+    {#each summary.periods as period (period.name)}
+      <div class="line">
+        <strong>{period.name}</strong>
+        <span class={["pill", { good: period.open }]}>{period.open === null ? "Sin configurar" : period.open ? "Abierto" : "Cerrado"}</span>
+      </div>
+    {/each}
+    <a href={panelLink("configuracion")}>Ver configuración <span aria-hidden="true">→</span></a>
+  </section>
+
+  <section class="overview-followup">
+    <h2>Pendientes operativos</h2>
+    <div class="metrics">
+      {#each metrics as metric (metric.name)}
+        <a class="metric" href={metric.link}>
+          <span>{metric.name}</span>
+          <strong>{number.format(metric.value)}</strong>
+          <span class="metric-arrow" aria-hidden="true">→</span>
+          {#if metric.showEligible}
+            <small>{number.format(summary.pending)} {summary.pending === 1 ? "nuevo registro elegible" : "nuevos registros elegibles"} para el próximo lote</small>
+          {/if}
+        </a>
+      {/each}
+    </div>
+  </section>
+
+  <section class="card overview-occupancy">
     <header>
       <h2>Ocupación por comité</h2>
-      <a href={panelLink("asignaciones")}>Ver asignaciones →</a>
+      <a href={panelLink("asignaciones")}>Ver asignaciones <span aria-hidden="true">→</span></a>
     </header>
-    <p class="muted">Representaciones con reserva o confirmación</p>
-    {#each committees as c}{@const o = occupancy(c)}
-      <div class="meter">
-        <div><strong>{c}</strong><span>{o.percent} %</span></div>
-        <progress value={o.percent} max="100" aria-label={c}></progress><small
-          >{o.total - o.free} de {o.total} representaciones · {o.people}/45
-          personas</small
-        >
-      </div>{/each}
-  </section>
-  <section class="card">
-    <header><h2>Recepción</h2></header>
-    {#each periods as p}<div class="line">
-        <strong>{p.name}</strong><span class:good={p.open} class="pill"
-          >{p.open ? "Abierto" : "Cerrado"}</span
-        >
-      </div>{/each}
-    <a href={panelLink("configuracion")}>Ver configuración →</a>
-    <hr />
-    <h3>Siguiente lote</h3>
-    <strong class="count">{eligible.length} <small>/ 10</small></strong>
-    <p class="muted">Inscripciones nuevas elegibles</p>
-    <a href={panelLink("asignaciones")}>Revisar pendientes →</a>
+    <p class="muted">Plazas reservadas, ocupadas o no disponibles</p>
+    {#if summary.committees.length}
+      <div class="overview-meters">
+        {#each summary.committees as committee (committee.name)}
+          {@const used = committee.total - committee.free}
+          {@const percent = committee.total ? Math.round(used * 100 / committee.total) : 0}
+          <div class="meter">
+            <div><strong>{committee.name}</strong><span aria-hidden="true">{percent} %</span></div>
+            <progress value={percent} max="100" aria-label={committee.name + ": plazas no libres"}></progress>
+            <small>{used} de {committee.total} plazas</small>
+          </div>
+        {/each}
+      </div>
+    {:else}
+      <p class="muted">Aún no hay representaciones cargadas.</p>
+    {/if}
   </section>
 </div>
+
+<section class="card">
+  <header>
+    <div>
+      <h2>Próximo lote</h2>
+      <p class="muted">{summary.pending} de 10 inscripciones nuevas elegibles</p>
+    </div>
+    <a href={panelLink("asignaciones", { cola: "Elegible" })}>Ver registros elegibles <span aria-hidden="true">→</span></a>
+  </header>
+</section>
+
 <section class="card">
   <header>
     <h2>Actividad reciente</h2>
-    <a href={panelLink("auditoria")}>Ver auditoría →</a>
+    <a href={panelLink("auditoria")}>Ver auditoría <span aria-hidden="true">→</span></a>
   </header>
-  {#each events as e}<div class="line">
-      <div><strong>{e.action}</strong><small>{e.owner} · {e.actor}</small></div>
-      <time>{e.date}</time>
-    </div>{/each}
+  {#each summary.events as event (event.id)}
+    <div class="line">
+      <div><strong>{event.action}</strong><small>{event.owner}{#if event.folio} · Folio {event.folio}{:else if event.actor} · {event.actor}{/if}</small></div>
+      <time>{event.date}</time>
+    </div>
+  {:else}
+    <p class="muted">Sin actividad registrada.</p>
+  {/each}
 </section>

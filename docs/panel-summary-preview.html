@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Resumen de la edición · Our Spark</title>
+<style>
+body{margin:0;background:#f4f5fa}
+body>main{max-width:1060px;margin:auto}
+body>header{max-width:1020px;margin:auto;padding:16px;display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;font:15px system-ui;color:#190f5b}
+body>header select{font:inherit;color:inherit;padding:6px;background:white;border:1px solid #b9c4d0;border-radius:6px}
+</style></head>
+<body>
+<header>Propuesta de diseño · Datos del ensayo
+<label>Comparar <select id="position"><option>Pendientes antes de ocupación</option><option>Orden de staging</option></select></label></header>
+<main>
+<!-- start-preview -->
+<div id="spark-summary" lang="es">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700;800&display=swap');
+#spark-summary .screen{container-type:inline-size;background:#fff;color:#190f5b;color-scheme:light;font:500 14px/1.4 Raleway,"Segoe UI",sans-serif;font-variant-numeric:lining-nums tabular-nums;--line:#e1e4ef;--link:#00608a;--sub:#50576f}
+#spark-summary .screen *{box-sizing:border-box}
+#spark-summary .layout{display:grid;gap:16px;padding:18px 22px;min-width:0}
+#spark-summary .screen :is(h1,h2,p){font-family:inherit;line-height:1.25;margin:0;color:inherit}
+#spark-summary .screen h1{font-size:clamp(24px,3.45cqw,34px);letter-spacing:-.035em;font-weight:750;border-inline-start:3px solid #fdca40;padding-left:12px}
+#spark-summary .screen h2{font-size:clamp(17px,2.15cqw,21px);font-weight:700;letter-spacing:-.025em}
+#spark-summary .line{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;flex-wrap:wrap}
+#spark-summary .edition{color:var(--sub);font-size:13px}
+#spark-summary .edition b{font-size:11px;letter-spacing:1.8px;text-transform:uppercase}
+#spark-summary .edition span:before{content:"";display:inline-block;vertical-align:middle;margin-right:7px;background:var(--link);width:7px;height:7px;border-radius:50%}
+#spark-summary .panel,#spark-summary .task{background:white;border:1px solid var(--line);box-shadow:0 3px 13px #190f5b09;border-radius:12px;min-width:0}
+#spark-summary .panel{padding:15px 19px}
+#spark-summary .first{display:grid;grid-template-columns:1.15fr 1fr;gap:12px}
+#spark-summary .total{display:grid;align-content:center;justify-items:start;gap:6px;background:#f3f4fa}
+#spark-summary .total strong{font:750 42px/1.1 Raleway,"Segoe UI",sans-serif;letter-spacing:-1.4px}
+#spark-summary .receipts .line{padding:5px 0;font-size:15px;font-weight:650}
+#spark-summary .receipts .line+.line{border-top:1px solid var(--line)}
+#spark-summary .receipts b{font-size:12px;background:#eaf5ef;color:#18644b;border-radius:14px;padding:4px 9px;font-weight:700}
+#spark-summary .screen button{font:inherit;text-align:left;cursor:pointer;color:inherit}
+#spark-summary .screen button:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+#spark-summary button.jump{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--link);background:none;border:none;padding:3px 0;min-height:26px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+#spark-summary button.jump:hover{color:#190f5b}
+#spark-summary .tasks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px}
+#spark-summary .task{padding:12px 16px;display:grid;grid-template-columns:1fr auto;gap:5px 10px;align-items:center;align-content:start}
+#spark-summary .task small{grid-column:1/-1;color:var(--sub);font-size:13px;line-height:1.4}
+#spark-summary .task:hover{background:#f4f9fc;border-color:#4584a3}
+#spark-summary .task span{font-size:14px;font-weight:650;grid-column:1/-1}
+#spark-summary .task strong{font-size:25px;line-height:1.15;font-weight:750}
+#spark-summary .arrow{color:var(--link);font:20px/1 'Segoe UI',sans-serif}
+#spark-summary .screen .caption{color:var(--sub);margin-top:5px;font-size:14px}
+#spark-summary .meters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px 24px;margin-top:14px}
+#spark-summary .meter{font-size:13px;min-width:0}
+#spark-summary .meter strong{font-weight:700;font-size:15px}
+#spark-summary .meter small{font-size:12px;color:var(--sub)}
+#spark-summary .meter progress{appearance:none;display:block;width:100%;height:7px;background:#eff1f8;border:0;border-radius:8px;margin:6px 0 3px;overflow:hidden}
+#spark-summary .meter progress::-webkit-progress-bar{background:#eff1f8}
+#spark-summary .meter progress::-webkit-progress-value{background:#00608a}
+#spark-summary .activity>.line:last-child{border-top:1px solid var(--line);padding-top:10px;margin-top:9px;font-size:14px}
+#spark-summary time{font-size:13px;color:var(--sub)}
+#spark-summary .destination{padding:12px 16px;background:#eff7fa;border-inline-start:3px solid var(--link);margin-top:10px;display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;border-radius:4px}
+#spark-summary .destination p{font-size:14px;margin-top:4px}
+#spark-summary .destination[hidden]{display:none}
+@container (max-width:700px){
+ #spark-summary .layout{gap:13px;padding:14px}
+ #spark-summary .panel{padding:14px}
+ #spark-summary .meters{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 18px}
+ #spark-summary .task{padding:12px}
+}
+@container (max-width:535px){
+ #spark-summary .first,#spark-summary .tasks{grid-template-columns:1fr;gap:8px}
+ #spark-summary .task{grid-template-columns:1fr auto auto;padding:12px 14px;gap:5px 14px}
+ #spark-summary .task span{grid-column:auto}
+ #spark-summary .task strong{font-size:21px}
+ #spark-summary .total{grid-template-columns:1fr auto;align-items:center}
+ #spark-summary .total strong{font-size:32px}
+ #spark-summary .total button{grid-column:1/-1}
+ #spark-summary .edition b{font-size:11px;letter-spacing:.8px}
+ #spark-summary .meters{gap:12px}
+ #spark-summary .layout{padding:10px}
+}
+@media(pointer:coarse){#spark-summary button.jump{min-height:44px}}
+</style>
+<div class="viz-carousel" aria-label="Orden de los bloques del Resumen" data-previous-label="Anterior" data-next-label="Siguiente">
+ <section data-variant="Pendientes antes de ocupación" aria-label="Propuesta con pendientes debajo de recepción"><div class="screen"></div></section>
+ <section data-variant="Orden de staging" aria-label="Referencia con ocupación antes de pendientes" hidden><div class="screen"></div></section>
+</div>
+<template id="summary-base">
+ <div class="layout">
+  <div class="line edition"><b>Edición Our Spark</b><span>Edición de prueba</span></div>
+  <h1>Resumen de la edición</h1>
+  <div class="first">
+   <section class="panel total">
+    <h2>Personas en registros activos</h2>
+    <strong>38</strong>
+    <button class="jump" data-to="records">Ver expedientes activos <span aria-hidden="true">→</span></button>
+   </section>
+   <section class="panel receipts">
+    <h2>Recepción</h2>
+    <div class="line">Faculty <b>Abierto</b></div>
+    <div class="line">Delegaciones <b>Abierto</b></div>
+    <button class="jump" data-to="config">Ver configuración <span aria-hidden="true">→</span></button>
+   </section>
+  </div>
+  <section class="pending">
+   <h2>Pendientes operativos</h2>
+   <div class="tasks">
+    <button class="task" data-to="payments"><span>Pagos en revisión</span><strong>29</strong><i class="arrow" aria-hidden="true">→</i></button>
+    <button class="task" data-to="proposals"><span>Propuestas por aprobar</span><strong>0</strong><i class="arrow" aria-hidden="true">→</i></button>
+    <button class="task" data-to="waiting"><span>Registros sin plaza</span><strong>30</strong><i class="arrow" aria-hidden="true">→</i><small>1 nuevo registro elegible para el próximo lote</small></button>
+   </div>
+  </section>
+  <section class="panel occupancy">
+   <div class="line"><h2>Ocupación por comité</h2><button class="jump" data-to="assigned">Ver asignaciones <span aria-hidden="true">→</span></button></div>
+   <p class="caption">Representaciones reservadas, ocupadas o no disponibles</p>
+   <div class="meters"></div>
+  </section>
+  <section class="panel line">
+   <div><h2>Próximo lote</h2><p class="caption">1 de 10 inscripciones nuevas elegibles</p></div>
+   <button class="jump" data-to="eligible">Ver registros elegibles <span aria-hidden="true">→</span></button>
+  </section>
+  <section class="panel activity">
+   <div class="line"><h2>Actividad reciente</h2><button class="jump" data-to="audit">Ver auditoría <span aria-hidden="true">→</span></button></div>
+   <div class="line"><strong>Aprobación de pago</strong><time>12 dic 2026, 11:45 p. m.</time></div>
+  </section>
+ </div>
+</template>
+<script>
+(()=>{
+ const root=document.getElementById('spark-summary')
+ const committees=[['CDPD',25],['COMEST',25],['Corte IDH',16],['CSNU',15],['FIDA',25],['ICRC',15],['MAJOR',22],['UNAOC',30]]
+ const destinations={
+  records:['Registros · Inscripciones activas','30 expedientes corresponden a 38 personas.'],
+  config:['Configuración · Recepción','Los formularios de Faculty y Delegaciones están abiertos.'],
+  payments:['Finanzas · En revisión','29 pagos pendientes de revisión.'],
+  proposals:['Asignaciones · Propuestas','No hay propuestas por aprobar.'],
+  waiting:['Asignaciones · Sin plaza','De los 30 expedientes sin plaza, 29 tienen el pago en revisión y uno es elegible para el próximo lote.'],
+  assigned:['Asignaciones','El ensayo tiene 8 comités y 173 representaciones.'],
+  eligible:['Asignaciones · Elegibles','Hay un registro elegible para el próximo lote.'],
+  audit:['Auditoría · Actividad reciente','La última operación registrada fue una aprobación de pago.']
+ }
+ const screens=[...root.querySelectorAll('.screen')]
+ screens.forEach((screen,index)=>{
+  screen.append(root.querySelector('template').content.cloneNode(true))
+  const grid=screen.querySelector('.layout')
+  if(index===1){
+   grid.insertBefore(grid.querySelector('.occupancy'),grid.querySelector('.pending'))
+   grid.querySelector('[data-to="waiting"] small').remove()
+  }
+  screen.querySelector('.meters').innerHTML=committees.map(([n,t])=>
+    '<div class="meter"><div class="line"><strong>'+n+'</strong><span>0 %</span></div><progress value="0" max="100" aria-label="'+n+' · representaciones no libres"></progress><small>0 de '+t+' representaciones</small></div>').join('')
+  const output=document.createElement('div')
+  output.className='destination'
+  output.hidden=true
+  output.setAttribute('role','status')
+  output.innerHTML='<div><strong></strong><p></p></div><button class="jump">Cerrar vista previa</button>'
+  let current
+  function close(){
+   output.hidden=true
+   if(current){current.setAttribute('aria-expanded','false');current.focus({preventScroll:true})}
+   current=null
+  }
+  function show(control){
+   if(control===current)return close()
+   if(current)current.setAttribute('aria-expanded','false')
+   current=control
+   const [title,detail]=destinations[control.dataset.to]
+   output.querySelector('strong').textContent=title
+   output.querySelector('p').textContent=detail
+   const block=control.closest('.first,.pending,.panel:not(.total,.receipts)')
+   block.append(output)
+   output.style.gridColumn='1/-1'
+   output.style.flexBasis='100%'
+   output.hidden=false
+   control.setAttribute('aria-expanded','true')
+  }
+  const save=()=>window.openai?.setWidgetState?.({modelContent:null,privateContent:{targets:screens.map(el=>el.querySelector('[aria-expanded="true"]')?.dataset.to??null)}})?.catch(()=>{})
+  const controls=[...screen.querySelectorAll('[data-to]')]
+  for(const control of controls){
+   control.setAttribute('aria-expanded','false')
+   control.addEventListener('click',()=>{show(control);save()})
+  }
+  output.querySelector('button').addEventListener('click',()=>{close();save()})
+  screen.addEventListener('keydown',e=>{if(e.key==='Escape'&&current){close();save()}})
+  function load(snapshot){
+   const key=snapshot?.privateContent?.targets?.[index]
+   const control=controls.find(el=>el.dataset.to===key)
+   if(control===current)return
+   if(control)show(control)
+   else if(current){current.setAttribute('aria-expanded','false');current=null;output.hidden=true}
+  }
+  load(window.openai?.widgetState)
+  window.addEventListener('openai:set_globals',e=>{if(e.detail?.globals?.widgetState)load(e.detail.globals.widgetState)})
+ })
+})()
+</script>
+</div>
+<!-- end-preview -->
+</main>
+<script>
+document.getElementById('position').addEventListener('change',event=>{
+ document.querySelectorAll('[data-variant]').forEach((panel,i)=>panel.hidden=i!==event.target.selectedIndex)
+})
+</script>
+</body></html>

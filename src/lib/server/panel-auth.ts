@@ -1,4 +1,4 @@
-import { PANEL_SUPABASE_URL, PANEL_SUPABASE_PUBLISHABLE_KEY } from "$app/env/private";
+import { PANEL_DELEGATION_EDITION, PANEL_SUPABASE_URL, PANEL_SUPABASE_PUBLISHABLE_KEY } from "$app/env/private";
 import { createServerClient } from "@supabase/ssr";
 import { createClient, type User } from "@supabase/supabase-js";
 import { error, redirect, type RequestEvent } from "@sveltejs/kit";
@@ -85,4 +85,15 @@ export async function readStaffCatalog(event: RequestEvent) {
   } catch {
     error(503, "El catálogo no está disponible.");
   }
+}
+
+export function panelEdition() {
+  if (isStagingPanel()) return "staging-2027";
+  const edition = PANEL_DELEGATION_EDITION?.trim();
+  if (!edition || edition === "staging-2027") error(503, "Falta configurar la edición del panel.");
+  return edition;
+}
+
+export function isStagingPanel() {
+  return PANEL_SUPABASE_URL === "https://thospiqlsgtsxzkbpkux.supabase.co";
 }
