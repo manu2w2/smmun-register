@@ -16,7 +16,7 @@ El panel usa sesiones internas activas de Supabase Auth. Los cuatro roles pueden
 
 - Tecnología y Secretaría General administran cuentas y abren o cierran los formularios.
 - Finanzas y Consultorías aprueban pagos, solicitan correcciones, consultan y reenvían códigos, reembolsan y cancelan registros o delegaciones. En Usuarios y permisos consultan su propio alcance.
-- Asigna el primer administrador desde Auth con `app_metadata.panel_role` igual a `technology` o `secretary_general`. No se admite autogestión. Las cuentas creadas en el panel usan el correo del titular y el atributo `panel_managed`. Las cuentas antiguas administradas conservan compatibilidad con `staging_managed`.
+- Asigna el primer administrador desde Auth con `app_metadata.panel_role` igual a `technology` o `secretary_general`. Las cuentas creadas en el panel usan el correo del titular y el atributo `panel_managed`. Las cuentas antiguas administradas conservan compatibilidad con `staging_managed`.
 - Aplica `20261222050000_panel_roles.sql` y publica `staging-panel-users`, `delegation-registration` y `faculty-registration` en el mismo proyecto que el panel. Los nombres históricos de funciones no determinan el destino. Mantén una única edición en `delegation.editions` por proyecto y la misma edición en `faculty.editions`, `PANEL_DELEGATION_EDITION`, `DELEGATION_EDITION` y `FACULTY_EDITION`. La consulta de operaciones falla si hay varias ediciones.
 - Antes del 1 de enero de 2027, valida en el entorno oficial el dominio, el acceso por rol, los datos de la edición, el catálogo, las tarifas, los avisos, los destinatarios y la recuperación. Este despliegue no programa la apertura ni habilita correos automáticamente.
 
@@ -76,6 +76,12 @@ El reporte **Emergencias** requiere la migración `panel_emergency_report`. En e
 
 En staging, Finanzas consulta los expedientes y revisa los pagos, códigos, reservas y asignaciones en las secciones correspondientes del panel. Los cuatro roles internos activos pueden descargar comprobantes. La vista previa y la descarga pasan por el servidor del panel, que comprueba el folio y el acceso al bucket privado en cada solicitud. El alta manual acepta comprobantes de hasta **4 MB** para dejar margen al resto del formulario en Vercel.
 
+## Enlaces privados del panel
+
+Configura el secreto de Edge Functions `PANEL_RECOVERY_USER_IDS` con los UUID de Auth de Manuel y Bruno, separados por una coma. Verifica ambas identidades en el proyecto de destino. El permiso requiere además una cuenta activa de Tecnología o Secretaría General. Sin la lista o con más de dos entradas, nadie puede generar enlaces. Si se recrea una cuenta, revisa su UUID antes de actualizar la lista.
+
+Publica `staging-panel-users` junto con el panel. En Usuarios y permisos, los dos operadores pueden generar un enlace de un solo uso para cualquier cuenta activa del panel, incluida la propia. Las cuentas creadas fuera del panel solo admiten recuperación. La suspensión y la eliminación siguen limitadas a otras cuentas administradas. Entrega el enlace únicamente al titular y cierra la ficha para ocultarlo.
+
 ## Apertura y recuperación
 
 - Antes de abrir, probar el catálogo, el formulario, la recepción duplicada, la revisión interna y la descarga autorizada si aplica.
@@ -88,7 +94,7 @@ En staging, Finanzas consulta los expedientes y revisa los pagos, códigos, rese
 Los formularios públicos de prueba se publican desde la rama `stage` de [manu2w2/smmun-frontend](https://github.com/manu2w2/smmun-frontend) en [GitHub Pages](https://manu2w2.github.io/smmun-frontend/registro/). Usa el Preview de la rama `stage` en Vercel y las variables del proyecto `smmun-staging` (`thospiqlsgtsxzkbpkux`). La edición sintética se identifica como `staging-2027`.
 
 - En **Delegaciones oficiales**, el alta manual del equipo admite desde un integrante, incluso con recepción pública cerrada. La vía pública sigue exigiendo cuatro en el alta inicial. Se valida el comprobante y la tarifa por persona, se registra el folio en auditoría y el pago queda en revisión hasta que Finanzas lo apruebe. La función `faculty-registration` requiere la migración `staging_manual_faculty`.
-- En **Usuarios y permisos**, genera el enlace privado de recuperación solo para una cuenta de prueba activa y entrégalo únicamente al titular. El destino está protegido por Vercel. Para eliminar una cuenta administrada, primero suspende su acceso y después confirma la eliminación definitiva. Estas operaciones están limitadas al ensayo y excluyen la cuenta propia.
+- En **Usuarios y permisos**, prueba la recuperación solo con cuentas activas de ensayo y entrega cada enlace únicamente al titular. Para eliminar otra cuenta administrada, primero suspende su acceso y después confirma la eliminación definitiva.
 - El alias `test123` resuelve a la cuenta de Supabase Auth de la prueba. Entrega la contraseña de forma privada y rótala al terminar el ensayo. La cuenta de cobros necesita Finanzas o Consultorías. El permiso histórico `staging_operator` ya no determina el acceso.
 - `catalog-sync` lee cada 20 minutos la pestaña `catalogo` (ID `202712120`) del archivo `Delegaciones SMMUN 2027`. Un cambio de codelegación incompatible con una pareja que ya tiene plaza rechaza la transacción. [Hoja oficial de representaciones](https://docs.google.com/spreadsheets/d/10w2QTTgQtnH27JMfhUTMVYWLfQ4gsO_4H3ZzQJlJ5JM/edit#gid=202712120)
 - Antes de aplicar `shared_major_regions`, pausa la recepción, el catálogo, el lote automático y el envío de correo y comprueba que no haya trabajo en curso. Revisa las reservas o confirmaciones incompatibles de MAJOR y Corte y resuélvelas explícitamente; la migración no divide una codelegación ni la cancela. La hoja oficial ya consolida las plazas de Corte: aplica la conciliación de la migración antes de reanudar la sincronización; ejecuta un `preview` y comprueba cero ausencias y dos representaciones de Corte con capacidad de ocho. Verifica que se conserven los folios, las preferencias, las reservas y los correos anteriores antes de reactivar los trabajos.

@@ -373,22 +373,22 @@
       {/if}
     {:else if section === "usuarios"}
       {@const account = (snapshot as Staff[]).find(row => row.id === detail)}
-      {#if account && !account.self}
+      {#if account?.canRecover}
         <h3>Contraseña</h3>
         {#if recovery}
           <p role="status">Enlace privado de un solo uso. Compártelo únicamente con el titular. Se ocultará al cerrar.</p>
           <label>Enlace de recuperación<input readonly value={recovery} onfocus={event => event.currentTarget.select()} /></label>
-        {:else if account.suspended}
-          <p class="subheading">Restaura el acceso para generar un enlace de recuperación.</p>
         {:else}
           <form method="POST" use:enhance={submit} data-review="¿Generar un enlace privado para restablecer la contraseña?">
             <input type="hidden" name="operation" value="user" />
             <input type="hidden" name="action" value="recovery" />
             <input type="hidden" name="subject" value={account.id} />
-            <button disabled={busy}>Generar enlace de recuperación</button>
+            <button disabled={busy}>Generar enlace para restablecer contraseña</button>
           </form>
         {/if}
-        <hr />
+      {/if}
+      {#if account?.canManage && !account.self}
+        {#if account.canRecover}<hr />{/if}
         <h3>Acceso al panel</h3>
         <form method="POST" use:enhance={submit} data-review={account.suspended ? "¿Restaurar el acceso de esta cuenta?" : "¿Suspender el acceso de esta cuenta al panel?"}>
           <input type="hidden" name="operation" value="user" />
