@@ -239,7 +239,9 @@ test("Los cuatro roles comparten operación y separan administración y cobros",
     const finance = ["Finanzas", "Consultorías"].includes(role);
     for (const op of ["reserve", "batch", "confirm", "manual", "manual_faculty", "tariffs", "waitlist_note", "correct_name"])
       assert.equal(canOperate(role, op), true);
-    for (const op of ["participant_approve", "faculty_refund", "faculty_codes", "faculty_copy", "cancel", "faculty_cancel"])
+    for (const op of ["participant_approve", "participant_refund", "participant_correction", "faculty_approve",
+        "faculty_refund", "faculty_correction", "faculty_codes", "faculty_copy", "faculty_resend", "faculty_overview",
+        "cancel", "faculty_cancel"])
       assert.equal(canOperate(role, op), finance);
     for (const op of ["user", "delegation_open", "faculty_open"])
       assert.equal(canOperate(role, op), !finance);

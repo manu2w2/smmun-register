@@ -1,6 +1,6 @@
 import postgres from "npm:postgres@3.4.7";
-import { hash, readBody, storageRequest } from "../_shared/intake.ts";
-import { isUuid, maxReceipt, receiptType } from "../_shared/validation.ts";
+import { hash, manualOperator, readBody, readReceipt, storageRequest } from "../_shared/intake.ts";
+import { isUuid, maxReceipt } from "../_shared/validation.ts";
 import { validateFaculty } from "./validation.ts";
 
 const database = Deno.env.get("FACULTY_DATABASE_URL");
@@ -24,17 +24,9 @@ Deno.serve(async request => {
     const manual = operation === "manual-submit";
     let operatorId: string | null = null;
     if (manual) {
-      const origin = Deno.env.get("SUPABASE_URL");
-      if (!origin) return response({ error: "unavailable" }, 503);
-      const authorization = request.headers.get("authorization") ?? "";
-      if (!/^Bearer \S+$/.test(authorization)) return response({ error: "unauthorized" }, 401);
-      const auth = await fetch(origin + "/auth/v1/user", {
-        headers: { apikey: Deno.env.get("SUPABASE_ANON_KEY") ?? "", authorization }, signal: AbortSignal.timeout(8000),
-      });
-      if (!auth.ok) return response({ error: "unauthorized" }, 401);
-      const user = await auth.json();
-      if (!isUuid(user.id) || user.is_anonymous || !["technology", "secretary_general", "finance", "consultants"].includes(user.app_metadata?.panel_role)) return response({ error: "unauthorized" }, 403);
-      operatorId = user.id;
+      const operator = await manualOperator(request);
+      if (operator.error) return response({ error: operator.error }, operator.status);
+      operatorId = operator.id;
     }
     if (request.method !== "POST" || (!manual && operation !== "submit")) return response({ error: "not_found" }, 404);
     const key = request.headers.get("idempotency-key");
@@ -50,14 +42,11 @@ Deno.serve(async request => {
     const raw = form.get("payload");
     const valid = typeof raw === "string" ? validateFaculty(JSON.parse(raw), manual) : { error: "invalid_submission" };
     if (!valid.data) return response(valid, 422);
-    const file = form.get("receipt");
-    if (!(file instanceof File) || file.size > maxReceipt) return response({ error: "invalid_receipt" }, 422);
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const mime = receiptType(bytes);
-    if (!mime) return response({ error: "invalid_receipt" }, 422);
-    const signature = await hash(JSON.stringify([valid.data, await hash(bytes)]));
+    const receipt = await readReceipt(form.get("receipt"));
+    if (!receipt) return response({ error: "invalid_receipt" }, 422);
+    const signature = await hash(JSON.stringify([valid.data, receipt.digest]));
     const path = "faculty/" + crypto.randomUUID();
-    if (!(await storageRequest(path, "POST", new Blob([bytes], { type: mime }))).ok) {
+    if (!(await storageRequest(path, "POST", receipt.upload)).ok) {
       return response({ error: "unavailable" }, 503);
     }
     const [row] = manual
