@@ -107,10 +107,11 @@
         {#if selected[i]}
           {@const options = status.options.filter(option => option.committee === selected[i])}
           {#key selected[i]}
-            {#each options.slice(0, 3) as _, rank}
-              <label>Representación {rank + 1}
+            {@const isCourt = selected[i] === "Corte IDH"}
+            {#each options.slice(0, isCourt ? 1 : 3) as _, rank (rank)}
+              <label>{isCourt ? "Rol" : `Representación ${rank + 1}`}
                 <select name={"option" + i} required>
-                  <option value="">Elegir representación</option>
+                  <option value="">{isCourt ? "Elegir rol" : "Elegir representación"}</option>
                   {#each options as option (option.id)}<option value={option.id}>{option.name}</option>{/each}
                 </select>
               </label>
