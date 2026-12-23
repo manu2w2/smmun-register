@@ -222,7 +222,8 @@ begin
     assert jsonb_array_length(delegation.snapshot('staging-2027',1)->'options')=1;
     perform public.staging_panel_action('confirm',folios[8]::text,jsonb_build_object('expected',seat));
     assert not (select disponible from catalog.representations where id=seat);
-    assert delegation.snapshot('staging-2027',1)->'options'='[]'::jsonb;
+    assert jsonb_array_length(delegation.snapshot('staging-2027',1)->'options')=1;
+    assert delegation.snapshot('staging-2027',1)->>'hasCapacity'='false';
     perform public.staging_panel_action('cancel',folios[8]::text,'{"reason":"Prueba"}');
     assert delegation.snapshot('staging-2027',1)->>'hasCapacity'='true';
     begin
@@ -231,6 +232,58 @@ begin
     exception when invalid_parameter_value then null; end;
     perform public.staging_panel_action('reserve',missing::text,jsonb_build_object('representation',seat));
     assert (select count(*)=8 from delegation.placements where representation=seat);
+end $$;
+rollback;
+
+-- Each role stays selectable when full, but it never grants extra capacity.
+begin;
+insert into delegation.editions values ('staging-2027',true,'2027-05-14',10000,20000,
+    'Prueba','finanzas@example.test','https://example.test','v1','https://example.test','v1','v1','Prueba','Prueba');
+do $$
+declare
+    staff uuid:=gen_random_uuid();
+    seat uuid;
+    person bigint;
+    roles uuid[]:='{}';
+    snapshot jsonb;
+    data jsonb;
+    result jsonb;
+    role_name text;
+begin
+    insert into auth.users(id,raw_app_meta_data,is_anonymous) values(staff,'{"panel_role":"finance"}',false);
+    foreach role_name in array array['Representantes del Estado','Representantes de las víctimas'] loop
+        insert into catalog.representations(edition,committee,representation_name,representation_type,allows_co_delegation)
+        values('staging-2027','Corte IDH',role_name,'Representante',false) returning id into seat;
+        roles:=array_append(roles,seat);
+    end loop;
+    foreach seat in array roles loop
+        for i in 1..8 loop
+            insert into delegation.submissions(edition,idempotency_key,fingerprint,payload,waitlisted,payment_status)
+            values('staging-2027',gen_random_uuid(),'c7','{"participants":[{}],"preferences":[]}',false,'approved')
+            returning internal_number into person;
+            insert into delegation.placements(representation,submission,people,confirmed) values(seat,person,1,true);
+        end loop;
+        update catalog.representations set disponible=false where id=seat;
+        snapshot:=delegation.snapshot('staging-2027',1);
+        assert jsonb_array_length(snapshot->'options')=2;
+        assert (snapshot->>'hasCapacity')::boolean=(seat=roles[1]);
+        assert delegation.staging_manual_status(staff,1)=snapshot;
+        assert delegation.snapshot('staging-2027',2)->'options'='[]'::jsonb;
+    end loop;
+    data:=snapshot || '{"participants":[{"email":"c7@example.invalid"}],"responsible":0,"waitlisted":true}'::jsonb;
+    foreach seat in array roles loop
+        data:=data||jsonb_build_object('preferences',jsonb_build_array(jsonb_build_object('committee','Corte IDH','ids',jsonb_build_array(seat))));
+        result:=delegation.submit('staging-2027',gen_random_uuid(),'c7',null,data,'{}');
+        assert result->>'waitlisted'='true';
+        assert exists(select from delegation.submissions where folio=(result->>'folio')::uuid
+            and payload->'preferences'=data->'preferences' and receipt_path is null);
+        result:=delegation.staging_manual_submit(staff,gen_random_uuid(),'c7',null,data,'{}');
+        assert result->>'waitlisted'='true';
+    end loop;
+    data:=jsonb_set(data,'{preferences,0,ids}',to_jsonb(roles));
+    assert delegation.submit('staging-2027',gen_random_uuid(),'c7',null,data,'{}')->>'error'='preferences_changed';
+    data:=jsonb_set(data,'{preferences,0,ids}',jsonb_build_array(gen_random_uuid()));
+    assert delegation.submit('staging-2027',gen_random_uuid(),'c7',null,data,'{}')->>'error'='preferences_changed';
 end $$;
 rollback;
 

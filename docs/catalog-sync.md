@@ -1,5 +1,7 @@
 # Sincronización del catálogo de Google Sheets a Supabase
 
+En Corte IDH el registro individual público y manual conserva ambos roles al agotarse las plazas. Se elige un único UUID de representación. La visibilidad de un rol lleno no añade capacidad ni permite parejas. Una representación deshabilitada sin completar su cupo sigue oculta. Las preferencias históricas no se reescriben.
+
 ## Modalidades y plazas de representación
 
 Se conserva una fila y un UUID por representación. `assignment_capacity` indica cuántas inscripciones independientes pueden recibir esa representación: dos por región en MAJOR, ocho por representación en Corte y una en las demás. No equivale al tamaño de una codelegación. MAJOR y Corte admiten solamente registros individuales; la representación sigue visible hasta que se confirman todas sus plazas. Las reservas consumen cupo, aunque la representación siga visible en preferencias. El máximo de 45 personas por comité se conserva.

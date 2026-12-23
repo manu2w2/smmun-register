@@ -111,7 +111,7 @@ async function register(count, officialCodes, index) {
   assert.equal(status.open, true);
   assert.equal(status.hasCapacity, true);
   const preferences = Object.entries(Object.groupBy(status.options, option => option.committee))
-    .slice(0, 3).map(([committee, options]) => ({ committee, ids: options.slice(0, 3).map(option => option.id) }));
+    .slice(0, 3).map(([committee, options]) => ({ committee, ids: options.slice(0, committee === "Corte IDH" ? 1 : 3).map(option => option.id) }));
   assert.equal(preferences.length, 3);
   const payload = { participants: Array.from({ length: count }, (_, offset) => person(index + offset)),
     preferences, codes: officialCodes, responsible: 0, startsOn: status.startsOn, waitlisted: false, amount: status.amount,
@@ -168,7 +168,7 @@ const manualKey = crypto.randomUUID();
 const manualBody = new FormData();
 manualBody.set("payload", JSON.stringify({ ...individual.payload, participants: [person(9)],
   preferences: Object.entries(Object.groupBy(manualStatus.options, option => option.committee))
-    .slice(0, 3).map(([committee, options]) => ({ committee, ids: options.slice(0, 3).map(option => option.id) })) }));
+    .slice(0, 3).map(([committee, options]) => ({ committee, ids: options.slice(0, committee === "Corte IDH" ? 1 : 3).map(option => option.id) })) }));
 manualBody.set("receipt", new Blob(["%PDF-1.5\nPrueba manual\n%%EOF\n"], { type: "application/pdf" }), "staging.pdf");
 let manual;
 await action("delegation_open", "", { open: false });
