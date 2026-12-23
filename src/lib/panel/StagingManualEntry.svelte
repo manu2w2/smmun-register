@@ -17,13 +17,22 @@
   let selected = $state<string[]>([]);
   let official = $state(false);
   let responsible = $state(0);
+  let confirmation: HTMLDialogElement;
+  let pendingCount = $state<number | null>(null);
 
   function changeMode(select: HTMLSelectElement) {
     const next = Number(select.value);
-    if (selected.some(Boolean) && !window.confirm("Cambiar de modalidad reinicia las preferencias. Se conservarán los datos de participantes. ¿Continuar?")) {
+    if (next === count) return;
+    if (selected.some(Boolean)) {
       select.value = String(count);
+      pendingCount = next;
+      confirmation.showModal();
       return;
     }
+    applyMode(next);
+  }
+
+  function applyMode(next: number) {
     selected = [];
     responsible = 0;
     count = next;
@@ -43,9 +52,9 @@
     data-review={"¿Registrar la solicitud de " + count + (count === 1 ? " persona" : " personas") + (status.hasCapacity ? "? La asignación quedará pendiente." : " en lista de espera?")}>
     <h3>1. Modalidad</h3>
     <label>Participantes
-      <select value={count} onchange={e => changeMode(e.currentTarget)}>
-        <option value={1} disabled={!modes[0]}>Individual</option>
-        <option value={2} disabled={!modes[1]}>Codelegación</option>
+      <select value={String(count)} onchange={e => changeMode(e.currentTarget)}>
+        <option value="1" disabled={!modes[0]}>Individual</option>
+        <option value="2" disabled={!modes[1]}>Codelegación</option>
       </select>
     </label>
     {#if modes.includes(null)}<p role="status">No se pudo cargar una modalidad. Vuelve a intentar más tarde.</p>{/if}
@@ -128,9 +137,22 @@
     <label><input type="checkbox" name="guardian" /> {status.guardianConsent}</label>
     <button class="spark-button--primary">Guardar registro manual</button>
   </form>
+  <dialog bind:this={confirmation} aria-labelledby="mode-title" aria-describedby="mode-description"
+    onclose={() => pendingCount = null}>
+    <h3 id="mode-title">¿Cambiar a {pendingCount === 2 ? "Codelegación" : "Individual"}?</h3>
+    <p id="mode-description">Se reiniciarán las preferencias y el responsable volverá a ser el primer participante. Se conservarán los datos de los participantes.</p>
+    <div class="mode-actions">
+      <button type="button" class="spark-button--secondary" onclick={() => confirmation.close()}>Cancelar</button>
+      <button type="button" class="spark-button--primary" onclick={() => {
+        if (pendingCount !== null) applyMode(pendingCount);
+        confirmation.close();
+      }}>Aceptar</button>
+    </div>
+  </dialog>
 </div>
 
 <style>
+  .mode-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .75rem; }
   fieldset, form { margin-block: 1rem; }
   .people { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
   label { display: block; margin-block: .5rem; }
