@@ -1,6 +1,6 @@
-import { hash, readBody, storageRequest } from "../_shared/intake.ts";
+import { hash, manualOperator, readBody, readReceipt, storageRequest } from "../_shared/intake.ts";
 import postgres from "npm:postgres@3.4.7";
-import { isRecord, isUuid, receiptType, validCode, validateSubmission } from "./validation.ts";
+import { isRecord, isUuid, maxReceipt, validCode, validateSubmission } from "./validation.ts";
 
 const env = (name: string) => Deno.env.get(name) ?? "";
 const sql = postgres(env("DELEGATION_DATABASE_URL"), { max: 2, prepare: false, connect_timeout: 10 });
@@ -19,17 +19,9 @@ Deno.serve(async request => {
     const manual = operation === "manual-status" || operation === "manual-submit";
     let operatorId: string | null = null;
     if (manual) {
-      const origin = Deno.env.get("SUPABASE_URL");
-      if (!origin) return response({ error: "unavailable" }, 503);
-      const bearer = request.headers.get("authorization") ?? "";
-      if (!/^Bearer \S+$/.test(bearer)) return response({ error: "unauthorized" }, 401);
-      const verified = await fetch(origin + "/auth/v1/user", {
-        headers: { apikey: env("SUPABASE_ANON_KEY"), authorization: bearer }, signal: AbortSignal.timeout(8000),
-      });
-      if (!verified.ok) return response({ error: "unauthorized" }, 401);
-      const user = await verified.json();
-      if (!isUuid(user.id) || user.is_anonymous || !["technology", "secretary_general", "finance", "consultants"].includes(user.app_metadata?.panel_role)) return response({ error: "unauthorized" }, 403);
-      operatorId = user.id;
+      const operator = await manualOperator(request);
+      if (operator.error) return response({ error: operator.error }, operator.status);
+      operatorId = operator.id;
     }
     if (request.method === "GET" && operation === "manual-status") {
       const people = url.searchParams.get("people") === "2" ? 2 : 1;
@@ -48,7 +40,7 @@ Deno.serve(async request => {
     const actor = await hash(edition + "/" + operation + "/" + client);
     const [limit] = await sql`select delegation.rate_limit(${actor}) as allowed`;
     if (!limit.allowed) return response({ error: "rate_limited" }, 429);
-    const body = await readBody(request, operation === "code" ? 2048 : 10_070_000);
+    const body = await readBody(request, operation === "code" ? 2048 : maxReceipt + 70_000);
     if (!body) return response({ error: "too_large" }, 413);
 
     if (operation === "code") {
@@ -71,16 +63,10 @@ Deno.serve(async request => {
     if (!valid.data || !valid.codes) return response(valid, 422);
     const digests = await Promise.all(valid.codes.map(hash));
     const file = form.get("receipt");
-    let upload: Blob | undefined;
-    let fileHash: string | null = null;
-    if (file !== null) {
-      if (!(file instanceof File) || file.size > 10_000_000) return response({ error: "invalid_receipt" }, 422);
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      const type = receiptType(bytes);
-      if (!type) return response({ error: "invalid_receipt" }, 422);
-      upload = new Blob([bytes], { type });
-      fileHash = await hash(bytes);
-    }
+    const receipt = file === null ? null : await readReceipt(file);
+    if (file !== null && !receipt) return response({ error: "invalid_receipt" }, 422);
+    const upload = receipt?.upload;
+    const fileHash = receipt?.digest ?? null;
     const fingerprint = await hash(JSON.stringify([valid.data, digests, fileHash]));
     const submission = {
       ...valid.data,

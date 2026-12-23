@@ -15,7 +15,10 @@ export type Group = {
 export type Payment = { folio: string; group?: string; status: string; amount: number; receipt: boolean;
   people: number; kind?: "initial" | "expansion"; ownerName?: string; registration?: Registration; institution?: Group };
 export type PaymentLists = { participants: Payment[]; faculty: Payment[] };
-export type Staff = { id: string; email: string; role: string; self: boolean; suspended: boolean };
+export type Staff = {
+  id: string; email: string; role: string; self: boolean; suspended: boolean;
+  canRecover: boolean; canManage: boolean;
+};
 export type Audit = { id: number; at: string; operation: string; actor: string; subject: string; owner?: string; folio?: string; detail?: object };
 export type Config = {
   delegations: { is_open: boolean; individual_amount: number | null; pair_amount: number | null; starts_on: string;

@@ -64,9 +64,9 @@ export async function checkStaff(event: RequestEvent) {
 }
 
 export async function requireStaff(event: RequestEvent) {
-  const { role } = await checkStaff(event);
+  const { role, supabase } = await checkStaff(event);
   if (!role) redirect(303, "/acceso/");
-  return role;
+  return { role, supabase };
 }
 
 export async function readStaffCatalog(event: RequestEvent) {

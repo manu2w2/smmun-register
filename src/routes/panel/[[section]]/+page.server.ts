@@ -4,7 +4,7 @@ import { manualReceiptMaxBytes, manualReceiptSizeError } from "../../../lib/pane
 import { canOperate, panelPermissions } from "../../../lib/panel/permissions";
 import { sections } from "../../../lib/panel/navigation";
 import { auditLabel, pesosToCents, withPaymentOwners, withActivityOwners, type OverviewSnapshot, type Config, type Group, type PaymentLists, type Registration } from "../../../lib/panel/staging-presentation";
-import { checkStaff, requireStaff } from "../../../lib/server/panel-auth";
+import { requireStaff } from "../../../lib/server/panel-auth";
 import { readEmergencyReport } from "../../../lib/server/emergency-report";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -16,15 +16,16 @@ export const load: PageServerLoad = async (event) => {
   const section = sections.find(([id]) => id === (event.params.section ?? "resumen"));
   if (!section || event.params.section === "resumen") error(404, "Sección desconocida");
   const emergencyReport = section[0] === "emergencias" ? await readEmergencyReport(event) : null;
-  const role = emergencyReport ? emergencyReport.role : demo ? null : await requireStaff(event);
+  const staff = emergencyReport || demo ? null : await requireStaff(event);
+  const role = emergencyReport?.role ?? staff?.role ?? null;
   let live: unknown = null;
   let liveError = false;
   let assignments: unknown = null;
   let manualSettings: unknown = null;
   const people = event.url.searchParams.get("personas") === "2" ? 2 : 1;
   const permissions = panelPermissions(role ?? null);
-  if (!demo && role && liveSections.has(section[0])) {
-    const { supabase } = await checkStaff(event);
+  if (staff && liveSections.has(section[0])) {
+    const { supabase } = staff;
     if (section[0] === "usuarios" && !permissions.administration) {
       live = [];
     } else if (section[0] === "usuarios") {
@@ -69,13 +70,12 @@ export const load: PageServerLoad = async (event) => {
 export const actions: Actions = {
   default: async (event) => {
     if (!import.meta.env.PANEL_HOSTED) error(404);
-    const role = await requireStaff(event);
+    const { role, supabase } = await requireStaff(event);
     const form = await event.request.formData();
     const operation = form.get("operation");
     if (typeof operation !== "string" || !canOperate(role, operation)) error(403);
     if ((operation === "faculty_resend" || operation === "faculty_overview" || operation === "faculty_copy")
         && event.params.section === "finanzas") {
-      const { supabase } = await checkStaff(event);
       const payment = form.has("payment");
       const reference = form.get(payment ? "payment" : "folio");
       const requestId = form.get("requestId");
@@ -113,7 +113,6 @@ export const actions: Actions = {
       const value = form.get(field);
       return typeof value === "string" && value.trim() ? [[field, value.trim()]] : [];
     }));
-    const { supabase } = await checkStaff(event);
     if (operation === "manual" || operation === "manual_faculty") {
       const official = operation === "manual_faculty";
       const requestId = form.get("requestId");
