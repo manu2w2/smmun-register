@@ -5,8 +5,9 @@
   import { manualReceiptMaxBytes, manualReceiptMaxMb, manualReceiptSizeError } from "./manual-receipt";
   type Status = {
     startsOn: string; amount: number | null; hasCapacity: boolean; open: boolean;
-    rulesVersion: string; privacyVersion: string; consentVersion: string;
-    medicalConsent: string; guardianConsent: string;
+    rulesVersion: string; paymentRevision: string; consentVersion: string;
+    edition: string;
+    requirements: { maxCommitteePreferences: number; maxDelegationPreferences: number };
     options: { id: string; committee: string; name: string }[];
   };
   let { settings, count: initialCount, requestId, submit }: { settings: unknown; count: number; requestId: string; submit: SubmitFunction } = $props();
@@ -16,7 +17,6 @@
   const committees = $derived([...new Set(status.options.map(option => option.committee))]);
   let selected = $state<string[]>([]);
   let official = $state(false);
-  let responsible = $state(0);
   let confirmation: HTMLDialogElement;
   let pendingCount = $state<number | null>(null);
 
@@ -34,7 +34,6 @@
 
   function applyMode(next: number) {
     selected = [];
-    responsible = 0;
     count = next;
   }
 
@@ -62,10 +61,11 @@
     <input type="hidden" name="requestId" value={requestId} />
     <input type="hidden" name="count" value={count} />
     <input type="hidden" name="startsOn" value={status.startsOn} />
-    <input type="hidden" name="amount" value={status.amount ?? ""} />
+    <input type="hidden" name="edition" value={status.edition} />
+    <input type="hidden" name="amount" value={official || !status.hasCapacity ? "" : status.amount ?? ""} />
     <input type="hidden" name="waitlisted" value={!status.hasCapacity} />
     <input type="hidden" name="rulesVersion" value={status.rulesVersion} />
-    <input type="hidden" name="privacyVersion" value={status.privacyVersion} />
+    <input type="hidden" name="paymentRevision" value={status.paymentRevision} />
     <input type="hidden" name="consentVersion" value={status.consentVersion} />
     <label><input type="checkbox" bind:checked={official} /> Delegación oficial</label>
     <h3>2. Datos de participantes</h3>
@@ -87,13 +87,11 @@
             </label>
           {/each}
           <label>Otro nivel, si aplica <input name={"otherLevel" + i} maxlength="1000" /></label>
+          <label>Necesidades específicas (opcional)<textarea name={"specificNeeds" + i} maxlength="1000"></textarea></label>
           <div hidden={!official}><label>Código oficial <input name={"code" + i} required disabled={!official} maxlength="128" /></label></div>
         </fieldset>
       {/each}
     </div>
-    <label>Responsable
-      <select name="responsible" bind:value={responsible}>{#each Array(count) as _, i}<option value={i}>Participante {i + 1}</option>{/each}</select>
-    </label>
     <div hidden={official || !status.hasCapacity}>
       <label>Comprobante de pago
         <input type="file" name="receipt" required disabled={official || !status.hasCapacity} accept="application/pdf,image/jpeg,image/png,image/webp"
@@ -104,9 +102,9 @@
     {#if !status.hasCapacity}<p>La solicitud entrará en lista de espera.</p>{/if}
     <fieldset>
       <legend>3. Preferencias en orden</legend>
-      {#each committees.slice(0, 3) as _, i}
+      {#each committees.slice(0, status.requirements.maxCommitteePreferences) as _, i}
         <label>Comité {i + 1}
-          <select name={"committee" + i} bind:value={selected[i]} required>
+          <select name="committee" bind:value={selected[i]} required>
             <option value="">Elegir comité</option>
             {#each committees as committee}
               <option value={committee} disabled={selected.some((item, index) => index !== i && item === committee)}>{committee}</option>
@@ -117,8 +115,8 @@
           {@const options = status.options.filter(option => option.committee === selected[i])}
           {#key selected[i]}
             {@const isCourt = selected[i] === "Corte IDH"}
-            {#each options.slice(0, isCourt ? 1 : 3) as _, rank (rank)}
-              <label>{isCourt ? "Rol" : `Representación ${rank + 1}`}
+            {#each options.slice(0, status.requirements.maxDelegationPreferences) as _, rank (rank)}
+              <label>{isCourt ? "Rol " + (rank + 1) : `Representación ${rank + 1}`}
                 <select name={"option" + i} required>
                   <option value="">{isCourt ? "Elegir rol" : "Elegir representación"}</option>
                   {#each options as option (option.id)}<option value={option.id}>{option.name}</option>{/each}
@@ -129,18 +127,14 @@
         {/if}
       {/each}
     </fieldset>
-    <h3>4. Revisión y consentimientos</h3>
-    <label><input type="checkbox" name="rules" required /> Aceptación del reglamento registrada</label>
-    <label><input type="checkbox" name="privacy" required /> Aceptación del aviso registrada</label>
-    <label><input type="checkbox" name="accuracy" required /> Confirmo que revisé los datos</label>
-    <label><input type="checkbox" name="medicalConsent" required /> {status.medicalConsent}</label>
-    <label><input type="checkbox" name="guardian" /> {status.guardianConsent}</label>
+    <h3>4. Revisión y consentimiento</h3>
+    <label><input type="checkbox" name="consent" required /> Se confirmaron los datos y se aceptaron el reglamento y el protocolo del SMMUN.</label>
     <button class="spark-button--primary">Guardar registro manual</button>
   </form>
   <dialog bind:this={confirmation} aria-labelledby="mode-title" aria-describedby="mode-description"
     onclose={() => pendingCount = null}>
     <h3 id="mode-title">¿Cambiar a {pendingCount === 2 ? "Codelegación" : "Individual"}?</h3>
-    <p id="mode-description">Se reiniciarán las preferencias y el responsable volverá a ser el primer participante. Se conservarán los datos de los participantes.</p>
+    <p id="mode-description">Se reiniciarán las preferencias. Se conservarán los datos de los participantes.</p>
     <div class="mode-actions">
       <button type="button" class="spark-button--secondary" onclick={() => confirmation.close()}>Cancelar</button>
       <button type="button" class="spark-button--primary" onclick={() => {

@@ -74,14 +74,14 @@ const delegations = "delegation-registration";
 const run = crypto.randomUUID().slice(0, 8);
 const facultyStatus = await request(faculty, "status");
 const common = { edition: facultyStatus.edition, unitAmount: facultyStatus.unitAmount,
-  privacy: true, privacyVersion: facultyStatus.privacyVersion };
-const initial = { ...common, kind: "initial", roster: ["Uno Prueba", "Dos Prueba", "Tres Prueba", "Cuatro Prueba"],
+  consent: true, paymentRevision: facultyStatus.paymentRevision };
+const initial = { ...common, kind: "initial", roster: ["Uno", "Dos", "Tres", "Cuatro"].map(firstName => ({ firstName, lastName: "Prueba" })),
   contact: { firstName: "Faculty", lastName: "Prueba", email: "faculty@example.invalid",
     phone: "9991234567", institution: "Escuela ficticia " + run, position: "Docente" } };
 const initialKey = crypto.randomUUID();
 const group = await submit(faculty, initial, { key: initialKey });
 assert.equal((await submit(faculty, initial, { key: initialKey, expected: 200 })).folio, group.folio);
-const expansion = await submit(faculty, { ...common, kind: "expansion", folio: group.folio, roster: ["Cinco Prueba"] });
+const expansion = await submit(faculty, { ...common, kind: "expansion", folio: group.folio, roster: [{ firstName: "Cinco", lastName: "Prueba" }] });
 assert.equal(expansion.folio, group.folio);
 const finance = await snapshot("finanzas");
 const collective = finance.faculty.filter(row => row.group === group.folio);
@@ -106,19 +106,27 @@ function person(index) {
     level: "Universidad/licenciatura" });
 }
 
+function preferencesFor({ options, requirements }) {
+  return Object.entries(Object.groupBy(options, option => option.committee))
+    .slice(0, requirements.maxCommitteePreferences)
+    .map(([committee, choices]) => ({
+      committee, ids: choices.slice(0, requirements.maxDelegationPreferences).map(option => option.id),
+    }));
+}
+
 async function register(count, officialCodes, index) {
-  const status = await request(delegations, "status?people=" + count);
+  const status = await request(delegations, "status?people=" + count + "&official=" + !!officialCodes.length);
   assert.equal(status.open, true);
-  assert.equal(status.hasCapacity, true);
-  const preferences = Object.entries(Object.groupBy(status.options, option => option.committee))
-    .slice(0, 3).map(([committee, options]) => ({ committee, ids: options.slice(0, committee === "Corte IDH" ? 1 : 3).map(option => option.id) }));
-  assert.equal(preferences.length, 3);
+  assert.equal(status.state, "open");
+  const preferences = preferencesFor(status);
+  assert.ok(preferences.length);
   const payload = { participants: Array.from({ length: count }, (_, offset) => person(index + offset)),
-    preferences, codes: officialCodes, responsible: 0, startsOn: status.startsOn, waitlisted: false, amount: status.amount,
-    rulesVersion: status.rulesVersion, privacyVersion: status.privacyVersion, consentVersion: status.consentVersion,
-    rules: true, privacy: true, accuracy: true, medicalConsent: true, guardian: true };
+    preferences, codes: officialCodes, edition: status.edition, startsOn: status.startsOn, waitlisted: false, amount: status.amount,
+    rulesVersion: status.rulesVersion, paymentRevision: status.paymentRevision, consentVersion: status.consentVersion,
+    consent: true };
   const key = crypto.randomUUID();
-  const receipt = !officialCodes.length;
+  const receipt = status.paymentRequired;
+  assert.equal(receipt, !officialCodes.length);
   const entry = await submit(delegations, payload, { key, receipt });
   assert.equal((await submit(delegations, payload, { key, receipt, expected: 200 })).folio, entry.folio);
   if (receipt) await action("participant_approve", entry.folio);
@@ -163,12 +171,11 @@ const winner = reservations[0].status === "fulfilled" ? pair : collectivePair;
 await action("cancel", winner.folio, { reason: "Verificación sintética de liberación" });
 
 const manualStatus = await internal(delegations + "/manual-status?people=1");
-assert.equal(manualStatus.edition, "staging-2027");
+assert.equal(manualStatus.edition, facultyStatus.edition);
 const manualKey = crypto.randomUUID();
 const manualBody = new FormData();
 manualBody.set("payload", JSON.stringify({ ...individual.payload, participants: [person(9)],
-  preferences: Object.entries(Object.groupBy(manualStatus.options, option => option.committee))
-    .slice(0, 3).map(([committee, options]) => ({ committee, ids: options.slice(0, committee === "Corte IDH" ? 1 : 3).map(option => option.id) })) }));
+  preferences: preferencesFor(manualStatus) }));
 manualBody.set("receipt", new Blob(["%PDF-1.5\nPrueba manual\n%%EOF\n"], { type: "application/pdf" }), "staging.pdf");
 let manual;
 await action("delegation_open", "", { open: false });

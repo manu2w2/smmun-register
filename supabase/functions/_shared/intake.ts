@@ -20,11 +20,15 @@ export async function manualOperator(request: Request) {
   return { id: user.id } as const;
 }
 
-export async function readReceipt(file: FormDataEntryValue | null) {
-  if (!(file instanceof File) || file.size > maxReceipt) return null;
+export async function readReceipt(file: FormDataEntryValue | null,
+  requirements: { maxReceiptBytes: number; receiptExtensions: string[] }) {
+  if (!(file instanceof File) || file.size > maxReceipt || file.size > requirements.maxReceiptBytes) return null;
+  const extension = /\.([a-z]+)$/i.exec(file.name)?.[1].toLowerCase();
+  if (!extension || !requirements.receiptExtensions.includes(extension)) return null;
   const bytes = new Uint8Array(await file.arrayBuffer());
   const type = receiptType(bytes);
-  if (!type) return null;
+  const expected = extension === "pdf" ? "application/pdf" : "image/" + (extension === "jpg" ? "jpeg" : extension);
+  if (type !== expected) return null;
   return { upload: new Blob([bytes], { type }), digest: await hash(bytes) };
 }
 

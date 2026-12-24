@@ -15,28 +15,28 @@ export async function panelFunction(supabase: SupabaseClient, path: string, init
 export function manualPayload(form: FormData) {
   const count = form.get("count") === "2" ? 2 : 1;
   const participants = Array.from({ length: count }, (_, i) => Object.fromEntries(
-    [...Object.keys(fields), "otherLevel"].map(field => [field, form.get(field + i)]),
+    [...Object.keys(fields), "otherLevel", "specificNeeds"].map(field => [field, form.get(field + i)]),
   ));
   const codes = Array.from({ length: count }, (_, i) => form.get("code" + i)).filter(Boolean);
-  const preferences = Array.from({ length: 3 }, (_, i) => ({
-    committee: form.get("committee" + i),
+  const preferences = form.getAll("committee").map((committee, i) => ({
+    committee,
     ids: form.getAll("option" + i).filter(Boolean),
   })).filter(choice => choice.committee);
-  return { participants, codes, preferences, responsible: Number(form.get("responsible")),
+  return { participants, codes, preferences, edition: form.get("edition"),
     startsOn: form.get("startsOn"), waitlisted: form.get("waitlisted") === "true",
     amount: form.get("amount") ? Number(form.get("amount")) : null,
-    rulesVersion: form.get("rulesVersion"), privacyVersion: form.get("privacyVersion"), consentVersion: form.get("consentVersion"),
-    rules: form.has("rules"), privacy: form.has("privacy"), accuracy: form.has("accuracy"),
-    medicalConsent: form.has("medicalConsent"), guardian: form.has("guardian"),
+    rulesVersion: form.get("rulesVersion"), paymentRevision: form.get("paymentRevision"), consentVersion: form.get("consentVersion"),
+    consent: form.has("consent"),
   };
 }
 
 export function officialGroupPayload(form: FormData) {
+  const lastNames = form.getAll("memberLastName");
   return {
     kind: "initial", edition: panelEdition(),
-    unitAmount: Number(form.get("unitAmount")), privacyVersion: form.get("privacyVersion"), privacy: form.has("privacy"),
+    unitAmount: Number(form.get("unitAmount")), consent: form.has("consent"),
     contact: Object.fromEntries(["institution", "position", "firstName", "lastName", "email", "phone"]
       .map(key => [key, form.get(key)])),
-    roster: String(form.get("roster") ?? "").split("\n").map(name => name.trim()).filter(Boolean),
+    roster: form.getAll("memberFirstName").map((firstName, i) => ({ firstName, lastName: lastNames[i] })),
   };
 }

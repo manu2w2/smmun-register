@@ -5,6 +5,7 @@ export type EmergencyRow = {
   emergencyName: string | null;
   emergencyRelation: string | null;
   emergencyPhone: string | null;
+  specificNeeds: string | null;
   allergies: string | null;
   accessibility: string | null;
   medical: string | null;
@@ -21,6 +22,7 @@ export const emergencyColumns = [
   ["emergencyPhone", "Teléfono de emergencia", 24],
   ["emergencyName", "Contacto de emergencia", 26],
   ["emergencyRelation", "Parentesco o relación", 22],
+  ["specificNeeds", "Necesidades específicas", 38],
   ["allergies", "Alergias y restricciones alimentarias", 36],
   ["accessibility", "Necesidades de accesibilidad", 35],
   ["medical", "Observaciones médicas", 38],

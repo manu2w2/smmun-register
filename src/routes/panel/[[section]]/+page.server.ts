@@ -133,9 +133,9 @@ export const actions: Actions = {
         if (official) {
           const messages: Record<string, string> = {
             invalid_contact: "Comprueba el correo, el teléfono (7 a 15 dígitos) y los datos del responsable.",
-            invalid_receipt: "Adjunta un comprobante válido en PDF, JPG, PNG o WebP.",
+            invalid_receipt: "Revisa el formato y el tamaño del comprobante de esta edición.",
             invalid_roster: "Incluye al menos un integrante, con un máximo de 254 caracteres por nombre.",
-            review_changed: "La tarifa o el aviso de privacidad cambió. Recarga la página antes de continuar.",
+            review_changed: "Cambiaron las condiciones de pago. Recarga la página antes de continuar.",
             key_conflict: "Este envío ya se utilizó. Recarga y revisa las delegaciones antes de crear otra.",
           };
           return fail(400, { message: messages[data?.error] ?? "No se pudo confirmar el alta. Reintenta sin cambiar los datos para evitar duplicados." });

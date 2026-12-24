@@ -98,8 +98,8 @@ do $test$
 declare
     staff uuid := gen_random_uuid();
     key uuid := gen_random_uuid();
-    data jsonb := '{"edition":"staging-2027","kind":"initial","privacy":true,"privacyVersion":"v1",
-        "unitAmount":10000,"contact":{"institution":"Prueba"},"roster":["Una persona"]}';
+    data jsonb := '{"edition":"staging-2027","kind":"initial","consent":true,
+        "unitAmount":10000,"contact":{"institution":"Prueba"},"roster":[{"firstName":"Una","lastName":"persona"}]}';
     result jsonb;
     request_id uuid;
 begin
@@ -108,10 +108,8 @@ begin
        or not has_function_privilege('faculty_intake','faculty.staging_manual_submit(uuid,uuid,text,text,jsonb)','execute')
         then raise exception 'Permisos de alta incorrectos'; end if;
     insert into faculty.editions values ('staging-2027',true,10000,'Prueba','https://example.test','v1');
-    begin
-        perform faculty.submit('staging-2027',gen_random_uuid(),'public','faculty/public',data);
-        raise exception 'Alta pública con una persona';
-    exception when check_violation then null; end;
+    assert faculty.submit('staging-2027',gen_random_uuid(),'public','faculty/public',
+        data || '{"edition":"SMMUN 2027 · Prueba"}')->>'error'='review_changed';
     update faculty.editions set is_open=false where edition='staging-2027';
     begin
         perform faculty.staging_manual_submit(staff,key,'test','faculty/'||gen_random_uuid(),data);
@@ -146,6 +144,7 @@ begin
         or public.staging_finance_codes(request_id)->0->>'status' is distinct from 'Disponible'
         then raise exception 'Consulta o reintento incorrecto'; end if;
     reset role;
+    assert exists(select from delegation.official_codes where faculty_request_id=request_id and first_name='Una' and last_name='persona');
     if not exists(select from delegation.panel_audit where actor=staff and operation='faculty_codes'
         and subject=request_id::text and detail='{}') then raise exception 'Falta auditoría'; end if;
     begin
