@@ -20,7 +20,7 @@ function calendarDate(value: string) {
   return !isNaN(time.getTime()) && time.toISOString().slice(0, 10) === value;
 }
 
-export function validateSubmission(value: unknown, today: string) {
+export function validateSubmission(value: unknown) {
   if (!isRecord(value)) return { error: "invalid_submission" };
   const { participants, codes, preferences, edition, startsOn, waitlisted, amount,
     rulesVersion, paymentRevision, consentVersion } = value;
@@ -47,7 +47,7 @@ export function validateSubmission(value: unknown, today: string) {
       return { error: "invalid_field", field: "specificNeeds", index };
     }
     person.specificNeeds = needs?.trim() ?? "";
-    if (!calendarDate(person.birthDate) || person.birthDate < "0001-01-01" || person.birthDate > today) {
+    if (!calendarDate(person.birthDate) || person.birthDate < "0001-01-01") {
       return { error: "ineligible", field: "birthDate", index };
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(person.email)) return { error: "invalid_field", field: "email", index };

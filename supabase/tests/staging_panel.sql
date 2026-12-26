@@ -105,7 +105,7 @@ declare
 begin
     if has_function_privilege('authenticated','faculty.staging_manual_submit(uuid,uuid,text,text,jsonb)','execute')
        or has_function_privilege('anon','faculty.staging_manual_submit(uuid,uuid,text,text,jsonb)','execute')
-       or not has_function_privilege('faculty_intake','faculty.staging_manual_submit(uuid,uuid,text,text,jsonb)','execute')
+       or has_function_privilege('faculty_intake','faculty.staging_manual_submit(uuid,uuid,text,text,jsonb)','execute')
         then raise exception 'Permisos de alta incorrectos'; end if;
     insert into faculty.editions values ('staging-2027',true,10000,'Prueba','https://example.test','v1');
     assert faculty.submit('staging-2027',gen_random_uuid(),'public','faculty/public',

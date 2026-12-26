@@ -60,13 +60,13 @@ export async function checkStaff(event: RequestEvent) {
       authError.name !== "AuthSessionMissingError") {
     error(503, "El servicio de acceso no está disponible. Inténtalo más tarde.");
   }
-  return { supabase, role: staffRole(data.user) };
+  return { supabase, role: staffRole(data.user), operatorId: data.user?.id };
 }
 
 export async function requireStaff(event: RequestEvent) {
-  const { role, supabase } = await checkStaff(event);
+  const { role, supabase, operatorId } = await checkStaff(event);
   if (!role) redirect(303, "/acceso/");
-  return { role, supabase };
+  return { role, supabase, operatorId };
 }
 
 export async function readStaffCatalog(event: RequestEvent) {

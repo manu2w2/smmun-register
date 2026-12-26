@@ -14,7 +14,7 @@ El sitio institucional publica `/registro/faculty/`. Por defecto, el alta requie
 - `GET /status` informa la disponibilidad, la edición pública, `unitAmount`, `paymentRevision`, las instrucciones de pago, `privacyUrl` y los requisitos. Configura `min_roster_size` y `min_expansion_size` entre 1 y 1000. El alta manual del panel admite una persona. Revisa la [configuración compartida](delegation-registration.md#configuración-de-la-edición).
 - `GET /fees` publica las tarifas en centavos y `minRosterSize` incluso antes de la apertura. Los importes sin publicar se devuelven como `null`. La cuota de codelegación es el total de la pareja.
 - `POST /submit` recibe multipart con `payload`, `receipt` obligatorio y la cabecera `Idempotency-Key` con un UUID. El JSON incluye `kind` (`initial` o `expansion`), `edition`, `unitAmount`, `paymentRevision`, `consent: true` y `roster`. Cada integrante tiene `firstName` y `lastName`. El alta envía `contact` con `firstName`, `lastName`, `email`, `phone`, `institution` y `position`. La ampliación envía `folio`.
-- Cada operación devuelve el folio de la institución y su propia fecha `receivedOn` en Mérida. Un cambio de tarifa, condiciones o edición devuelve `review_changed` con el estado actualizado. La [consulta de envíos](delegation-registration.md#contrato-e-integración) devuelve el acuse sin `waitlisted`.
+- Cada operación devuelve el folio de la institución y su propia fecha `receivedOn` en Mérida. Un cambio de tarifa, condiciones o edición devuelve `review_changed` con el estado actualizado. La [consulta de envíos](delegation-registration.md#envíos-y-recuperación) devuelve el acuse sin `waitlisted`.
 
 ## Migración de nombres
 

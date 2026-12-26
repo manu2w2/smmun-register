@@ -1,3 +1,4 @@
+import { manualOutcome, reserveManualSubmission } from "../src/lib/panel/manual-submission.ts";
 import { catalog, canBatch } from "../src/lib/panel/assignments.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -247,4 +248,49 @@ test("Los cuatro roles comparten operación y separan administración y cobros",
       assert.equal(canOperate(role, op), !finance);
     assert.equal(canOperate(role, "unknown"), false);
   }
+});
+
+test("Manual submissions retain their key until a definitive response", () => {
+  const rejected = { state: "rejected", error: "invalid_receipt" };
+  const received = { folio: "folio", waitlisted: false };
+  for (const faculty of [false, true]) {
+    for (const [status, data] of [
+      [429, rejected], [503, rejected], [422, { ...rejected, error: "key_conflict" }],
+      [422, { ...rejected, error: "rate_limited" }], [422, { state: "rejected" }],
+      [422, { ...rejected, error: " " }], [422, { ...rejected, ...received }],
+      [200, { ...received, state: "pending" }], [200, { ...received, error: "key_conflict" }],
+    ]) assert.equal(manualOutcome(status, data, false, faculty), "pending");
+    for (const data of [rejected, { ...received, state: "rejected" }, { state: "rejected", folio: null }]) {
+      assert.equal(manualOutcome(200, data, true, faculty), "pending");
+    }
+    assert.equal(manualOutcome(409, { error: "key_conflict" }, false, faculty), "conflict");
+    assert.equal(manualOutcome(409, { error: "key_conflict" }, true, faculty), "conflict");
+    assert.equal(manualOutcome(422, rejected, false, faculty), "rejected");
+    assert.equal(manualOutcome(200, { state: "rejected" }, true, faculty), "rejected");
+    assert.equal(manualOutcome(201, received, false, faculty), "received");
+    assert.equal(manualOutcome(200, { state: "received", ...received }, true, faculty), "received");
+  }
+  assert.equal(manualOutcome(200, { folio: "folio" }, false, false), "pending");
+  assert.equal(manualOutcome(200, { folio: "folio" }, false, true), "received");
+});
+
+test("El alta manual respeta las referencias pendientes de la pestaña", () => {
+  const entries = new Map();
+  const storage = {
+    getItem: key => entries.get(key) ?? null,
+    setItem: (key, value) => entries.set(key, value),
+  };
+  const name = "manual/operador/registros";
+  assert.equal(reserveManualSubmission(storage, name, "anterior"), null);
+  assert.equal(reserveManualSubmission(storage, name, "nueva"), "anterior");
+  assert.equal(entries.get(name), "anterior");
+  assert.equal(reserveManualSubmission(storage, "manual/operador/delegaciones", "otra"), null);
+});
+
+test("El alta manual requiere que se pueda guardar y leer la referencia", () => {
+  const blocked = () => { throw new Error("bloqueado"); };
+  const unavailable = { getItem: () => null, setItem: () => {} };
+  assert.throws(() => reserveManualSubmission({ getItem: blocked }, "alta", "id"), /bloqueado/);
+  assert.throws(() => reserveManualSubmission({ ...unavailable, setItem: blocked }, "alta", "id"), /bloqueado/);
+  assert.throws(() => reserveManualSubmission(unavailable, "alta", "id"), /storage_unavailable/);
 });

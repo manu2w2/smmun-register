@@ -14,8 +14,13 @@ values (repeat('a', 64), 'test-delegations', '00000000-0000-4000-8000-0000000000
        (repeat('b', 64), 'test-delegations', '00000000-0000-4000-8000-000000000012', 'Persona Dos Ejemplo','Persona Dos','Ejemplo'),
        (repeat('c', 64), 'test-delegations', '00000000-0000-4000-8000-000000000011', 'Persona Tres Ejemplo','Persona Tres','Ejemplo');
 
+create function pg_temp.fail_queue() returns trigger language plpgsql as $$
+begin raise exception 'queue unavailable'; end $$;
+create trigger fail_queue before insert on delegation.receipt_outbox for each row execute function pg_temp.fail_queue();
+
 do $$
 declare
+    claim jsonb;
     target constant text := 'test-delegations';
     request_key constant uuid := '00000000-0000-4000-8000-000000000010';
     reference_key constant uuid := '00000000-0000-4000-8000-000000000020';
@@ -69,7 +74,21 @@ begin
         raise exception 'Consumo parcial o aceptación de una pareja de distintas DO';
     end if;
 
-    result := delegation.submit(target, request_key, 'pair', null, request, array[repeat('a',64), repeat('c',64)]);
+    claim := delegation.reserve_submission(request_key,target,null,'pair',false,null);
+    begin
+        perform delegation.finish_submission(request_key,(claim->>'ticket')::uuid,request,
+            array[repeat('a',64),repeat('c',64)],null);
+        assert false, 'Expected the outbox insert to fail';
+    exception when raise_exception then
+        assert sqlerrm='queue unavailable';
+    end;
+    assert not exists(select from delegation.submissions where idempotency_key=request_key);
+    assert not exists(select from delegation.official_codes where edition=target and submission is not null);
+    assert delegation.submission_status(request_key)->>'state'='pending';
+    drop trigger fail_queue on delegation.receipt_outbox;
+    result := delegation.finish_submission(request_key,(claim->>'ticket')::uuid,request,
+        array[repeat('a',64),repeat('c',64)],null);
+    assert delegation.reserve_submission(request_key,'next',null,'pair',false,null)=result || '{"state":"received"}'::jsonb;
     folio := result->>'folio';
     if folio is null or delegation.code_details(target, repeat('a',64)) is not null then
         raise exception 'La pareja oficial no se guardó o el código quedó disponible';

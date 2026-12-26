@@ -20,16 +20,20 @@ export async function manualOperator(request: Request) {
   return { id: user.id } as const;
 }
 
+export function receiptExtension(file: File) {
+  return /\.([^.]+)$/.exec(file.name)?.[1].toLowerCase();
+}
+
 export async function readReceipt(file: FormDataEntryValue | null,
-  requirements: { maxReceiptBytes: number; receiptExtensions: string[] }) {
+  requirements: { maxReceiptBytes: number; receiptExtensions: string[] }, input?: Uint8Array<ArrayBuffer> | null) {
   if (!(file instanceof File) || file.size > maxReceipt || file.size > requirements.maxReceiptBytes) return null;
-  const extension = /\.([a-z]+)$/i.exec(file.name)?.[1].toLowerCase();
+  const extension = receiptExtension(file);
   if (!extension || !requirements.receiptExtensions.includes(extension)) return null;
-  const bytes = new Uint8Array(await file.arrayBuffer());
+  const bytes = input ?? new Uint8Array(await file.arrayBuffer());
   const type = receiptType(bytes);
   const expected = extension === "pdf" ? "application/pdf" : "image/" + (extension === "jpg" ? "jpeg" : extension);
   if (type !== expected) return null;
-  return { upload: new Blob([bytes], { type }), digest: await hash(bytes) };
+  return new Blob([bytes], { type });
 }
 
 export const hash = async (value: string | Uint8Array<ArrayBuffer>) =>

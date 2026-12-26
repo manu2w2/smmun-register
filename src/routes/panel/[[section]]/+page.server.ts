@@ -1,5 +1,6 @@
 import { error, fail } from "@sveltejs/kit";
 import { officialGroupPayload, manualPayload, panelFunction } from "../../../lib/server/staging-panel";
+import { manualOutcome } from "../../../lib/panel/manual-submission";
 import { manualReceiptMaxBytes, manualReceiptSizeError } from "../../../lib/panel/manual-receipt";
 import { canOperate, panelPermissions } from "../../../lib/panel/permissions";
 import { sections } from "../../../lib/panel/navigation";
@@ -44,7 +45,7 @@ export const load: PageServerLoad = async (event) => {
         section[0] === "delegaciones" ? supabase.rpc("staging_panel_snapshot", { view_name: "configuracion" }) :
         section[0] === "registros" ? Promise.all([1, 2].map(async count => {
           const response = await panelFunction(supabase, "delegation-registration/manual-status?people=" + count).catch(() => null);
-          return response?.ok ? response.json() : null;
+          return response?.ok ? response.json().catch(() => null) : null;
         })) : null,
       ]);
       live = section[0] === "asignaciones" ? result.data?.rows : result.data;
@@ -64,13 +65,13 @@ export const load: PageServerLoad = async (event) => {
     }
   }
   return { permissions, section: section[0], title: section[1], role, demo, live, liveError, assignments, manualSettings, people,
-    emergencyReport, requestId: crypto.randomUUID() };
+    emergencyReport, operatorId: staff?.operatorId, requestId: crypto.randomUUID() };
 };
 
 export const actions: Actions = {
   default: async (event) => {
     if (!import.meta.env.PANEL_HOSTED) error(404);
-    const { role, supabase } = await requireStaff(event);
+    const { role, supabase, operatorId } = await requireStaff(event);
     const form = await event.request.formData();
     const operation = form.get("operation");
     if (typeof operation !== "string" || !canOperate(role, operation)) error(403);
@@ -116,36 +117,57 @@ export const actions: Actions = {
     if (operation === "manual" || operation === "manual_faculty") {
       const official = operation === "manual_faculty";
       const requestId = form.get("requestId");
-      if (typeof requestId !== "string") error(400);
-      const payload = new FormData();
-      payload.set("payload", JSON.stringify(official ? officialGroupPayload(form) : manualPayload(form)));
-      const receipt = form.get("receipt");
-      if (official && (!(receipt instanceof File) || !receipt.size)) return fail(400, { message: "Adjunta el comprobante del pago colectivo." });
-      if (receipt instanceof File && receipt.size) {
-        if (receipt.size > manualReceiptMaxBytes) return fail(400, { message: manualReceiptSizeError });
-        payload.set("receipt", receipt);
+      if (typeof requestId !== "string" || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(requestId)) error(400);
+      const api = official ? "faculty-registration/" : "delegation-registration/";
+      const lookup = form.has("lookup");
+      if (!operatorId || form.get("operatorId") !== operatorId) {
+        return fail(409, { accountChanged: true, message: lookup
+          ? "Cambió la cuenta del panel. Inicia sesión con la cuenta original para consultar el alta pendiente."
+          : "Cambió la cuenta del panel. Se cerró el formulario sin enviar el alta." });
       }
-      const result = await panelFunction(supabase, official ? "faculty-registration/manual-submit" : "delegation-registration/manual-submit", {
-        method: "POST", body: payload, headers: { "Idempotency-Key": requestId },
-      }).catch(() => null);
-      if (!result?.ok) {
-        const data = await result?.json().catch(() => null);
+      const headers = { "Idempotency-Key": requestId };
+      let body;
+      if (!lookup) {
+        body = new FormData();
+        body.set("payload", JSON.stringify(official ? officialGroupPayload(form) : manualPayload(form)));
+        const receipt = form.get("receipt");
+        if (official && (!(receipt instanceof File) || !receipt.size)) return fail(400, { rejected: true, message: "Adjunta el comprobante del pago colectivo." });
+        if (receipt instanceof File && receipt.size) {
+          if (receipt.size > manualReceiptMaxBytes) return fail(400, { rejected: true, message: manualReceiptSizeError });
+          body.set("receipt", receipt);
+        }
+      }
+      const result = await panelFunction(supabase, api + (lookup ? "manual-submission-status" : "manual-submit"),
+        { method: "POST", body, headers }).catch(() => null);
+      const data = await result?.json().catch(() => null);
+      const outcome = manualOutcome(result?.status ?? 0, data, lookup, official);
+      if (outcome === "conflict") {
+        return fail(409, { message: lookup
+          ? "No se puede consultar esta referencia con la cuenta actual. Verifica la cuenta que hizo el envío original."
+          : "Esta referencia corresponde a otros datos. Los cambios no se registraron. Al consultar el estado, el folio corresponde al envío original." });
+      }
+      if (lookup && outcome === "rejected") {
+        return fail(400, { rejected: true, message: "No se recibió el alta. Revisa los datos antes de enviar de nuevo." });
+      }
+      if (outcome === "rejected") {
         if (official) {
           const messages: Record<string, string> = {
             invalid_contact: "Comprueba el correo, el teléfono (7 a 15 dígitos) y los datos del responsable.",
             invalid_receipt: "Revisa el formato y el tamaño del comprobante de esta edición.",
             invalid_roster: "Incluye al menos un integrante, con un máximo de 254 caracteres por nombre.",
             review_changed: "Cambiaron las condiciones de pago. Recarga la página antes de continuar.",
-            key_conflict: "Este envío ya se utilizó. Recarga y revisa las delegaciones antes de crear otra.",
           };
-          return fail(400, { message: messages[data?.error] ?? "No se pudo confirmar el alta. Reintenta sin cambiar los datos para evitar duplicados." });
+          return fail(400, { rejected: true, message: messages[data.error] ?? "No se recibió el alta. Revisa los datos antes de volver a enviarla." });
         }
-        return fail(400, { message: "No se recibió el registro manual. Revisa las preferencias, los códigos, el comprobante y los datos obligatorios." +
+        return fail(400, { rejected: true, message: "No se recibió el registro manual. Revisa las preferencias, los códigos, el comprobante y los datos obligatorios." +
           (data?.field ? " Campo: " + data.field : "") });
       }
-      const data = await result.json();
-      if (official) return { message: "Delegación creada con pago en revisión. Folio " + data.folio };
-      return { message: "Registro manual recibido. Folio " + data.folio };
+      if (outcome === "pending") {
+        return fail(503, { message: "El alta sigue pendiente de confirmación. Consulta su estado en unos momentos." });
+      }
+      if (data.waitlisted) return { operatorId, message: "Registro manual en lista de espera. Folio " + data.folio };
+      if (official) return { operatorId, message: "Delegación creada con pago en revisión. Folio " + data.folio };
+      return { operatorId, message: "Registro manual recibido. Folio " + data.folio };
     }
     if (operation === "user") {
       const action = form.get("action");

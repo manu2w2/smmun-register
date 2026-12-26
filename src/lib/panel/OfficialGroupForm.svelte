@@ -3,8 +3,8 @@
   import { manualReceiptMaxMb } from "./manual-receipt";
   import { money, type Config } from "./staging-presentation";
 
-  let { settings, submit, busy, requestId }: {
-    settings: Config["faculty"] | null; submit: SubmitFunction; busy: boolean; requestId: string;
+  let { settings, submit, busy, requestId, operatorId }: {
+    settings: Config["faculty"] | null; submit: SubmitFunction; busy: boolean; requestId: string; operatorId?: string;
   } = $props();
   let count = $state(1);
 </script>
@@ -15,6 +15,7 @@
       " y dejar " + money(settings.unit_amount * count) + " MXN en revisión?"}>
     <input type="hidden" name="operation" value="manual_faculty" />
     <input type="hidden" name="requestId" value={requestId} />
+    <input type="hidden" name="operatorId" value={operatorId} />
     <input type="hidden" name="unitAmount" value={settings.unit_amount} />
     <h3>Institución y responsable</h3>
     <label>Institución<input name="institution" required maxlength="254" /></label>

@@ -80,6 +80,7 @@ try {
       ('${edition}', true, '2027-05-25', 30000, 60000, 'Pago ficticio',
        '/recursos/', '/privacidad/', 'v1');
       update delegation.registration_settings set clabe='012345678901234567' where edition='${edition}';
+      insert into mail.settings values ('${edition}', 'test');
       insert into catalog.representations
           (edition, committee, representation_name, representation_type, allows_co_delegation)
       select '${edition}', (array['CSNU','MAJOR','FIDA'])[committee], (array['Estados Unidos Mexicanos','República de Colombia','República Francesa'])[country], 'País', true
@@ -94,7 +95,7 @@ try {
     });
     assert.match(response.headers.get("cache-control") ?? "", /no-store/);
     const result = await response.json();
-    assert.equal(response.status, expected, `${service}/${path}: ${result.error ?? "estado inesperado"}`);
+    assert.ok([expected].flat().includes(response.status), `${service}/${path}: ${result.error ?? response.status}`);
     return result;
   }
 
@@ -128,16 +129,31 @@ try {
     consent: true };
   const receipt = "%PDF-1.5\nComprobante ficticio de la prueba HTTP\n%%EOF\n";
   const key = crypto.randomUUID();
-  const submit = (expected, data = payload, requestKey = key, service, attach = true) => {
+  const submit = (expected, data = payload, requestKey = key, service, attach = true, filename = "ficticio.pdf") => {
     const body = new FormData();
     body.set("payload", JSON.stringify(data));
-    if (attach) body.set("receipt", new Blob([receipt], { type: "application/octet-stream" }), "ficticio.pdf");
+    if (attach) body.set("receipt", new Blob([receipt], { type: "application/octet-stream" }), filename);
     return registration("submit", expected, { method: "POST", headers: { "Idempotency-Key": requestKey }, body }, service);
   };
-  assert.deepEqual(await lookup(key), { state: "pending" });
-  assert.equal((await submit(409, { ...payload, paymentRevision: "old" })).error, "review_changed");
-  assert.equal((await submit(409, { ...payload, participants: [{ ...person, birthDate: "2016-05-26" }] })).error, "ineligible");
-  const received = await submit(201);
+  const invalidKey = crypto.randomUUID();
+  const invalid = { ...payload, participants: [{ ...person, email: "invalid" }] };
+  const rejection = await submit(422, invalid, invalidKey);
+  assert.deepEqual(rejection, { state: "rejected", error: "invalid_field", field: "email", index: 0 });
+  assert.deepEqual(await submit(422, invalid, invalidKey), rejection);
+  assert.deepEqual(await submit(409, invalid, invalidKey, undefined, true, "ficticio.png"), { error: "key_conflict" });
+  assert.deepEqual(await submit(409, invalid, invalidKey, undefined, false), { error: "key_conflict" });
+  assert.deepEqual(await submit(409, payload, invalidKey), { error: "key_conflict" });
+  assert.deepEqual(await lookup(invalidKey), { state: "rejected" });
+  const missing = crypto.randomUUID();
+  assert.deepEqual(await lookup(missing), { state: "rejected" });
+  assert.deepEqual(await submit(409, payload, missing), { state: "rejected", error: "submission_rejected" });
+  assert.equal((await submit(409, { ...payload, paymentRevision: "old" }, crypto.randomUUID())).error, "review_changed");
+  assert.equal((await submit(409, { ...payload, participants: [{ ...person, birthDate: "2016-05-26" }] }, crypto.randomUUID())).error, "ineligible");
+  const concurrent = await Promise.all([submit([200, 201, 202]), submit([200, 201, 202])]);
+  const received = concurrent.find(result => result.folio);
+  assert.ok(received);
+  assert.ok(concurrent.every(result => result.state === "pending" || result.folio === received.folio));
+  assert.deepEqual(await submit(409, { ...payload, amount: 1 }), { error: "key_conflict" });
   assert.match(received.receivedOn, /^\d{4}-\d{2}-\d{2}$/);
   assert.deepEqual(await lookup(key), { ...received, state: "received" });
   assert.match(received.folio, /^[\da-f-]{36}$/i);
@@ -165,17 +181,61 @@ try {
   const initial = { ...base, kind: "initial", roster: ["María José", "Dos", "Tres", "Cuatro"].map(firstName => ({ firstName, lastName: "de la Cruz Pérez" })),
     contact: { firstName: "Prueba", lastName: "Ficticia", email: "faculty@example.invalid",
       phone: "9991234567", institution: "Escuela", position: "Docente" } };
+  for (const service of ["delegation-registration", faculty]) {
+    const oversizedKey = crypto.randomUUID();
+    const body = new Uint8Array(11_000_001);
+    const send = expected => registration("submit", expected,
+      { method: "POST", headers: { "Idempotency-Key": oversizedKey }, body }, service);
+    assert.deepEqual(await send(413), { state: "rejected", error: "too_large" });
+    body[body.length - 1] = 1;
+    assert.deepEqual(await send(409), { error: "key_conflict" });
+    body[body.length - 1] = 0;
+    assert.deepEqual(await send(409), { error: "key_conflict" });
+    assert.deepEqual(await lookup(oversizedKey, service), { state: "rejected" });
+  }
+  const malformedKey = crypto.randomUUID();
+  const malformed = (expected, raw) => {
+    const body = new FormData();
+    body.set("payload", raw);
+    return registration("submit", expected, { method: "POST", headers: { "Idempotency-Key": malformedKey }, body }, faculty);
+  };
+  const malformedResult = await malformed(422, "{");
+  assert.deepEqual(malformedResult, { state: "rejected", error: "invalid_submission" });
+  assert.deepEqual(await malformed(422, "{"), malformedResult);
+  assert.deepEqual(await malformed(409, "["), { error: "key_conflict" });
+  assert.deepEqual(await submit(409, initial, malformedKey, faculty), { error: "key_conflict" });
   const facultyKey = crypto.randomUUID();
-  assert.equal((await submit(422, initial, facultyKey, faculty, false)).error, "invalid_receipt");
-  const changed = await submit(409, { ...initial, edition: "Anterior" }, facultyKey, faculty);
-  assert.deepEqual(changed, { error: "review_changed", status: facultyStatus });
-  const group = await submit(201, initial, facultyKey, faculty);
+  assert.equal((await submit(422, initial, crypto.randomUUID(), faculty, false)).error, "invalid_receipt");
+  const changed = await submit(409, { ...initial, edition: "Anterior" }, crypto.randomUUID(), faculty);
+  assert.deepEqual(changed, { error: "review_changed", state: "rejected", status: facultyStatus });
+  const creates = await Promise.all([1, 2].map(() => submit([200, 201, 202], initial, facultyKey, faculty)));
+  const group = creates.find(result => result.folio);
+  assert.ok(group);
+  assert.ok(creates.every(result => result.state === "pending" || result.folio === group.folio));
   assert.match(group.folio, /^[\da-f-]{36}$/i);
   assert.deepEqual(await submit(200, initial, facultyKey, faculty), group);
+  for (const [service, data, acceptedKey, confirmation] of [
+    ["delegation-registration", payload, key, received], [faculty, initial, facultyKey, group],
+  ]) {
+    const rejectedKey = crypto.randomUUID();
+    const sendFile = (expected, id, name) => submit(expected, data, id, service, true, name);
+    const invalidFile = await sendFile(422, rejectedKey, "receipt.png");
+    assert.deepEqual(invalidFile, { state: "rejected", error: "invalid_receipt" });
+    assert.deepEqual(await sendFile(422, rejectedKey, "renamed.PNG"), invalidFile);
+    assert.deepEqual(await sendFile(409, rejectedKey, "receipt.pdf"), { error: "key_conflict" });
+    const unsupportedKey = crypto.randomUUID();
+    assert.deepEqual(await sendFile(422, unsupportedKey, "receipt.jp2"), invalidFile);
+    assert.deepEqual(await sendFile(422, unsupportedKey, "renamed.JP2"), invalidFile);
+    assert.deepEqual(await sendFile(409, unsupportedKey, "receipt.7z"), { error: "key_conflict" });
+    assert.deepEqual(await sendFile(409, unsupportedKey, "receipt"), { error: "key_conflict" });
+    assert.deepEqual(await sendFile(409, acceptedKey, "receipt.png"), { error: "key_conflict" });
+    assert.deepEqual(await sendFile(200, acceptedKey, "renamed.PDF"), confirmation);
+    assert.deepEqual(await lookup(acceptedKey, service), { state: "received", ...confirmation });
+  }
   const expansion = { ...base, kind: "expansion", folio: group.folio, roster: [{ firstName: "Cinco", lastName: "Pérez" }] };
   assert.deepEqual(await lookup(facultyKey, faculty), { state: "received", ...group });
   const expansionKey = crypto.randomUUID();
-  assert.equal((await submit(422, expansion, expansionKey, faculty, false)).error, "invalid_receipt");
+  assert.equal((await submit(422, expansion, crypto.randomUUID(), faculty, false)).error, "invalid_receipt");
   const added = await submit(201, expansion, expansionKey, faculty);
   assert.equal(added.folio, group.folio);
   assert.deepEqual(await lookup(expansionKey, faculty), { state: "received", ...added });
@@ -214,11 +274,64 @@ try {
   const codes = issued.data.codes.slice(0, 2).map(item => item.code);
   const checkCode = expected => registration("code", expected, { method: "POST", body: JSON.stringify({ code: codes[0] }) });
   assert.deepEqual(await checkCode(200), { ...initial.roster[0], delegationName: initial.contact.institution });
-  const officialKey = crypto.randomUUID();
-  const approved = await submit(201, { ...payload, amount: null, codes, participants: [person, person],
-    preferences: rank(official.options) }, officialKey, undefined, false);
+  const officialData = { ...payload, amount: null, codes, participants: [person, person], preferences: rank(official.options) };
+  const competitors = [crypto.randomUUID(), crypto.randomUUID()];
+  const responses = await Promise.all(competitors.map(id => submit([201, 422], officialData, id, undefined, false)));
+  const winner = responses.findIndex(result => result.folio);
+  assert.ok(winner >= 0);
+  assert.deepEqual(responses[1 - winner], { state: "rejected", error: "invalid_codes" });
+  const approved = responses[winner];
+  const officialKey = competitors[winner];
+  assert.deepEqual(await submit(200, officialData, officialKey, undefined, false), approved);
   assert.deepEqual(await lookup(officialKey), { state: "received", ...approved });
   assert.equal((await checkCode(422)).error, "invalid_codes");
+  for (const [service, data] of [["delegation-registration", payload], [faculty, { ...initial, edition, paymentRevision: undefined }]]) {
+    const manualKey = crypto.randomUUID();
+    const init = { method: "POST", headers: { ...headers, "Idempotency-Key": manualKey } };
+    const body = new FormData();
+    body.set("payload", JSON.stringify(data));
+    body.set("receipt", new Blob([receipt]), "manual.pdf");
+    const manual = await registration("manual-submit", 201, { ...init, body }, service);
+    assert.deepEqual(await registration("manual-submission-status", 200, init, service), { state: "received", ...manual });
+    assert.deepEqual(await registration("manual-submit", 200, { ...init, body }, service), manual);
+    assert.equal((await submit(409, data, manualKey, service)).error, "key_conflict");
+  }
+  const uploadKey = crypto.randomUUID();
+  changeSettings("update storage.buckets set allowed_mime_types='{image/png}' where id='delegation-receipts';");
+  assert.deepEqual(await submit(409, payload, uploadKey), { state: "rejected", error: "upload_failed" });
+  assert.deepEqual(await lookup(uploadKey), { state: "rejected" });
+  changeSettings("update storage.buckets set allowed_mime_types='{application/pdf,image/jpeg,image/png,image/webp}' where id='delegation-receipts';");
+
+  // Fail after Storage accepted the file, during the final transaction.
+  changeSettings(`
+    create function public.fail_receipt() returns trigger language plpgsql as $$
+    begin raise exception 'simulated mail queue failure'; end $$;
+    create trigger fail_receipt before insert on mail.jobs for each row execute function public.fail_receipt();
+  `);
+  const interrupted = crypto.randomUUID();
+  assert.deepEqual(await submit(503, initial, interrupted, faculty), { error: "unavailable" });
+  assert.deepEqual(await lookup(interrupted, faculty), { state: "pending" });
+  assert.deepEqual(await submit(202, initial, interrupted, faculty), { state: "pending" });
+  assert.deepEqual(await submit(409, { ...initial, unitAmount: 1 }, interrupted, faculty), { error: "key_conflict" });
+  changeSettings(`
+    drop trigger fail_receipt on mail.jobs;
+    drop function public.fail_receipt();
+    do $$ declare orphan_path text; begin
+      assert (select count(*)=3 from faculty.requests);
+      assert (select count(*)=2 from faculty.groups);
+      assert (select count(*)=4 from delegation.submissions);
+      assert (select count(*)=5 from mail.jobs where kind='registration');
+      assert (select count(*)=2 from mail.jobs where kind='faculty');
+      assert (select count(*)=7 from storage.objects where bucket_id='delegation-receipts');
+      select receipt_path into strict orphan_path from delegation.submission_attempts where request_key='${interrupted}';
+      update storage.objects set created_at=now()-interval '2 hours' where bucket_id='delegation-receipts';
+      assert not exists(select from delegation.orphaned_receipts());
+      update delegation.submission_attempts set expires_at=now()-interval '1 second' where request_key='${interrupted}';
+      assert (select array_agg(o.path)=array[orphan_path] from delegation.orphaned_receipts() o);
+    end $$;
+  `);
+  assert.deepEqual(await lookup(interrupted, faculty), { state: "rejected" });
+  assert.deepEqual(await submit(409, initial, interrupted, faculty), { state: "rejected", error: "submission_rejected" });
   const { data: objectPath, error: rpcError } = await finance.rpc(route, args);
   assert.ifError(rpcError);
   assert.match(objectPath, /^[\da-f-]{36}$/i);
@@ -257,9 +370,22 @@ try {
     paymentRevision: waiting.paymentRevision }, waitKey, undefined, false);
   assert.equal(waitlisted.waitlisted, true);
   changeSettings("update delegation.editions set is_open=false; update faculty.editions set is_open=false;");
+  assert.deepEqual(await submit(200), received);
+  assert.deepEqual(await submit(200, initial, facultyKey, faculty), group);
   assert.deepEqual(await lookup(waitKey), { state: "received", ...waitlisted });
   assert.deepEqual(await lookup(expansionKey, faculty), { state: "received", ...added });
   assert.equal((await registration("fees", 200, {}, faculty)).individual, status.amount);
+  changeSettings(`
+    insert into delegation.rate_limits(actor,window_start,attempts)
+    select distinct actor,date_trunc('minute',now())+n*interval '1 minute',60
+    from delegation.rate_limits cross join generate_series(0,1) n
+    on conflict(actor,window_start) do update set attempts=60;
+  `);
+  assert.deepEqual(await submit(429), { state: "pending" });
+  assert.deepEqual(await submit(429, initial, facultyKey, faculty), { state: "pending" });
+  changeSettings("delete from delegation.rate_limits;");
+  assert.deepEqual(await lookup(key), { state: "received", ...received });
+  assert.deepEqual(await lookup(facultyKey, faculty), { state: "received", ...group });
   console.log("Ambos registros, consultas de folio, códigos oficiales, espera y comprobante privado verificados por HTTP.");
 } finally {
   supabase("stop", "--no-backup");

@@ -10,11 +10,10 @@
     requirements: { maxCommitteePreferences: number; maxDelegationPreferences: number };
     options: { id: string; committee: string; name: string }[];
   };
-  let { settings, count: initialCount, requestId, submit }: { settings: unknown; count: number; requestId: string; submit: SubmitFunction } = $props();
+  let { settings, count: initialCount, requestId, operatorId, submit }: { settings: unknown; count: number; requestId: string; operatorId?: string; submit: SubmitFunction } = $props();
   const modes = $derived(settings as (Status | null)[]);
   let count = $state(untrack(() => modes[initialCount - 1] ? initialCount : modes[0] ? 1 : 2));
-  const status = $derived(modes[count - 1]!);
-  const committees = $derived([...new Set(status.options.map(option => option.committee))]);
+  const status = $derived(modes[count - 1]);
   let selected = $state<string[]>([]);
   let official = $state(false);
   let confirmation: HTMLDialogElement;
@@ -46,6 +45,10 @@
 </script>
 
 <div>
+  {#if !status}
+    <p role="alert">No se pudo cargar la modalidad seleccionada. Cierra y vuelve a abrir el formulario para elegir otra modalidad.</p>
+  {:else}
+  {@const committees = [...new Set(status.options.map(option => option.committee))]}
   <p>Verifica los datos del participante antes de guardar el alta.</p>
   <form method="POST" enctype="multipart/form-data" use:enhance={submit}
     data-review={"¿Registrar la solicitud de " + count + (count === 1 ? " persona" : " personas") + (status.hasCapacity ? "? La asignación quedará pendiente." : " en lista de espera?")}>
@@ -59,6 +62,7 @@
     {#if modes.includes(null)}<p role="status">No se pudo cargar una modalidad. Vuelve a intentar más tarde.</p>{/if}
     <input type="hidden" name="operation" value="manual" />
     <input type="hidden" name="requestId" value={requestId} />
+    <input type="hidden" name="operatorId" value={operatorId} />
     <input type="hidden" name="count" value={count} />
     <input type="hidden" name="startsOn" value={status.startsOn} />
     <input type="hidden" name="edition" value={status.edition} />
@@ -131,6 +135,7 @@
     <label><input type="checkbox" name="consent" required /> Se confirmaron los datos y se aceptaron el reglamento y el protocolo del SMMUN.</label>
     <button class="spark-button--primary">Guardar registro manual</button>
   </form>
+  {/if}
   <dialog bind:this={confirmation} aria-labelledby="mode-title" aria-describedby="mode-description"
     onclose={() => pendingCount = null}>
     <h3 id="mode-title">¿Cambiar a {pendingCount === 2 ? "Codelegación" : "Individual"}?</h3>
