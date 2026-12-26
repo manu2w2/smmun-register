@@ -70,6 +70,7 @@ jobs:
           docker exec -i supabase_db_smmun-register psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/tests/mail.sql
           docker exec -i supabase_db_smmun-register psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/tests/assignments.sql
           docker exec -i supabase_db_smmun-register psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/tests/panel_emergency_report.sql
+          docker exec -i supabase_db_smmun-register psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/tests/submission_lifecycle.sql
       - name: Stop local Supabase
         if: always()
         run: |

@@ -222,7 +222,7 @@ begin
     assert jsonb_array_length(delegation.snapshot('staging-2027',1)->'options')=1;
     perform public.staging_panel_action('confirm',folios[8]::text,jsonb_build_object('expected',seat));
     assert not (select disponible from catalog.representations where id=seat);
-    assert jsonb_array_length(delegation.snapshot('staging-2027',1)->'options')=1;
+    assert jsonb_array_length(delegation.snapshot('staging-2027',1)->'options')=0;
     assert delegation.snapshot('staging-2027',1)->>'hasCapacity'='false';
     perform public.staging_panel_action('cancel',folios[8]::text,'{"reason":"Prueba"}');
     assert delegation.snapshot('staging-2027',1)->>'hasCapacity'='true';
@@ -235,7 +235,7 @@ begin
 end $$;
 rollback;
 
--- Each role stays selectable when full, but it never grants extra capacity.
+-- Only available roles can be ranked. A full committee allows waitlisting without a preference.
 begin;
 insert into delegation.editions values ('staging-2027',true,'2027-05-14',10000,20000,
     'Prueba','finanzas@example.test','https://example.test','v1','https://example.test','v1','v1','Prueba','Prueba');
@@ -265,22 +265,20 @@ begin
         end loop;
         update catalog.representations set disponible=false where id=seat;
         snapshot:=delegation.snapshot('staging-2027',1);
-        assert jsonb_array_length(snapshot->'options')=2;
+        assert jsonb_array_length(snapshot->'options')=case when seat=roles[1] then 1 else 0 end;
         assert (snapshot->>'hasCapacity')::boolean=(seat=roles[1]);
         assert delegation.staging_manual_status(staff,1)=snapshot;
         assert delegation.snapshot('staging-2027',2)->'options'='[]'::jsonb;
     end loop;
-    data:=snapshot || '{"participants":[{"email":"c7@example.invalid"}],"responsible":0,"waitlisted":true}'::jsonb;
-    foreach seat in array roles loop
-        data:=data||jsonb_build_object('preferences',jsonb_build_array(jsonb_build_object('committee','Corte IDH','ids',jsonb_build_array(seat))));
-        result:=delegation.submit('staging-2027',gen_random_uuid(),'c7',null,data,'{}');
-        assert result->>'waitlisted'='true';
-        assert exists(select from delegation.submissions where folio=(result->>'folio')::uuid
-            and payload->'preferences'=data->'preferences' and receipt_path is null);
-        result:=delegation.staging_manual_submit(staff,gen_random_uuid(),'c7',null,data,'{}');
-        assert result->>'waitlisted'='true';
-    end loop;
-    data:=jsonb_set(data,'{preferences,0,ids}',to_jsonb(roles));
+    data:=delegation.status('staging-2027',1,false) ||
+        '{"participants":[{"email":"c7@example.invalid","birthDate":"2010-01-01"}],"consent":true,"waitlisted":true,"preferences":[]}'::jsonb;
+    result:=delegation.submit('staging-2027',gen_random_uuid(),'c7',null,data,'{}');
+    assert result->>'waitlisted'='true';
+    assert exists(select from delegation.submissions where folio=(result->>'folio')::uuid
+        and payload->'preferences'=data->'preferences' and receipt_path is null);
+    result:=delegation.staging_manual_submit(staff,gen_random_uuid(),'c7',null,data,'{}');
+    assert result->>'waitlisted'='true';
+    data:=data||jsonb_build_object('preferences',jsonb_build_array(jsonb_build_object('committee','Corte IDH','ids',to_jsonb(roles))));
     assert delegation.submit('staging-2027',gen_random_uuid(),'c7',null,data,'{}')->>'error'='preferences_changed';
     data:=jsonb_set(data,'{preferences,0,ids}',jsonb_build_array(gen_random_uuid()));
     assert delegation.submit('staging-2027',gen_random_uuid(),'c7',null,data,'{}')->>'error'='preferences_changed';

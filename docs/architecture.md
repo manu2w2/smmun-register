@@ -11,10 +11,10 @@ La tabla madre `catalog.representations` vive en un esquema privado. La carga ma
 | Componente | Función | Estado |
 | --- | --- | --- |
 | Google Sheets | Preparar las cuatro columnas de catálogo. | Definido. |
-| PostgreSQL en Supabase | Mantener catálogo, disponibilidad, registros y asignaciones. | Catálogo e importador CSV locales. Registros y asignaciones en diseño. |
+| PostgreSQL en Supabase | Mantener catálogo, disponibilidad, registros y asignaciones. | Migraciones y pruebas locales de registro y asignación. |
 | SvelteKit y TypeScript | Continuar con la tecnología y la identidad visual del sitio. | Portada estática y entorno de desarrollo configurados. |
-| API de recepción | Validar solicitudes en servidor y guardar su aceptación con idempotencia. | Diseño pendiente. Edge Functions o FastAPI como puente son opciones. |
-| Archivos y entregas | Guardar comprobantes en Storage privado y procesar correos de forma durable, si forman parte del flujo nuevo. | Storage, Queues, Cron y Resend son propuestas. |
+| API de recepción | Validar solicitudes en servidor y guardar su aceptación con idempotencia. | Edge Functions de delegaciones y faculty con reserva de claves en PostgreSQL. |
+| Archivos y entregas | Guardar comprobantes en Storage privado y procesar correos. | Cola transaccional en PostgreSQL y trabajador de correo y limpieza. |
 | Panel interno | Dar a Finanzas una vista de registros y asignaciones. | Catálogo autenticado disponible en desarrollo. Ampliación acordada. |
 
 ## Asignaciones de SMMUN 2027
@@ -26,10 +26,10 @@ La especificación acordada el 23 de noviembre de 2026 incorpora registros y asi
 El desarrollo usa el panel autenticado contra staging desde el origen fijo de Vite. La portada se prerenderiza para la publicación estática. El servidor local de Python y la función de lectura comparten una consulta SQL con los permisos del invocante. El operador activa o pausa el único trabajo de catálogo del proyecto y registra su edición en la misma transacción. Así el lector puede distinguir un atraso de una pausa sin obtener acceso a Cron o a Vault.
 
 - La apertura del formulario y la aceptación de solicitudes deben respetar la configuración de la edición. El servidor aplica la regla aunque la interfaz tenga un estado desactualizado.
-- Si la recepción inicia entregas asíncronas, la aceptación, la idempotencia y el trabajo pendiente se confirman en una sola transacción. Correos y exportaciones siguen su propio estado y se pueden recuperar por separado.
-- Storage y PostgreSQL tienen operaciones separadas. El flujo de carga necesita reconciliar fallos parciales y limpiar archivos sin registro asociado.
+- La aceptación, el folio, la lista de espera, el consumo de códigos, la referencia al archivo y la cola de correo se confirman en una sola transacción. La fila confirmada conserva la clave y el resultado. La asignación posterior consume el cupo.
+- La [reserva de envío](delegation-registration.md#envíos-y-recuperación) protege el archivo durante la carga. La transacción comprueba que exista en Storage. El trabajador limpia los archivos huérfanos.
 - El catálogo puede exponer un subconjunto de campos de lectura. Para registros, comprobantes y asignaciones internas, se proponen permisos explícitos y mínimo privilegio. Aplicar RLS a las tablas de esquemas expuestos y reservar credenciales privilegiadas al servidor. [Seguridad de la API de Supabase](https://supabase.com/docs/guides/api/securing-your-api)
-- Si se conserva la compilación estática de SvelteKit, los formularios envían las solicitudes a una API externa. El runtime para la recepción queda por decidir. [Prerendering de SvelteKit](https://svelte.dev/docs/kit/page-options#prerender)
+- El sitio estático envía los formularios a las Edge Functions de Supabase. [Prerendering de SvelteKit](https://svelte.dev/docs/kit/page-options#prerender)
 
 ## Despliegue del sitio público y del panel · 28 de noviembre de 2026
 

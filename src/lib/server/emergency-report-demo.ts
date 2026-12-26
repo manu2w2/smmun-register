@@ -7,6 +7,7 @@ const example: EmergencyRow = {
   emergencyName: "Julia Vega",
   emergencyRelation: "Madre",
   emergencyPhone: "0999000000",
+  specificNeeds: null,
   allergies: "Cacahuate",
   accessibility: "Ninguna",
   medical: "Ninguna",

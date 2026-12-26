@@ -5,13 +5,17 @@ const text = (value: unknown, max = 254): value is string =>
 
 export function validateFaculty(value: unknown, manual = false) {
   if (!isRecord(value) || (manual && value.kind !== "initial") || (value.kind !== "initial" && value.kind !== "expansion") ||
-      !text(value.edition) || !text(value.privacyVersion) || value.privacy !== true ||
+      !text(value.edition) || (value.paymentRevision !== undefined && !text(value.paymentRevision)) || value.consent !== true ||
       typeof value.unitAmount !== "number" || !Number.isSafeInteger(value.unitAmount) ||
       value.unitAmount < 1 || value.unitAmount > 2_147_483_647) return { error: "invalid_submission" };
-  if (!Array.isArray(value.roster) || value.roster.length < (!manual && value.kind === "initial" ? 4 : 1) ||
-      !value.roster.every(name => text(name))) return { error: "invalid_roster" };
-  const base = { edition: value.edition, unitAmount: value.unitAmount, privacy: true,
-    privacyVersion: value.privacyVersion, roster: value.roster.map(name => name.trim()) };
+  if (!Array.isArray(value.roster) || !value.roster.length) return { error: "invalid_roster" };
+  const roster = [];
+  for (const member of value.roster) {
+    if (!isRecord(member) || !text(member.firstName) || !text(member.lastName)) return { error: "invalid_roster" };
+    roster.push({ firstName: member.firstName.trim(), lastName: member.lastName.trim() });
+  }
+  const base = { edition: value.edition, unitAmount: value.unitAmount, consent: true,
+    paymentRevision: value.paymentRevision, roster };
   if (value.kind === "expansion") {
     if (!isUuid(value.folio)) return { error: "invalid_folio" };
     return { data: { ...base, kind: "expansion", folio: value.folio.toLowerCase() } };

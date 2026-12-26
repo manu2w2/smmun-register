@@ -10,6 +10,7 @@
   import "../../../lib/panel/panel.css";
   import StagingOperations from "../../../lib/panel/StagingOperations.svelte";
   let { data, form }: PageProps = $props();
+  let notice = $state<HTMLParagraphElement>();
   let role = $state<Role>("Tecnología"),
     menu = $state(false);
   onMount(() => {
@@ -105,7 +106,9 @@
         {#if (data.section !== "resumen" && data.section !== "finanzas") || data.liveError}
           <div class="pageheading"><h1>{data.title}</h1></div>
         {/if}
-        {#if form?.message}<p class="notice" role="status">{form.message}</p>{/if}
+        {#if form?.message && (!form.operatorId || form.operatorId === data.operatorId)}
+          <p bind:this={notice} class="notice" role="status">{form.message}</p>
+        {/if}
         {#if form?.credentials}
           <p>Cuenta y contraseña temporal. Se muestran una vez.</p>
           <p><code>{form.credentials.email}</code> · <code>{form.credentials.password}</code></p>
@@ -115,8 +118,13 @@
             <p role="alert">No se pudo cargar esta parte del panel.</p>
             <button type="button" onclick={() => invalidateAll()}>Reintentar consulta</button>
           </section>
-        {:else}<StagingOperations permissions={data.permissions} section={data.section} snapshot={data.live} assignments={data.assignments}
-          manualSettings={data.manualSettings} people={data.people} requestId={data.requestId} />{/if}
+        {:else}
+          {#key data.operatorId}
+            <StagingOperations {notice} clearNotice={() => { form = null; }}
+              permissions={data.permissions} section={data.section} snapshot={data.live} assignments={data.assignments}
+              manualSettings={data.manualSettings} people={data.people} requestId={data.requestId} operatorId={data.operatorId} />
+          {/key}
+        {/if}
       {/if}
     </main>
   </div>

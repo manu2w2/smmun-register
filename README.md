@@ -66,7 +66,7 @@ El folio acredita la recepción. Un reintento idéntico con la misma clave de id
 
 ![Flujo de faculty. Un alta y una ampliación convergen en la validación, la revisión del pago y la emisión de códigos.](assets/flujo-faculty.svg)
 
-El alta requiere al menos cuatro integrantes. La ampliación reutiliza el folio de la delegación oficial y registra su propio pago. Cuando Finanzas acredita una operación, puede entregar los códigos de los integrantes cubiertos en ese pago. Cada integrante usa su código al registrarse en el formulario de delegaciones. [Contrato de faculty](docs/faculty-registration.md)
+El mínimo del alta es configurable y empieza en cuatro integrantes. La ampliación reutiliza el folio de la delegación oficial y registra su propio pago. Cuando Finanzas acredita una operación, puede entregar los códigos de los integrantes cubiertos en ese pago. Cada integrante usa su código al registrarse en el formulario de delegaciones. [Contrato de faculty](docs/faculty-registration.md)
 
 ### Catálogo y disponibilidad
 

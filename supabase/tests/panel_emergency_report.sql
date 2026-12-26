@@ -11,7 +11,7 @@ declare
     report jsonb;
     participant jsonb := '{"firstName":"Ana","lastName":"Prueba","birthDate":"2005-01-01",
         "emergencyName":"Eva","emergencyRelation":"Tía","emergencyPhone":"0012345678",
-        "allergies":"Cacahuate","accessibility":"Intérprete","medical":"Observación",
+        "specificNeeds":"Apoyo","allergies":"Cacahuate","accessibility":"Intérprete","medical":"Observación",
         "phone":"+52 1234567890","email":"ana@example.test","level":"Otro equivalente","otherLevel":"Bachillerato técnico"}';
 begin
     if has_function_privilege('anon', 'public.panel_emergency_report(text)', 'execute')
@@ -48,7 +48,7 @@ begin
         if jsonb_array_length(report) <> 2 or report->0 is distinct from '{
             "name":"Ana Prueba","committee":null,"delegation":"Instituto Prueba",
             "emergencyName":"Eva","emergencyRelation":"Tía","emergencyPhone":"0012345678",
-            "allergies":"Cacahuate","accessibility":"Intérprete","medical":"Observación",
+            "specificNeeds":"Apoyo","allergies":"Cacahuate","accessibility":"Intérprete","medical":"Observación",
             "phone":"+52 1234567890","email":"ana@example.test","level":"Bachillerato técnico"}'::jsonb
             or report->1->>'emergencyPhone' is distinct from '0999999999' then
             raise exception 'Datos inesperados para el rol %', role_name;

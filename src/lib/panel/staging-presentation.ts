@@ -2,7 +2,7 @@ import type { Section } from "./navigation";
 import type { Row, Table } from "./tables";
 
 export type Registration = {
-  folio: string; received: string; status: string | null; people: string[]; responsible: number;
+  folio: string; received: string; status: string | null; people: string[]; responsible: number | null;
   official: boolean; waitlisted: boolean; checked: boolean; cancelled: boolean;
   preferences: { committee: string; ids: string[] }[];
   representation: string | null; confirmed: boolean | null;
@@ -23,7 +23,7 @@ export type Audit = { id: number; at: string; operation: string; actor: string; 
 export type Config = {
   delegations: { is_open: boolean; individual_amount: number | null; pair_amount: number | null; starts_on: string;
     rules_url: string; privacy_url: string };
-  faculty: { is_open: boolean; unit_amount: number | null; privacy_version: string | null; privacy_url: string | null };
+  faculty: { is_open: boolean; unit_amount: number | null; privacy_url: string | null };
 };
 export type AssignmentStatus = {
   pending: number;
@@ -82,7 +82,7 @@ export const paymentKind = (row: Payment) => row.kind === "initial" ? "Colectivo
   : row.kind === "expansion" ? "Ampliación" : modality(row.people);
 export const periodLabel = (open: boolean) => open ? "Abierto" : "Cerrado";
 
-const responsibleName = (row: Registration) => row.people[row.responsible] || row.people[0];
+const responsibleName = (row: Registration) => row.responsible == null ? row.people.join(", ") : row.people[row.responsible] || row.people[0];
 
 export function withPaymentOwners(payments: PaymentLists, registrations: Registration[], groups: Group[] = []): PaymentLists {
   const records = new Map(registrations.map(row => [row.folio, row]));
@@ -120,7 +120,7 @@ export function paymentTable(payments: {
   id: string; record: NonNullable<Row["record"]>; kind: string; people: number; status: string; amount: string;
 }[]): Table {
   return {
-    columns: ["Pago", "Expediente", "Concepto", "Personas", "Estado", "Importe esperado (MXN)", "Responsable o institución"],
+    columns: ["Pago", "Expediente", "Concepto", "Personas", "Estado", "Importe esperado (MXN)", "Participantes o institución"],
     rows: payments.map(({ id, record, kind, people, status, amount }) => ({
       id, record, search: record.name,
       cells: [id, record.folio, kind, String(people), status, amount, record.name || "Sin identificar"],
@@ -149,7 +149,7 @@ export function stagingTable(section: Section, data: unknown): Table {
     case "asignaciones":
     case "espera": {
       const rows = data as Registration[];
-      return table(["Folio", "Responsable", section === "espera" ? "Recepción" : "Modalidad", "Pago",
+      return table(["Folio", "Participantes", section === "espera" ? "Recepción" : "Modalidad", "Pago",
         section === "registros" ? "Registro" : "Asignación"],
         rows.map(row => {
           const category = modality(row.people.length);

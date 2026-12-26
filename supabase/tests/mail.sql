@@ -61,10 +61,12 @@ begin
     insert into faculty.groups(edition,contact) values('staging-2027','{"email":"faculty@example.test"}')
     returning id,folio into institution,folio_group;
     for i in 1..2 loop
-        insert into faculty.requests(edition,group_id,kind,roster,unit_amount,privacy_version,receipt_path,idempotency_key,fingerprint)
+        insert into faculty.requests(edition,group_id,kind,roster,roster_members,unit_amount,consent,receipt_path,idempotency_key,fingerprint)
         values('staging-2027',institution,case i when 1 then 'initial' else 'expansion' end,
             array(select 'Persona '||n from generate_series(1,case i when 1 then 20 else 5 end) n),
-            10000,'v1','test/'||i,gen_random_uuid(),'test') returning id into payment;
+            (select jsonb_agg(jsonb_build_object('firstName','Persona','lastName',n::text) order by n)
+                from generate_series(1,case i when 1 then 20 else 5 end) n),
+            10000,true,'test/'||i,gen_random_uuid(),'test') returning id into payment;
         if i=1 then first_payment:=payment; end if;
         insert into faculty.receipt_outbox(request_id) values(payment);
         job:=mail.claim('staging-2027','test');

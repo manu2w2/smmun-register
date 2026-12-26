@@ -1,7 +1,6 @@
 import postgres from "npm:postgres@3.4.7";
-import { hash, manualOperator, readBody, readReceipt, storageRequest } from "../_shared/intake.ts";
-import { isUuid, maxReceipt } from "../_shared/validation.ts";
-import { validateFaculty } from "./validation.ts";
+import { submission } from "../_shared/submission.ts";
+import { hash, manualOperator } from "../_shared/intake.ts";
 
 const database = Deno.env.get("FACULTY_DATABASE_URL");
 const edition = Deno.env.get("FACULTY_EDITION") ?? "";
@@ -21,46 +20,29 @@ Deno.serve(async request => {
       const [row] = await sql`select faculty.status(${edition}) as status`;
       return response(row.status);
     }
-    const manual = operation === "manual-submit";
+    if (request.method === "GET" && operation === "fees") {
+      const [row] = await sql`select faculty.fees(${edition}) as fees`;
+      return response(row.fees);
+    }
+    const manual = operation === "manual-submission-status" || operation === "manual-submit";
     let operatorId: string | null = null;
     if (manual) {
       const operator = await manualOperator(request);
       if (operator.error) return response({ error: operator.error }, operator.status);
       operatorId = operator.id;
     }
-    if (request.method !== "POST" || (!manual && operation !== "submit")) return response({ error: "not_found" }, 404);
-    const key = request.headers.get("idempotency-key");
-    const type = request.headers.get("content-type") ?? "";
-    if (!isUuid(key) || !type.startsWith("multipart/form-data;")) return response({ error: "invalid_submission" }, 422);
+    if (request.method !== "POST" || (!manual && operation !== "submit" && operation !== "submission-status")) {
+      return response({ error: "not_found" }, 404);
+    }
     const client = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "local";
-    const actor = await hash("faculty/" + edition + "/" + client);
+    const actor = await hash("faculty/" + edition + "/" + operation + "/" + client);
     const [limit] = await sql`select delegation.rate_limit(${actor}) as allowed`;
-    if (!limit.allowed) return response({ error: "rate_limited" }, 429);
-    const body = await readBody(request, maxReceipt + 1_000_000);
-    if (!body) return response({ error: "too_large" }, 413);
-    const form = await new Response(body, { headers: { "content-type": type } }).formData();
-    const raw = form.get("payload");
-    const valid = typeof raw === "string" ? validateFaculty(JSON.parse(raw), manual) : { error: "invalid_submission" };
-    if (!valid.data) return response(valid, 422);
-    const receipt = await readReceipt(form.get("receipt"));
-    if (!receipt) return response({ error: "invalid_receipt" }, 422);
-    const signature = await hash(JSON.stringify([valid.data, receipt.digest]));
-    const path = "faculty/" + crypto.randomUUID();
-    if (!(await storageRequest(path, "POST", receipt.upload)).ok) {
-      return response({ error: "unavailable" }, 503);
-    }
-    const [row] = manual
-      ? await sql`select faculty.staging_manual_submit(${operatorId}, ${key}, ${signature}, ${path}, ${sql.json(valid.data)}::jsonb) as result`
-      : await sql`select faculty.submit(${edition}, ${key}, ${signature}, ${path},
-      ${sql.json(valid.data)}::jsonb) as result`;
-    const result = row.result;
-    if (result.error || result.replay) await storageRequest(path, "DELETE").catch(() => {});
-    if (result.error) return response(result, result.error === "invalid_folio" ? 422 : 409);
-    return response({ folio: result.folio, paymentStatus: "in_review" }, result.replay ? 200 : 201);
+    if (!limit.allowed) return response(operation === "submit" || operation === "manual-submit"
+      ? { state: "pending" } : { error: "rate_limited" }, 429);
+    return await submission(sql, "faculty", edition, operatorId, request,
+      operation === "submission-status" || operation === "manual-submission-status", response);
   } catch (error) {
-    if (error instanceof SyntaxError || (error instanceof TypeError && /form/i.test(error.message))) {
-      return response({ error: "invalid_submission" }, 422);
-    }
-    return response({ error: "unavailable" }, 503);
+    return error instanceof SyntaxError ? response({ error: "invalid_submission" }, 422)
+      : response({ error: "unavailable" }, 503);
   }
 });
