@@ -214,4 +214,55 @@ begin
         raise exception 'Suspended staff retained access';
     exception when insufficient_privilege then null; end;
 end $roles$;
+
+-- Case 31: a retry must not cancel the group or audit the action twice.
+do $cancel_group$
+declare
+    target text := delegation.panel_edition();
+    staff_id uuid := gen_random_uuid();
+    group_id uuid;
+    subject_id text;
+    registration bigint;
+    seat uuid;
+    seats uuid[] := '{}';
+    confirmed_seat boolean;
+begin
+    insert into auth.users(id,raw_app_meta_data,is_anonymous)
+    values(staff_id,'{"panel_role":"finance"}',false);
+    perform set_config('request.jwt.claim.sub',staff_id::text,true);
+    insert into faculty.groups(edition,contact) values(target,'{"institution":"QA 31"}')
+    returning id,folio::text into group_id,subject_id;
+
+    foreach confirmed_seat in array array[true,false] loop
+        insert into catalog.representations(edition,committee,representation_name,representation_type,allows_co_delegation,disponible)
+        values(target,'QA 31',gen_random_uuid()::text,'País',false,not confirmed_seat) returning id into seat;
+        seats := array_append(seats,seat);
+        insert into delegation.submissions(edition,idempotency_key,fingerprint,payload,waitlisted,payment_status)
+        values(target,gen_random_uuid(),'QA 31','{"participants":[{}],"preferences":[]}',false,'approved')
+        returning internal_number into registration;
+        insert into delegation.official_codes(digest,edition,official_delegation,roster_name,submission)
+        values(encode(sha256(uuid_send(gen_random_uuid())),'hex'),target,group_id,'QA 31',registration);
+        insert into delegation.placements(representation,submission,people,confirmed)
+        values(seat,registration,1,confirmed_seat);
+    end loop;
+
+    begin
+        perform public.staging_panel_action('faculty_cancel',subject_id,'{"reason":"  "}');
+        raise exception 'Se aceptó una cancelación sin motivo';
+    exception when invalid_parameter_value then null; end;
+    assert (select count(*) from delegation.placements where representation=any(seats))=2;
+    perform public.staging_panel_action('faculty_cancel',subject_id,'{"reason":"QA 31"}');
+    begin
+        perform public.staging_panel_action('faculty_cancel',subject_id,'{"reason":"Reintento"}');
+        raise exception 'Se aceptó una segunda cancelación colectiva';
+    exception when invalid_parameter_value then null; end;
+    assert (select cancelled_at is not null from faculty.groups where id=group_id);
+    assert (select count(*) from delegation.panel_audit where operation='faculty_cancel' and subject=subject_id)=1;
+    assert exists(select from delegation.panel_audit where operation='faculty_cancel' and subject=subject_id
+        and actor=staff_id and detail->>'reason'='QA 31');
+    assert (select count(*) from delegation.official_codes c join delegation.submissions s on s.internal_number=c.submission
+        where c.official_delegation=group_id and c.revoked and s.cancelled_at is not null)=2;
+    assert not exists(select from delegation.placements where representation=any(seats));
+    assert (select count(*) from catalog.representations where id=any(seats) and disponible)=2;
+end $cancel_group$;
 rollback;
