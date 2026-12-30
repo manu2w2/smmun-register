@@ -4,6 +4,8 @@ El registro ordena hasta `maxDelegationPreferences` representaciones disponibles
 
 El catálogo de registro combina los UUID y nombres completos de la hoja con `catalog.committee_labels` (sigla, nombre completo y emoji) y `catalog.representation_labels` (nombre completo, abreviación y emoji). Revisa estas tablas al añadir o renombrar filas, especialmente las banderas y los nombres cortos de países. Sin una etiqueta específica se conserva el nombre de la hoja y se usa el emoji de la categoría o el comité.
 
+En las preferencias y el acuse, `catalog.preference_name` ajusta los nombres de FIDA, elimina repeticiones en UNAOC y añade las candidaturas de CSNU de 2027. Para las búsquedas, CSNU y FIDA usan `RD Congo` como nombre corto de la República Democrática del Congo. La sincronización solo lee la pestaña `catalogo`. Si cambian las candidaturas o los nombres cortos de las pestañas CSNU y FIDA, actualiza las etiquetas mediante una migración sin renombrar las filas del catálogo.
+
 ## Modalidades y plazas de representación
 
 Se conserva una fila y un UUID por representación. `assignment_capacity` indica cuántas inscripciones independientes pueden recibir esa representación: dos por región en MAJOR, ocho por representación en Corte y una en las demás. No equivale al tamaño de una codelegación. MAJOR y Corte admiten solamente registros individuales; la representación sigue visible hasta que se confirman todas sus plazas. Las reservas consumen cupo, aunque la representación siga visible en preferencias. El máximo de 45 personas por comité se conserva.
