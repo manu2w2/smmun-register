@@ -9,6 +9,7 @@ declare
     person bigint;
     a uuid;
     b uuid;
+    colombia uuid;
     staff uuid:=gen_random_uuid();
     institution uuid;
     folio_group uuid;
@@ -42,11 +43,15 @@ begin
     values ('staging-2027','ONU','A','Pais',true) returning id into a;
     insert into catalog.representations(edition,committee,representation_name,representation_type,allows_co_delegation)
     values ('staging-2027','ONU','B','Pais',true) returning id into b;
+    insert into catalog.representations(edition,committee,representation_name,representation_type,allows_co_delegation)
+    values ('staging-2027','CSNU','República de Colombia','País',true) returning id into colombia;
     update delegation.submissions set payload=payload || jsonb_build_object('preferences',
-        jsonb_build_array(jsonb_build_object('committee','ONU','ids',jsonb_build_array(b,a))))
+        jsonb_build_array(jsonb_build_object('committee','ONU','ids',jsonb_build_array(b,a)),
+            jsonb_build_object('committee','CSNU','ids',jsonb_build_array(colombia))))
     where internal_number=person;
     select mail.payload(j) into strict job from mail.jobs j where j.submission=person and j.kind='registration';
     assert job #> '{preferences,0,options}' = '["B","A"]'::jsonb;
+    assert job #>> '{preferences,1,options,0}' = 'República de Colombia — Esperanza Hernández Delgado (Colombia)';
     insert into delegation.placements values(a,person,2,false);
     assert mail.claim('staging-2027','test') is null;
     update delegation.placements set confirmed=true where submission=person;

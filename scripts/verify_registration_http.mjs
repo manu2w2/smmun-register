@@ -123,7 +123,9 @@ try {
   assert.equal(status.clabe, "012345678901234567");
   assert.equal(status.requirements.minAge, 11);
   assert.equal(status.privacyVersion, undefined);
-  assert.equal(status.options.find(option => option.name === "República de Colombia").emoji, "🇨🇴");
+  const colombia = status.options.find(option => option.committee === "CSNU" && option.abbreviation === "Colombia");
+  assert.equal(colombia.emoji, "🇨🇴");
+  assert.equal(colombia.name, "República de Colombia — Esperanza Hernández Delgado (Colombia)");
   const official = await registration("status?people=2&official=true", 200);
   assert.equal(official.paymentRequired, false);
   assert.equal(official.amount, null);

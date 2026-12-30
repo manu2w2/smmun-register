@@ -1,5 +1,63 @@
 begin;
 
+-- Las etiquetas solo se aplican a las preferencias del comité correspondiente.
+insert into delegation.editions (edition,is_open,starts_on,individual_amount,pair_amount,payment_instructions,privacy_url,rules_version)
+values ('smmun-2027',true,'2027-05-25',30000,60000,'Pago','/privacidad/','v1');
+insert into catalog.representations (edition,committee,representation_name,representation_type)
+values
+    ('smmun-2027','CDPD','Agustina Palacios (Argentina)','Persona experta'),
+    ('smmun-2027','CDPD','Amalia Gamio Ríos (México)','Persona experta'),
+    ('smmun-2027','UNAOC','Abdallah bin Bayyah ( presidente del Abu Dhabi Forum for Peace y copresidente de Religions for Peace.)','Líder'),
+    ('smmun-2027','UNAOC','BBC News / BBC News','Medio de comunicación'),
+    ('smmun-2027','UNAOC','Tanenbaum / Tanenbaum','Organización'),
+    ('smmun-2027','UNAOC','Centro Internacional para la Religión y la Diplomacia (ICRD) / International Center for Religion and Diplomacy','Organización'),
+    ('smmun-2027','UNAOC','República de la India / Republic of India','País'),
+    ('smmun-2027','FIDA','República de la India / Republic of India','País'),
+    ('smmun-2027','FIDA','República de Colombia','País'),
+    ('smmun-2027','FIDA','Nueva Zelanda','País'),
+    ('smmun-2027','FIDA','República de Zimbabwe','País'),
+    ('smmun-2027','FIDA','República Democrática del Congo','País'),
+    ('smmun-2027','CSNU','República Democrática del Congo','País'),
+    ('smmun-2027','CSNU','Reino de Bahrein','País'),
+    ('smmun-2027','CSNU','República de Trinidad y Tabago','País'),
+    ('smmun-2027','CSNU','República de Colombia','País'),
+    ('smmun-2027','CSNU','República Francesa','Miembro Permanente');
+do $$
+declare
+    options jsonb;
+begin
+    for people in 1..2 loop
+        options := delegation.status('smmun-2027',people,false)->'options';
+        if people=1 then
+            assert options @> '[
+                {"name":"Agustina Palacios (Argentina)","abbreviation":"Agustina Palacios"},
+                {"name":"Amalia Gamio Ríos (México)","abbreviation":"Amalia Gamio Ríos"},
+                {"name":"Abdallah bin Bayyah (presidente del Abu Dhabi Forum for Peace y copresidente de Religions for Peace)"}
+            ]'::jsonb;
+        end if;
+        assert options @> '[
+            {"committee":"UNAOC","name":"BBC News","emoji":"📰"},
+            {"committee":"UNAOC","name":"Tanenbaum","emoji":"🏛️"},
+            {"committee":"UNAOC","abbreviation":"ICRD","emoji":"🏛️"},
+            {"committee":"UNAOC","name":"República de la India / Republic of India","emoji":"🇮🇳"},
+            {"committee":"FIDA","name":"República de la India","abbreviation":"India","emoji":"🇮🇳"},
+            {"committee":"FIDA","name":"República de Colombia"},
+            {"committee":"FIDA","name":"Nueva Zelandia","abbreviation":"Nueva Zelandia","emoji":"🇳🇿"},
+            {"committee":"FIDA","abbreviation":"Zimbabwe"},
+            {"committee":"FIDA","abbreviation":"RD Congo"},
+            {"committee":"CSNU","abbreviation":"RD Congo"},
+            {"committee":"CSNU","abbreviation":"Bahrein"},
+            {"committee":"CSNU","abbreviation":"Trinidad y Tabago"},
+            {"committee":"CSNU","name":"República de Colombia — Esperanza Hernández Delgado (Colombia)","abbreviation":"Colombia","emoji":"🇨🇴"},
+            {"committee":"CSNU","name":"República Francesa"}
+        ]'::jsonb;
+    end loop;
+    assert catalog.preference_name('smmun-2028','CSNU','República de Colombia')='República de Colombia';
+end $$;
+rollback;
+
+begin;
+
 insert into delegation.editions values
 ('test-delegations', true, '2027-05-25', 30000, 60000, 'Instrucciones sintéticas',
  'finanzas@example.invalid', 'https://example.invalid/reglamento', 'v1',
