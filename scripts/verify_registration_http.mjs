@@ -124,6 +124,7 @@ try {
   assert.equal(status.requirements.minAge, 11);
   assert.equal(status.privacyVersion, undefined);
   const colombia = status.options.find(option => option.committee === "CSNU" && option.abbreviation === "Colombia");
+  assert.equal(colombia.type, "Países y candidatas");
   assert.equal(colombia.emoji, "🇨🇴");
   assert.equal(colombia.name, "República de Colombia — Esperanza Hernández Delgado (Colombia)");
   const official = await registration("status?people=2&official=true", 200);
