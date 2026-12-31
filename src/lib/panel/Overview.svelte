@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { missingConsentLabel, type OverviewData } from "./staging-presentation";
+  import { committeeLabel, missingConsentLabel, type OverviewData } from "./staging-presentation";
   import { panelLink } from "./links";
 
   let { summary, unassigned = false }: { summary: OverviewData; unassigned?: boolean } = $props();
@@ -64,8 +64,8 @@
           {@const used = committee.total - committee.free}
           {@const percent = committee.total ? Math.round(used * 100 / committee.total) : 0}
           <div class="meter">
-            <div><strong>{committee.name}</strong><span aria-hidden="true">{percent} %</span></div>
-            <progress value={percent} max="100" aria-label={committee.name + ": plazas no libres"}></progress>
+            <div><strong>{committeeLabel(committee.name)}</strong><span aria-hidden="true">{percent} %</span></div>
+            <progress value={percent} max="100" aria-label={committeeLabel(committee.name) + ": plazas no libres"}></progress>
             <small>{used} de {committee.total} plazas</small>
           </div>
         {/each}
