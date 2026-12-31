@@ -7,6 +7,14 @@ insert into catalog.representations (edition,committee,representation_name,repre
 values
     ('smmun-2027','CDPD','Agustina Palacios (Argentina)','Persona experta'),
     ('smmun-2027','CDPD','Amalia Gamio Ríos (México)','Persona experta'),
+    ('smmun-2027','COMEST','TWAS','Organización científica / programa de la UNESCO'),
+    ('smmun-2027','MAJOR','América Latina','Región'),
+    ('smmun-2027','Corte IDH','Representantes del Estado','Representante'),
+    ('smmun-2027','ICRC','Activist','Human rights and dignity'),
+    ('smmun-2027','ICRC','Ceasefire monitor','Security and operations'),
+    ('smmun-2027','ICRC','Psychologist','Health sector'),
+    ('smmun-2027','ICRC','Telecom engineer','Specialists'),
+    ('smmun-2027','ICRC','Humanitarian aid volunteer','Supplies'),
     ('smmun-2027','UNAOC','Abdallah bin Bayyah ( presidente del Abu Dhabi Forum for Peace y copresidente de Religions for Peace.)','Líder'),
     ('smmun-2027','UNAOC','BBC News / BBC News','Medio de comunicación'),
     ('smmun-2027','UNAOC','Tanenbaum / Tanenbaum','Organización'),
@@ -30,26 +38,35 @@ begin
         options := delegation.status('smmun-2027',people,false)->'options';
         if people=1 then
             assert options @> '[
-                {"name":"Agustina Palacios (Argentina)","abbreviation":"Agustina Palacios"},
+                {"name":"Agustina Palacios (Argentina)","abbreviation":"Agustina Palacios","type":"Personas expertas"},
                 {"name":"Amalia Gamio Ríos (México)","abbreviation":"Amalia Gamio Ríos"},
-                {"name":"Abdallah bin Bayyah (presidente del Abu Dhabi Forum for Peace y copresidente de Religions for Peace)"}
+                {"name":"Abdallah bin Bayyah (presidente del Abu Dhabi Forum for Peace y copresidente de Religions for Peace)","type":"Líderes"},
+                {"committee":"MAJOR","type":"Regiones"},
+                {"committee":"Corte IDH","type":"Representantes"},
+                {"name":"Activist","type":"Human rights and dignity","emoji":"🤝"},
+                {"name":"Ceasefire monitor","type":"Security and operations","emoji":"🛡️"},
+                {"name":"Psychologist","type":"Health sector","emoji":"🩺"},
+                {"name":"Telecom engineer","type":"Specialists"},
+                {"name":"Humanitarian aid volunteer","type":"Supplies"}
             ]'::jsonb;
         end if;
         assert options @> '[
-            {"committee":"UNAOC","name":"BBC News","emoji":"📰"},
-            {"committee":"UNAOC","name":"Tanenbaum","emoji":"🏛️"},
+            {"committee":"COMEST","committeeName":"Comisión Mundial sobre la Ética del Conocimiento Científico y la Tecnología",
+             "type":"Organizaciones científicas / programas de la UNESCO"},
+            {"committee":"UNAOC","name":"BBC News","emoji":"📰","type":"Medios de comunicación"},
+            {"committee":"UNAOC","name":"Tanenbaum","emoji":"🏛️","type":"Organizaciones"},
             {"committee":"UNAOC","abbreviation":"ICRD","emoji":"🏛️"},
             {"committee":"UNAOC","name":"República de la India / Republic of India","emoji":"🇮🇳"},
             {"committee":"FIDA","name":"República de la India","abbreviation":"India","emoji":"🇮🇳"},
-            {"committee":"FIDA","name":"República de Colombia"},
+            {"committee":"FIDA","name":"República de Colombia","type":"Países"},
             {"committee":"FIDA","name":"Nueva Zelandia","abbreviation":"Nueva Zelandia","emoji":"🇳🇿"},
             {"committee":"FIDA","abbreviation":"Zimbabwe"},
             {"committee":"FIDA","abbreviation":"RD Congo"},
             {"committee":"CSNU","abbreviation":"RD Congo"},
             {"committee":"CSNU","abbreviation":"Bahrein"},
             {"committee":"CSNU","abbreviation":"Trinidad y Tabago"},
-            {"committee":"CSNU","name":"República de Colombia — Esperanza Hernández Delgado (Colombia)","abbreviation":"Colombia","emoji":"🇨🇴"},
-            {"committee":"CSNU","name":"República Francesa"}
+            {"committee":"CSNU","name":"República de Colombia — Esperanza Hernández Delgado (Colombia)","abbreviation":"Colombia","emoji":"🇨🇴","type":"Países y candidatas"},
+            {"committee":"CSNU","name":"República Francesa","type":"Miembros permanentes"}
         ]'::jsonb;
     end loop;
     assert catalog.preference_name('smmun-2028','CSNU','República de Colombia')='República de Colombia';
