@@ -96,6 +96,25 @@ begin
     assert mail.claim('staging-2027','test') is null;
     perform public.staging_panel_action('reserve',other::text,jsonb_build_object('representation',a));
     assert (select count(*)=2 from delegation.placements);
+    perform mail.finish((j->>'id')::uuid,1,'accepted','test-correction',null);
+    perform public.staging_panel_action('cancel_assignment',f::text,jsonb_build_object('expected',b));
+    assert (select not confirmed and representation=b from delegation.placements where submission=person);
+    assert (select disponible from catalog.representations where id=b);
+    assert public.staging_assignment_desk()#>>'{changes,0,action}'='cancel_assignment';
+    begin
+        perform public.staging_panel_action('delete_registration',f::text,jsonb_build_object('confirmation',f));
+        raise exception 'finance deleted a registration';
+    exception when insufficient_privilege then null; end;
+    update auth.users set raw_app_meta_data='{"panel_role":"technology"}' where id=staff;
+    begin
+        perform public.staging_panel_action('delete_registration',f::text,jsonb_build_object('confirmation',other));
+        raise exception 'wrong confirmation accepted';
+    exception when insufficient_privilege then null; end;
+    perform public.staging_panel_action('delete_registration',f::text,jsonb_build_object('confirmation',f));
+    assert not exists(select from delegation.submissions where folio=f);
+    assert not exists(select from mail.jobs where submission=person);
+    assert exists(select from delegation.submissions where folio=other);
+    assert (select count(*)=1 from delegation.placements);
 end $$;
 rollback;
 

@@ -1,3 +1,4 @@
+import { committeeLabel } from "./staging-presentation.ts";
 import type { Registration, AssignmentStatus, Committee } from "./staging-presentation";
 
 export type Seat = { id: string; name: string; committee: string; pair: boolean; available: boolean; capacity?: number };
@@ -9,7 +10,7 @@ export type Desk = {
   changes: (Event & { action: string; previous?: string | null; reason?: string })[];
   mail: (Event & { recipient: string; state: string })[];
 };
-export type Operation = "batch" | "reserve" | "confirm";
+export type Operation = "batch" | "reserve" | "confirm" | "cancel_assignment";
 export type Simulation = (op: Operation, row?: Registration, destination?: string, reason?: string) => void;
 
 export function canBatch(row: Registration) {
@@ -30,7 +31,7 @@ export function catalog(data: Desk) {
     const assigned = owners.get(seat.id) ?? [];
     if (!seat.available && !assigned.length) continue;
     const key = seat.committee.toLowerCase();
-    const group = groups.get(key) ?? { name: seat.committee, total: 0, occupied: 0, reserved: 0, free: 0, people: 0 };
+    const group = groups.get(key) ?? { name: committeeLabel(seat.committee), total: 0, occupied: 0, reserved: 0, free: 0, people: 0 };
     const capacity = seat.capacity ?? 1;
     group.total += capacity;
     group.people += assigned.reduce((total, owner) => total + owner.people.length, 0);
@@ -54,7 +55,7 @@ export function catalog(data: Desk) {
   }
   function label(id: string) {
     const seat = seats.get(id);
-    return seat ? seat.committee + " · " + seat.name : "Fuera del catálogo";
+    return seat ? committeeLabel(seat.committee) + " · " + seat.name : "Fuera del catálogo";
   }
   function remaining(id: string) {
     const seat = seats.get(id);

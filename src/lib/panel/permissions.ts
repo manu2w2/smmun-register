@@ -12,6 +12,7 @@ export function canOperate(role: Role, operation: string) {
   switch (operation) {
     case "save_settings":
     case "user":
+    case "delete_registration":
     case "clear_registrations":
       return permissions.administration;
     case "faculty_resend":
@@ -32,6 +33,7 @@ export function canOperate(role: Role, operation: string) {
     case "manual_faculty":
     case "manual_settings":
     case "correct_name":
+    case "cancel_assignment":
     case "reserve":
     case "confirm":
     case "batch":

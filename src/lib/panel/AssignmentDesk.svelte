@@ -5,7 +5,7 @@
   import { onMount, tick } from "svelte";
   import { panelLink } from "./links";
   import { canBatch, catalog, mailStates, type Desk, type Operation, type Simulation } from "./assignments";
-  import { dateLabel, exportTable, paymentStatus, rankSummary, stagingTable } from "./staging-presentation";
+  import { auditLabel, committeeLabel, dateLabel, exportTable, paymentStatus, rankSummary, stagingTable } from "./staging-presentation";
   import Listing from "./Listing.svelte";
   import RunHistory from "./RunHistory.svelte";
 
@@ -93,7 +93,11 @@
   async function save(operation: Operation, advanceAfter = false) {
     if (busy) return;
     const target = row;
-    const label = operation === "batch"
+    const cancelling = operation === "cancel_assignment";
+    const label = cancelling
+      ? target?.people.join(" y ") + "\n¿Cancelar la confirmación de " + inventory.label(target?.representation ?? "")
+        + "? La plaza seguirá reservada y quedará pendiente de aprobación. No se enviará ningún aviso."
+      : operation === "batch"
       ? "¿Procesar " + candidates.length + " expedientes de toda la bandeja? Solo se reservarán plazas. No se enviarán correos."
       : target?.people.join(" y ") + "\n" + (operation === "confirm"
         ? "¿Confirmar " + inventory.label(target?.representation ?? "") + "?"
@@ -110,8 +114,8 @@
         body.set("operation", operation);
         body.set("subject", target?.folio ?? "");
         if (target?.representation) body.set("expected", target.representation);
+        if (cancelling || operation === "reserve") body.set("wasConfirmed", String(!!target?.confirmed));
         if (operation === "reserve") {
-          body.set("wasConfirmed", String(!!target?.confirmed));
           body.set("representation", destination);
           body.set("reason", reason.trim());
         }
@@ -129,7 +133,7 @@
       reset();
       await tick();
       if (advanceAfter) advance();
-      message = operation === "batch" ? "Lote procesado." : operation === "confirm"
+      message = cancelling ? "La representación queda pendiente de aprobación." : operation === "batch" ? "Lote procesado." : operation === "confirm"
         ? "Asignación confirmada para " + target?.people.join(" y ") + "." : target?.confirmed
           ? "Representación actualizada. La asignación sigue confirmada." : "Reserva guardada. Falta confirmar la asignación.";
     } catch {
@@ -186,9 +190,9 @@
       <small>{row.folio} · {row.people.length === 2 ? "Codelegación" : "Individual"} · Pago {paymentStatus[row.status ?? ""] ?? "no registrado"}</small>
       {#if message}<p role="status" class="notice">{message}</p>{/if}
       <div class="summary">
-        <strong>{row.cancelled ? "Registro cancelado" : row.confirmed ? "Confirmada" : row.representation ? "Reserva pendiente" : "Sin asignar"}</strong>
+        <strong>{row.cancelled ? "Registro cancelado" : row.confirmed ? "Confirmada" : row.representation ? "Pendiente de aprobación" : "Sin asignar"}</strong>
         {#if current}
-          <h3>{current.committee} · {current.name}</h3>
+          <h3>{committeeLabel(current.committee)} · {current.name}</h3>
           {inventory.groups.get(current.committee.toLowerCase())?.people} / 45 personas ·
           {rank(current.id) ? "Preferencia " + rank(current.id) : "Fuera de preferencias"}
         {/if}
@@ -200,7 +204,7 @@
               <select bind:value={committee} onchange={() => destination = ""}>
                 <option value="">Todos con cupo compatible</option>
                 {#each [...new Set(available.map(o => o.committee))] as name (name)}
-                  <option value={name}>{name} · {inventory.groups.get(name.toLowerCase())?.people} / 45</option>
+                  <option value={name}>{committeeLabel(name)} · {inventory.groups.get(name.toLowerCase())?.people} / 45</option>
                 {/each}
               </select>
             </label>
@@ -237,12 +241,15 @@
               <button disabled={busy} onclick={advance}>Revisar después</button>
             {/if}
             <button disabled={busy} onclick={() => editing = true}>Cambiar representación</button>
+            {#if row.confirmed}
+              <button disabled={busy} onclick={() => save("cancel_assignment")}>Cancelar asignación</button>
+            {/if}
           </div>
         {/if}
       {:else if !row.cancelled}<p>Finanzas debe aprobar el pago antes de reservar una plaza.</p>{/if}
       <h3>Preferencias originales</h3>
       {#each row.preferences as pref, i (pref.committee)}
-        <strong>{i + 1}. {pref.committee}</strong>
+        <strong>{i + 1}. {committeeLabel(pref.committee)}</strong>
         {#each pref.ids as id (id)}
           <div class="line">{inventory.seats.get(id)?.name ?? "Fuera del catálogo"}<span class="pill">{inventory.availability(row, id)}</span></div>
         {/each}
@@ -255,7 +262,7 @@
       {#if !simulate}<button disabled={busy} onclick={() => invalidateAll()}>Actualizar estado</button>{/if}
       <details><summary>Historial de cambios</summary>
         {#each data.changes.filter(item => item.folio === selected) as change, i (i)}
-          <p>{dateLabel(change.at)} · {change.action === "confirm" ? "Confirmación" : "Reserva o cambio"}
+          <p>{dateLabel(change.at)} · {auditLabel(change.action)}
             {#if change.previous && change.previous !== change.seat}{inventory.label(change.previous)} → {/if}
             {inventory.label(change.seat)} {change.reason ?? ""}</p>
         {:else}<p>Sin cambios manuales.</p>{/each}

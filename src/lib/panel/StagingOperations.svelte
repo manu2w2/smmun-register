@@ -12,7 +12,7 @@
   import Overview from "./Overview.svelte";
   import StagingManualEntry from "./StagingManualEntry.svelte";
   import {
-    assignmentLabel, auditLabel, configRows, dateLabel, exportTable, money, paymentStatus, periodLabels, pesosToCents,
+    assignmentLabel, auditLabel, committeeLabel, configRows, dateLabel, exportTable, money, paymentStatus, periodLabels, pesosToCents,
     roleNames, stagingTable, titleFor, type AssignmentStatus, type Audit, type Catalog, type Config, type Group,
     type OverviewSnapshot, type PaymentLists, type Registration, type Staff,
   } from "./staging-presentation";
@@ -36,7 +36,7 @@
   const missingRepresentation = "Representación fuera del catálogo";
   function optionLabel(id: string) {
     const option = optionsById.get(id);
-    return option ? option.committee + " · " + option.name : missingRepresentation;
+    return option ? committeeLabel(option.committee) + " · " + option.name : missingRepresentation;
   }
   const catalog = $derived(section === "catalogo" ? snapshot as Catalog : null);
   const paymentLists = $derived(section === "finanzas" ? snapshot as PaymentLists : null);
@@ -290,7 +290,7 @@
     {@const assignedOption = row.representation ? optionsById.get(row.representation) : undefined}
     <p>
       {assignmentLabel(row)}
-      {#if assignedOption} · {assignedOption.committee} · {assignedOption.name}
+      {#if assignedOption} · {committeeLabel(assignedOption.committee)} · {assignedOption.name}
       {:else if row.representation && assignmentStatus} · {missingRepresentation}{/if}
     </p>
     <details>
@@ -300,7 +300,7 @@
         <ol>
           {#each row.preferences as preference (preference.committee)}
             <li>
-              <strong>{preference.committee}</strong>
+              <strong>{committeeLabel(preference.committee)}</strong>
               {#if assignmentStatus}
                 <ol>
                   {#each preference.ids as id (id)}
@@ -584,6 +584,20 @@
           <details><summary>Cancelar registro</summary>
             {@render action("cancel", "Cancelar registro", row.folio, true, false,
               "¿Cancelar la inscripción de " + row.people.join(" y ") + "? Se liberará cualquier plaza y se invalidarán los códigos asociados.")}
+          </details>
+        {/if}
+        {#if section === "registros" && permissions.administration}
+          <details>
+            <summary>Más opciones</summary>
+            <form method="POST" use:enhance={submit} data-review={"¿Eliminar definitivamente el registro completo de " + row.people.join(" y ") + "? Esta acción es irreversible."}>
+              <input type="hidden" name="operation" value="delete_registration" />
+              <input type="hidden" name="subject" value={row.folio} />
+              <p>Se eliminarán los datos de inscripción, el estado del pago y la asignación. Se invalidarán los códigos asociados. No se hará un reembolso.</p>
+              <label>Escribe el folio <strong>{row.folio}</strong> para confirmar
+                <input name="confirmation" required autocomplete="off" pattern={row.folio} />
+              </label>
+              <button disabled={busy} type="submit">Eliminar registro completo</button>
+            </form>
           </details>
         {/if}
       {/if}
