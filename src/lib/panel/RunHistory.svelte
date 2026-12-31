@@ -22,6 +22,18 @@
     </div>
   </details>
 {/if}
+{#if catalog}
+  {@const latest = catalog.runs[0]}
+  {#if latest}
+    <div role="status">
+      <strong>Última {latest.mode === "apply" ? "aplicación" : "vista previa"} · {labels[latest.status] ?? latest.status}</strong>
+      <time datetime={latest.started_at}>{dateLabel(latest.started_at)}</time>
+      {#if latest.altas !== null}
+        <p>{latest.altas} altas · {latest.cambios} cambios · {latest.iguales} iguales · {latest.ausentes} ausentes</p>
+      {/if}
+    </div>
+  {:else}<p role="status">Sin ejecuciones registradas.</p>{/if}
+{/if}
 <details class="disclosure">
   <summary>{catalog ? "Últimas ejecuciones" : "Historial de lotes"}</summary>
   <div class="history">

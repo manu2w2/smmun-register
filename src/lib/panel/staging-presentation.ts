@@ -79,6 +79,7 @@ const auditActions: Record<string, string> = {
   faculty_approve: "Aprobación de pago colectivo", participant_approve: "Aprobación de pago",
   faculty_correction: "Corrección de comprobante colectivo", participant_correction: "Corrección de comprobante",
   faculty_refund: "Reembolso colectivo", participant_refund: "Reembolso", faculty_cancel: "Cancelación de DO",
+  cancel_assignment: "Cancelación de asignación", delete_registration: "Eliminación de registro",
   cancel: "Cancelación de registro", confirm: "Confirmación de asignación", reserve: "Reserva o reasignación",
   waitlist_note: "Seguimiento de vacante", manual_intake: "Alta manual",
 };
@@ -86,6 +87,7 @@ const date = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: 
 export const rankSummary = (ranks: number[]) =>
   "Por comité preferido " + ranks.map((total, i) => `${total} en ${i + 1}.º`).join(", ");
 export const dateLabel = (value: string) => date.format(new Date(value));
+export const committeeLabel = (code: string) => code.toUpperCase() === "MAJOR" ? "UNMGCY" : code;
 export const auditLabel = (operation: string) => auditActions[operation] ?? operation;
 export function pesosToCents(value: FormDataEntryValue | null) {
   if (typeof value !== "string" || !/^\d{1,8}([.,]\d{1,2})?$/.test(value.trim())) return null;
@@ -233,9 +235,9 @@ export function stagingTable(section: Section, data: unknown): Table {
     case "catalogo":
       return table(["Representación", "Comité", "Tipo", "Codelegación", "Plazas", "Estado"],
         (data as Catalog).representations.map(row => ({ id: row.id,
-          cells: [row.representation_name, row.committee, row.representation_type, row.allows_co_delegation ? "Sí" : "No",
+          cells: [row.representation_name, committeeLabel(row.committee), row.representation_type, row.allows_co_delegation ? "Sí" : "No",
             (row.assignment_capacity ?? 1) > 1 ? `${(row.confirmed_count ?? 0) + (row.reserved_count ?? 0)}/${row.assignment_capacity} asignadas o reservadas` : "1", row.state],
-          tags: { comite: row.committee, estado: row.state } })),
+          tags: { comite: committeeLabel(row.committee), estado: row.state } })),
         { comite: "Comité", estado: "Estado" });
     case "configuracion":
       return table(["Configuración", "Ámbito", "Valor"],
