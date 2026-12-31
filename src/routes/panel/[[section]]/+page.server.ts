@@ -10,6 +10,7 @@ import { requireStaff } from "../../../lib/server/panel-auth";
 import { readEmergencyReport } from "../../../lib/server/emergency-report";
 import type { Actions, PageServerLoad } from "./$types";
 
+const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const liveSections = new Set(["resumen", "registros", "delegaciones", "finanzas", "asignaciones", "espera", "configuracion", "auditoria", "usuarios", "catalogo"]);
 const missingFacultyConsent = "Para abrir Faculty, configura la versión de consentimiento en «Reglamento y privacidad».";
 const staleSettings = "La configuración cambió. Actualiza la página y revisa los valores antes de guardar.";
@@ -173,7 +174,6 @@ export const actions: Actions = {
       const payment = form.has("payment");
       const reference = form.get(payment ? "payment" : "folio");
       const requestId = form.get("requestId");
-      const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
       if (typeof reference !== "string" || !uuid.test(reference.trim())) {
         return fail(400, { message: "Comprueba el folio del grupo." });
       }
@@ -207,6 +207,12 @@ export const actions: Actions = {
       const value = form.get(field);
       return typeof value === "string" && value.trim() ? [[field, value.trim()]] : [];
     }));
+    if (operation === "delete_registration") {
+      if (!uuid.test(subject) || form.get("confirmation") !== subject) {
+        return fail(400, { message: "El folio de confirmación no coincide." });
+      }
+      input.confirmation = subject;
+    }
     if (operation === "manual" || operation === "manual_faculty") {
       const official = operation === "manual_faculty";
       const requestId = form.get("requestId");
@@ -345,6 +351,7 @@ export const actions: Actions = {
       input: { ...input, ...tariffs },
     });
     if (dbError?.message === "stale_settings") return fail(409, { message: staleSettings });
+    if (dbError?.message === "mail_sending") return fail(409, { message: "Hay un correo en envío. Actualiza su estado antes de volver a intentarlo." });
     if (dbError?.message === "stale_assignment") return fail(409, { message: "Otra persona cambió la asignación. Revisa la ficha actualizada antes de continuar." });
     if (operation === "faculty_approve" && dbError?.message === "missing_roster_names") return fail(409, { message: missingRosterNames });
     if (dbError && operation === "reserve") return fail(409, { message: "No se pudo reservar. Comprueba la disponibilidad, el pago y el motivo." });

@@ -237,13 +237,16 @@ test("MAJOR admite dos inscripciones independientes por región y nunca una code
   assert.equal(one.remaining("region"), 1);
   assert.equal(one.availability(third, "region"), "Libre");
   assert.equal(one.availability({ ...third, people: ["A", "B"] }, "region"), "Solo individual");
-  assert.deepEqual(one.groups.get("major"), { name: "MAJOR", total: 2, occupied: 1, reserved: 0, free: 1, people: 1 });
+  const listing = stagingTable("catalogo", { representations: [{ committee: "MAJOR", representation_name: "Caribe" }] });
+  assert.equal(listing.rows[0].cells[1], "UNMGCY");
+  assert.equal(listing.rows[0].tags.comite, "UNMGCY");
+  assert.deepEqual(one.groups.get("major"), { name: "UNMGCY", total: 2, occupied: 1, reserved: 0, free: 1, people: 1 });
   const full = catalog({ options, rows: [first, second] });
   assert.equal(full.remaining("region"), 0);
   assert.equal(full.availability(third, "region"), "Reservada");
   assert.equal(full.availability(first, "region"), "Asignación actual");
   assert.equal(full.availability(second, "region"), "Reserva actual");
-  assert.deepEqual(full.groups.get("major"), { name: "MAJOR", total: 2, occupied: 1, reserved: 1, free: 0, people: 2 });
+  assert.deepEqual(full.groups.get("major"), { name: "UNMGCY", total: 2, occupied: 1, reserved: 1, free: 0, people: 2 });
   assert.equal(catalog({ options, rows: [first, { ...second, confirmed: true }] }).availability(third, "region"), "Ocupada");
   assert.equal(catalog({ options, rows: [first, { ...second, cancelled: true }] }).availability(third, "region"), "Libre");
 });
@@ -270,13 +273,13 @@ test("Los cuatro roles comparten operación y separan administración y cobros",
   const { canOperate } = await import("../src/lib/panel/permissions.ts");
   for (const role of ["Tecnología", "Secretaría General", "Finanzas", "Consultorías"]) {
     const finance = ["Finanzas", "Consultorías"].includes(role);
-    for (const op of ["reserve", "batch", "confirm", "manual", "manual_faculty", "manual_settings", "tariffs", "waitlist_note", "correct_name"])
+    for (const op of ["reserve", "batch", "confirm", "cancel_assignment", "manual", "manual_faculty", "manual_settings", "tariffs", "waitlist_note", "correct_name"])
       assert.equal(canOperate(role, op), true);
     for (const op of ["participant_approve", "participant_refund", "participant_correction", "faculty_approve",
         "faculty_refund", "faculty_correction", "faculty_codes", "faculty_copy", "faculty_resend", "faculty_overview",
         "cancel", "faculty_cancel"])
       assert.equal(canOperate(role, op), finance);
-    for (const op of ["user", "save_settings"])
+    for (const op of ["user", "save_settings", "delete_registration"])
       assert.equal(canOperate(role, op), !finance);
     for (const op of ["delegation_open", "faculty_open", "unknown"])
       assert.equal(canOperate(role, op), false);

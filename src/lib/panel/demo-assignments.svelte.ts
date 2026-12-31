@@ -48,6 +48,12 @@ export const simulate: Simulation = (op, row, destination, reason) => {
   }
   if (!row) return;
   const folio = row.folio;
+  if (op === "cancel_assignment") {
+    if (!row.representation) throw Error("Sin asignación.");
+    placements[folio] = { representation: row.representation, confirmed: false, checked: true };
+    history.changes.unshift({ folio, at, action: op, seat: row.representation });
+    return;
+  }
   const seat = op === "confirm" ? row.representation : destination;
   if (!seat || (op === "reserve" && catalog(data).availability(row, seat) !== "Libre")) throw Error("Plaza no disponible.");
   const confirmed = op === "confirm" || !!row.confirmed;
