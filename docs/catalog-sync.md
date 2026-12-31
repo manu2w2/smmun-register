@@ -6,6 +6,8 @@ El catálogo de registro combina los UUID y nombres completos de la hoja con `ca
 
 En las preferencias y el acuse, `catalog.preference_name` ajusta los nombres de FIDA, elimina repeticiones en UNAOC y añade las candidaturas de CSNU de 2027. Para las búsquedas, CSNU y FIDA usan `RD Congo` como nombre corto de la República Democrática del Congo. La sincronización solo lee la pestaña `catalogo`. Si cambian las candidaturas o los nombres cortos de las pestañas CSNU y FIDA, actualiza las etiquetas mediante una migración sin renombrar las filas del catálogo.
 
+El selector agrupa las preferencias por `options[].type`. En `delegation.snapshot`, las categorías en español se muestran en plural y las de ICRC conservan su nombre original. Las reglas de codelegación y los emojis usan el tipo de la hoja.
+
 ## Modalidades y plazas de representación
 
 Se conserva una fila y un UUID por representación. `assignment_capacity` indica cuántas inscripciones independientes pueden recibir esa representación: dos por región en MAJOR, ocho por representación en Corte y una en las demás. No equivale al tamaño de una codelegación. MAJOR y Corte admiten solamente registros individuales; la representación sigue visible hasta que se confirman todas sus plazas. Las reservas consumen cupo, aunque la representación siga visible en preferencias. El máximo de 45 personas por comité se conserva.
